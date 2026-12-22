@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Database, Orbit, Search, Sparkles } from "lucide-react";
+import { ArrowDownRight, Database, Orbit, Search, Sparkles } from "lucide-react";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 
@@ -109,13 +109,13 @@ export default function Home() {
           </div>
         )}
         {!loading && filtered.length === 0 && <div className="loading-line">No worlds match this search.</div>}
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 16, marginTop: 24, color: "#66748d", fontSize: 9, letterSpacing: ".1em", flexWrap: "wrap" }}>
-          <span><Database size={12} style={{ display: "inline", verticalAlign: "middle", marginRight: 7 }} /> SOURCE: NASA EXOPLANET ARCHIVE · PSCompPars</span>
+        <div className="source-meta">
+          <span><Database size={12} /> SOURCE: NASA EXOPLANET ARCHIVE · PSCompPars</span>
           <span>{sourceTime ? `DATA RETRIEVED: ${new Date(sourceTime).toLocaleString()}` : "SCIENTIFIC DATA · LIVE CONNECTION"}</span>
         </div>
       </section>
 
-      <footer className="footer"><span>EXOPLANETS — A journey beyond the familiar</span><span><Sparkles size={11} style={{ display: "inline", verticalAlign: "middle", marginRight: 6 }} /> Built for curious minds</span></footer>
+      <footer className="footer"><span>EXOPLANETS — A journey beyond the familiar</span><span><Sparkles size={11} /> Built for curious minds</span></footer>
     </main>
   );
 }
