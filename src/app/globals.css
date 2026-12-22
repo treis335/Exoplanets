@@ -513,3 +513,64 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
   .radius-filter-chips { width:100%; }
   .radius-chip { flex:1 1 auto; padding:0 9px; }
 }
+
+/* Interactive host-star and planetary system atlas */
+.system-atlas { padding:62px clamp(18px,4vw,58px); border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:radial-gradient(ellipse at 86% 12%,rgba(67,118,160,.12),transparent 42%),linear-gradient(180deg,rgba(8,14,25,.82),rgba(6,10,19,.94)); }
+.system-atlas-heading { max-width:760px; margin-bottom:25px; }
+.system-atlas-state { padding:26px; border:1px solid var(--line); border-radius:12px; color:#91a3bd; background:rgba(12,19,32,.65); font-size:12px; }
+.system-star-card { display:grid; grid-template-columns:auto minmax(160px,1.5fr) repeat(4,minmax(95px,1fr)); gap:17px; align-items:center; padding:19px 21px; border:1px solid rgba(117,216,239,.2); border-radius:14px; background:linear-gradient(110deg,rgba(24,39,58,.88),rgba(10,17,29,.92)); }
+.system-star-symbol { display:grid; place-items:center; width:46px; height:46px; border:1px solid rgba(255,204,143,.25); border-radius:50%; color:#f3c58f; background:radial-gradient(circle,rgba(255,205,137,.16),rgba(255,205,137,.025)); box-shadow:0 0 25px rgba(255,190,120,.1); }
+.system-star-main,.system-star-stat { display:grid; gap:5px; min-width:0; }
+.system-star-main span,.system-star-stat span { color:#7f91ac; font-size:8px; letter-spacing:.1em; text-transform:uppercase; }
+.system-star-main strong { overflow-wrap:anywhere; color:#e4edf9; font-size:15px; font-weight:500; }
+.system-star-main small { color:#9bb0c9; font-size:9px; }
+.system-star-stat strong { color:#d5e5f7; font-size:14px; font-weight:500; }
+.system-star-stat strong small { color:#8295af; font-size:9px; }
+.system-orbit-panel { margin-top:17px; padding:22px; border:1px solid var(--line); border-radius:14px; background:rgba(9,15,27,.78); }
+.system-orbit-top { display:flex; align-items:center; justify-content:space-between; gap:15px; }
+.system-orbit-top > div { display:grid; gap:6px; }
+.system-atlas-label,.system-map-caption { display:flex; align-items:center; gap:7px; color:#86cfe0; font-size:8px; letter-spacing:.12em; text-transform:uppercase; }
+.system-orbit-top > div > strong { color:#dce8f8; font-size:13px; font-weight:500; }
+.system-map-caption { color:#71839e; letter-spacing:.06em; }
+.system-orbit-axis { display:flex; justify-content:space-between; margin:23px 4px 8px; color:#6f819b; font-size:8px; text-transform:uppercase; letter-spacing:.08em; }
+.system-orbit-list { display:grid; gap:7px; }
+.system-orbit-row { display:grid; grid-template-columns:30px minmax(110px,.9fr) minmax(150px,1.1fr) 18px; align-items:center; gap:13px; width:100%; min-height:47px; padding:7px 11px; border:1px solid transparent; border-radius:9px; color:inherit; background:rgba(18,28,44,.53); text-align:left; transition:background .18s,border-color .18s; }
+.system-orbit-row:hover,.system-orbit-row.is-selected { border-color:rgba(117,216,239,.3); background:rgba(65,118,151,.12); }
+.system-orbit-index { color:#61738e; font-size:8px; font-variant-numeric:tabular-nums; }
+.system-orbit-track { position:relative; height:22px; display:flex; align-items:center; }
+.system-orbit-line { position:absolute; left:0; right:0; height:1px; background:linear-gradient(90deg,rgba(255,198,130,.55),rgba(119,183,224,.13)); }
+.system-orbit-star { position:absolute; left:0; width:8px; height:8px; border-radius:50%; background:#f6c68b; box-shadow:0 0 12px rgba(255,197,128,.55); }
+.system-orbit-planet { position:absolute; width:9px; height:9px; margin-left:-4px; border-radius:50%; background:#a7d6ef; box-shadow:0 0 12px rgba(141,205,240,.5); }
+.system-orbit-world { display:grid; gap:4px; min-width:0; }
+.system-orbit-world strong { overflow:hidden; color:#d9e7f8; font-size:10px; font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
+.system-orbit-world small { color:#8193ad; font-size:8px; }
+.system-orbit-chevron { display:grid; place-items:center; color:#7796b8; }
+.system-orbit-note { display:flex; align-items:flex-start; gap:9px; margin-top:16px; padding:12px 13px; border:1px solid rgba(117,216,239,.13); border-radius:9px; color:#8799b2; background:rgba(117,216,239,.035); font-size:9px; line-height:1.7; }
+.system-orbit-note svg { flex:0 0 auto; margin-top:1px; color:#8eddec; }
+.system-world-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-top:14px; }
+.system-world-card { display:grid; gap:12px; padding:18px; border:1px solid var(--line); border-radius:12px; color:inherit; background:rgba(11,18,30,.82); text-align:left; transition:border-color .2s,transform .2s,background .2s; }
+.system-world-card:hover,.system-world-card.is-selected { border-color:rgba(117,216,239,.38); background:rgba(22,39,58,.8); transform:translateY(-1px); }
+.system-world-card-kicker { color:#7e91ac; font-size:8px; letter-spacing:.1em; text-transform:uppercase; }
+.system-world-card > strong { color:#e2edfa; font-size:15px; font-weight:500; }
+.system-world-card-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.system-world-card-stats > span { display:grid; gap:4px; min-width:0; }
+.system-world-card-stats small { color:#71839e; font-size:8px; }
+.system-world-card-stats b { overflow-wrap:anywhere; color:#b9cbe0; font-size:10px; font-weight:500; }
+.system-world-action { display:flex; align-items:center; gap:7px; color:#8eddec; font-size:9px; }
+@media (max-width:900px) {
+  .system-star-card { grid-template-columns:auto minmax(0,1fr) repeat(2,minmax(95px,1fr)); }
+  .system-star-stat:nth-last-child(-n+2) { grid-column:auto; }
+}
+@media (max-width:760px) {
+  .system-atlas { padding:47px 18px; }
+  .system-star-card { grid-template-columns:auto minmax(0,1fr) minmax(85px,1fr); gap:13px; padding:15px; }
+  .system-star-symbol { width:38px; height:38px; }
+  .system-star-main { grid-column:span 2; }
+  .system-star-stat { padding-top:5px; border-top:1px solid rgba(135,160,192,.12); }
+  .system-orbit-panel { padding:15px; }
+  .system-orbit-row { grid-template-columns:22px minmax(76px,.7fr) minmax(110px,1.3fr) 14px; gap:8px; padding:7px; }
+  .system-orbit-world strong { font-size:9px; }
+  .system-orbit-world small { font-size:7px; }
+  .system-world-grid { grid-template-columns:1fr; }
+  .system-map-caption { display:none; }
+}

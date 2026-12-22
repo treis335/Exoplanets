@@ -7,6 +7,7 @@ import type { Exoplanet, CatalogSource, PlanetPublication } from "@/lib/catalog/
 import DiscoveryInsights from "@/components/discovery-insights";
 import PlanetComparison from "@/components/planet-comparison";
 import DiscoveryLab from "@/components/discovery-lab";
+import SystemAtlas from "@/components/system-atlas";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 const PAGE_SIZE = 100;
@@ -360,6 +361,17 @@ export default function Home() {
           <button className="outline-button" onClick={() => document.getElementById("discoveries")?.scrollIntoView({ behavior: "smooth" })}>{t.explore} <ArrowDownRight size={14} /></button>
         </aside>
       </section>
+
+      <SystemAtlas
+        planet={selected}
+        language={language}
+        onSelect={(name) => {
+          const match = planets.find((item) => item.pl_name === name);
+          if (match) setSelected(match);
+          else setSelected((current) => current?.pl_name === name ? current : current);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
 
       <section className="selected-science" aria-labelledby="selected-science-title">
         <div className="selected-science-heading">
