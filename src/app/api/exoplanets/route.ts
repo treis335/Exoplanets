@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-export const revalidate = 60 * 60 * 12;
+export const revalidate = 43200;
 
 const TAP_URL = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync";
 
@@ -18,7 +18,7 @@ export async function GET() {
     url.searchParams.set("format", "json");
 
     const response = await fetch(url, {
-      next: { revalidate: 60 * 60 * 12 },
+      next: { revalidate: 43200 },
       headers: { Accept: "application/json" },
     });
 
