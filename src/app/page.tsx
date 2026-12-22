@@ -97,6 +97,17 @@ function formatDate(input: string, language: Language) {
   return new Intl.DateTimeFormat(language === "pt" ? "pt-PT" : "en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(input));
 }
 
+function sourceDescription(source: CatalogSource, language: Language) {
+  if (language !== "pt") return source.description;
+  const descriptions: Record<string, string> = {
+    "nasa-exoplanet-archive": "Exoplanetas confirmados e parâmetros publicados dos seus sistemas.",
+    "esa-gaia": "Astrometria, posições, distâncias e propriedades das estrelas.",
+    "nasa-tess-mast": "Observações da missão e produtos de curvas de luz.",
+    "simbad": "Identificações cruzadas e referências de objetos astronómicos.",
+  };
+  return descriptions[source.id] ?? source.description;
+}
+
 export default function Home() {
   const [language, setLanguage] = useState<Language>("en");
   const [planets, setPlanets] = useState<Exoplanet[]>([]);
@@ -325,7 +336,7 @@ export default function Home() {
         <div className="source-grid">{sources.map((source) => (
           <article className={`source-card ${source.status === "available" ? "source-active" : ""}`} key={source.id}>
             <div className="source-card-top"><Database size={17} /><span className={`source-status ${source.status}`}>{source.status === "available" ? t.connected : t.planned}</span></div>
-            <h3>{source.name}</h3><p>{source.description}</p>
+            <h3>{source.name}</h3><p>{sourceDescription(source, language)}</p>
             <div className="source-tags">{source.dataTypes.map((type) => <span key={type}>{type}</span>)}</div>
             <a href={source.url} target="_blank" rel="noreferrer">{t.exploreSource} <ArrowDownRight size={13} /></a>
           </article>
