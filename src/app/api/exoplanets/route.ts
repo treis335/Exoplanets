@@ -6,11 +6,10 @@ const TAP_URL = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync";
 
 export async function GET() {
   const query = [
-    "select pl_name,hostname,discoverymethod,disc_year,pl_rade,pl_bmasse,pl_orbper,sy_dist,sy_snum,sy_pnum,st_teff,pl_eqt",
+    "select top 120 pl_name,hostname,discoverymethod,disc_year,pl_rade,pl_bmasse,pl_orbper,sy_dist,sy_snum,sy_pnum,st_teff,pl_eqt",
     "from pscomppars",
     "where default_flag = 1",
     "order by disc_year desc",
-    "fetch first 120 rows only",
   ].join(" ");
 
   try {
