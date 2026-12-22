@@ -10,6 +10,7 @@ import DiscoveryLab from "@/components/discovery-lab";
 import SystemAtlas from "@/components/system-atlas";
 import InterstellarLab from "@/components/interstellar-lab";
 import StellarSystemDirectory from "@/components/stellar-system-directory";
+import PersonalObservatory from "@/components/personal-observatory";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 const PAGE_SIZE = 100;
@@ -363,6 +364,8 @@ export default function Home() {
           <button className="outline-button" onClick={() => document.getElementById("discoveries")?.scrollIntoView({ behavior: "smooth" })}>{t.explore} <ArrowDownRight size={14} /></button>
         </aside>
       </section>
+
+      <PersonalObservatory planet={selected} language={language} onSelect={(planet) => { setSelected(planet); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
 
       <SystemAtlas
         planet={selected}
