@@ -367,7 +367,7 @@ export default function Home() {
         language={language}
         onSelect={(item) => {
           const match = planets.find((candidate) => candidate.pl_name === item.pl_name);
-          setSelected((current) => ({ ...(match ?? current ?? {}), ...item }));
+          setSelected(match ?? item);
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
