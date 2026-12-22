@@ -9,6 +9,7 @@ import PlanetComparison from "@/components/planet-comparison";
 import DiscoveryLab from "@/components/discovery-lab";
 import SystemAtlas from "@/components/system-atlas";
 import InterstellarLab from "@/components/interstellar-lab";
+import StellarSystemDirectory from "@/components/stellar-system-directory";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 const PAGE_SIZE = 100;
@@ -374,6 +375,8 @@ export default function Home() {
       />
 
       <InterstellarLab planet={selected} language={language} />
+
+      <StellarSystemDirectory planets={planets} language={language} onSelect={(planet) => { setSelected(planet); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
 
       <section className="selected-science" aria-labelledby="selected-science-title">
         <div className="selected-science-heading">
