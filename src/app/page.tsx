@@ -46,7 +46,18 @@ const copy = {
     sourceIntro: "The catalog is designed around independent data providers. New missions and scientific archives can be connected without rebuilding the experience.",
     connected: "Connected", planned: "Planned", exploreSource: "Explore source",
     footer: "EXOPLANETS — A journey beyond the familiar", footerTag: "Science-led exploration",
-    language: "Language", english: "English", portuguese: "Português"
+    language: "Language", english: "English", portuguese: "Português",
+    sciencePanelTitle: "Understanding this world", sciencePanelIntro: "These are published archive parameters for the selected planet and its host system. Each value keeps its original scientific unit.",
+    mass: "Planet mass", density: "Bulk density", equilibriumTemp: "Equilibrium temperature", stellarTemp: "Host star temperature",
+    stellarType: "Stellar classification", orbitSize: "Orbital distance", incidentFlux: "Stellar energy received",
+    discoveryFacility: "Discovery facility", systemPlanets: "Planets in system", systemStars: "Stars in system",
+    massHelp: "Mass compared with Earth. This is not the same as radius.",
+    densityHelp: "Average mass per unit volume. It can help constrain a planet's possible composition.",
+    equilibriumHelp: "Model-based temperature estimate from absorbed and emitted energy. It is not a direct measurement of surface temperature.",
+    stellarTempHelp: "Effective temperature of the host star, in kelvin.",
+    orbitHelp: "Semi-major axis: the average size of the orbit, expressed in astronomical units.",
+    fluxHelp: "Stellar energy received per area, relative to the value received by Earth.",
+    unavailable: "Not reported in this archive record"
   },
   pt: {
     navDiscoveries: "Descobertas", navSources: "Fontes de dados", archive: "Arquivo ligado",
@@ -84,7 +95,18 @@ const copy = {
     sourceIntro: "O catálogo foi concebido para integrar fontes de dados independentes. Novas missões e arquivos científicos poderão ser ligados sem reconstruir a experiência.",
     connected: "Ligada", planned: "Planeada", exploreSource: "Consultar fonte",
     footer: "EXOPLANETS — Uma viagem para além do conhecido", footerTag: "Exploração orientada pela ciência",
-    language: "Idioma", english: "English", portuguese: "Português"
+    language: "Idioma", english: "English", portuguese: "Português",
+    sciencePanelTitle: "Compreender este mundo", sciencePanelIntro: "Estes são parâmetros publicados no arquivo para o planeta selecionado e o respetivo sistema. Cada valor mantém a sua unidade científica original.",
+    mass: "Massa do planeta", density: "Densidade média", equilibriumTemp: "Temperatura de equilíbrio", stellarTemp: "Temperatura da estrela",
+    stellarType: "Classificação estelar", orbitSize: "Distância orbital", incidentFlux: "Energia recebida da estrela",
+    discoveryFacility: "Observatório / instalação de descoberta", systemPlanets: "Planetas no sistema", systemStars: "Estrelas no sistema",
+    massHelp: "Massa comparada com a da Terra. Não é o mesmo que o raio.",
+    densityHelp: "Massa média por unidade de volume. Ajuda a limitar as possíveis composições do planeta.",
+    equilibriumHelp: "Estimativa baseada num modelo do equilíbrio entre energia absorvida e emitida. Não é uma medição direta da temperatura à superfície.",
+    stellarTempHelp: "Temperatura efetiva da estrela hospedeira, em kelvin.",
+    orbitHelp: "Semieixo maior: dimensão média da órbita, expressa em unidades astronómicas.",
+    fluxHelp: "Energia recebida da estrela por unidade de área, relativamente à recebida pela Terra.",
+    unavailable: "Não indicado neste registo do arquivo"
   }
 } as const;
 
@@ -254,6 +276,40 @@ export default function Home() {
           <div className="panel-footnote"><span className="verified-dot" /> {t.confirmed}</div>
           <button className="outline-button" onClick={() => document.getElementById("discoveries")?.scrollIntoView({ behavior: "smooth" })}>{t.explore} <ArrowDownRight size={14} /></button>
         </aside>
+      </section>
+
+      <section className="selected-science" aria-labelledby="selected-science-title">
+        <div className="selected-science-heading">
+          <div className="section-kicker"><BookOpen size={14} /> {t.sciencePanelTitle}</div>
+          <h2 className="section-title" id="selected-science-title">{selected?.pl_name ?? t.exploreCatalog}</h2>
+          <p className="section-description">{t.sciencePanelIntro}</p>
+        </div>
+        <div className="measurement-grid">
+          <article className="measurement-card">
+            <span>{t.mass}</span><strong>{value(selected?.pl_bmasse, 2)} <small>M⊕</small></strong><p>{t.massHelp}</p>
+          </article>
+          <article className="measurement-card">
+            <span>{t.density}</span><strong>{value(selected?.pl_dens, 2)} <small>g/cm³</small></strong><p>{t.densityHelp}</p>
+          </article>
+          <article className="measurement-card">
+            <span>{t.equilibriumTemp}</span><strong>{value(selected?.pl_eqt, 0)} <small>K</small></strong><p>{t.equilibriumHelp}</p>
+          </article>
+          <article className="measurement-card">
+            <span>{t.stellarTemp}</span><strong>{value(selected?.st_teff, 0)} <small>K</small></strong><p>{t.stellarTempHelp}</p>
+          </article>
+          <article className="measurement-card">
+            <span>{t.orbitSize}</span><strong>{value(selected?.pl_orbsmax, 3)} <small>AU</small></strong><p>{t.orbitHelp}</p>
+          </article>
+          <article className="measurement-card">
+            <span>{t.incidentFlux}</span><strong>{value(selected?.pl_insol, 2)} <small>S⊕</small></strong><p>{t.fluxHelp}</p>
+          </article>
+        </div>
+        <div className="system-facts">
+          <div><span>{t.stellarType}</span><strong>{selected?.st_spectype || t.unavailable}</strong></div>
+          <div><span>{t.discoveryFacility}</span><strong>{selected?.disc_facility || t.unavailable}</strong></div>
+          <div><span>{t.systemPlanets}</span><strong>{selected?.sy_pnum ?? "—"}</strong></div>
+          <div><span>{t.systemStars}</span><strong>{selected?.sy_snum ?? "—"}</strong></div>
+        </div>
       </section>
 
       <section className="data-strip" aria-label="Catalog overview">
