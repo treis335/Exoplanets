@@ -315,3 +315,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
   .measurement-grid { grid-template-columns:1fr; }
   .measurement-card strong { font-size:19px; }
 }
+
+.planet-card.is-selected:after { content:none; display:none; }
+.selected-tag { margin-left:auto; color:#8be3f4; font-size:7px; letter-spacing:.13em; text-transform:uppercase; }
+.planet-card-top { display:flex; align-items:center; gap:9px; }
+.planet-card-top .status { margin-left:auto; }
+.planet-card-top .selected-tag + .status { margin-left:0; }
