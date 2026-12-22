@@ -62,7 +62,7 @@ export default function PersonalObservatory({
 }: {
   planet: Exoplanet | null;
   language: Language;
-  onSelect: (planet: Exoplanet) => void;
+  onSelect: (planetName: string) => void;
 }) {
   const [worlds, setWorlds] = useState<SavedWorld[]>([]);
   const [ready, setReady] = useState(false);
@@ -133,7 +133,7 @@ export default function PersonalObservatory({
                 </div>
                 <div className="observatory-card-bottom">
                   <span>{world.discoverymethod || "—"}</span>
-                  <button type="button" onClick={() => onSelect(world as Exoplanet)}>{t.open} <ChevronRight size={14} /></button>
+                  <button type="button" onClick={() => onSelect(world.pl_name)}>{t.open} <ChevronRight size={14} /></button>
                 </div>
               </article>
             ))}

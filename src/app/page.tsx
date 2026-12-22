@@ -365,7 +365,24 @@ export default function Home() {
         </aside>
       </section>
 
-      <PersonalObservatory planet={selected} language={language} onSelect={(planet) => { setSelected(planet); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+      <PersonalObservatory planet={selected} language={language} onSelect={async (planetName) => {
+        let match = planets.find((planet) => planet.pl_name === planetName);
+        if (!match) {
+          try {
+            const response = await fetch(`/api/exoplanets?q=${encodeURIComponent(planetName)}&page=1&pageSize=100`);
+            if (!response.ok) return;
+            const data = await response.json();
+            match = (Array.isArray(data.planets) ? data.planets as Exoplanet[] : [])
+              .find((planet) => planet.pl_name === planetName);
+          } catch {
+            return;
+          }
+        }
+        if (match) {
+          setSelected(match);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }} />
 
       <SystemAtlas
         planet={selected}
