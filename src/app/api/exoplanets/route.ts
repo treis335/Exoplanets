@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
   }
 
   const query = [
-    `select top ${pageSize} pl_name,hostname,discoverymethod,disc_year,disc_facility,pl_rade,pl_bmasse,pl_dens,pl_orbper,pl_orbsmax,pl_insol,sy_dist,sy_snum,sy_pnum,st_teff,st_spectype,pl_eqt`,
+    `select top ${pageSize} pl_name,hostname,discoverymethod,disc_year,disc_facility,pl_rade,pl_bmasse,pl_dens,pl_orbper,pl_orbsmax,pl_insol,sy_dist,sy_snum,sy_pnum,st_teff,st_rad,st_spectype,pl_eqt`,
     "from pscomppars",
     `where ${filters.join(" and ")}`,
     "order by disc_year desc, pl_name asc",
