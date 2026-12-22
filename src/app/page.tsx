@@ -166,7 +166,7 @@ export default function Home() {
           <div>
             <div className="section-kicker">The scientific catalog</div>
             <h2 className="section-title">Discover distant worlds</h2>
-            <p className="section-description">Search confirmed exoplanets, inspect their host stars and explore published measurements.</p>
+            <p className="section-description">Search confirmed exoplanets, inspect their host stars and explore published measurements. Composite values can come from different publications, so they are not always one internally consistent solution.</p>
           </div>
           <label className="search-box">
             <Search size={16} />
