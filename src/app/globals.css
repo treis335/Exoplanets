@@ -659,3 +659,28 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 @media (prefers-reduced-motion:reduce) {
   .interstellar-route-line i { animation:none; left:50%; }
 }
+
+
+/* Interactive 3D star-to-star navigation */
+.interstellar-voyage { margin-top:14px; overflow:hidden; border:1px solid rgba(117,216,239,.18); border-radius:14px; background:rgba(5,10,20,.92); }
+.voyage-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:17px 19px; }
+.voyage-heading > div:first-child { display:grid; gap:5px; }
+.voyage-heading span { color:#7f91ac; font-size:8px; letter-spacing:.13em; text-transform:uppercase; }
+.voyage-heading strong { color:#dceafa; font-size:13px; font-weight:500; }
+.voyage-actions { display:flex; gap:6px; }
+.voyage-actions button { display:flex; align-items:center; gap:6px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; color:#8fa1ba; background:rgba(18,28,44,.68); font-size:9px; }
+.voyage-actions button.is-active { color:#c8f2fb; border-color:rgba(117,216,239,.45); background:rgba(117,216,239,.1); }
+.voyage-canvas { position:relative; height:clamp(230px,36vw,390px); border-top:1px solid rgba(137,155,190,.1); border-bottom:1px solid rgba(137,155,190,.1); }
+.voyage-canvas canvas { display:block; touch-action:pan-y; }
+.voyage-label { display:inline-block; padding:5px 8px; border:1px solid rgba(139,192,226,.25); border-radius:5px; color:#c4e7fa; background:rgba(5,12,24,.82); font:9px/1.2 sans-serif; }
+.voyage-label-destination { color:#ffe0b6; border-color:rgba(255,201,143,.3); }
+.voyage-distance-chip { position:absolute; right:14px; bottom:13px; display:grid; gap:4px; padding:9px 11px; border:1px solid rgba(117,216,239,.2); border-radius:8px; background:rgba(5,12,24,.78); backdrop-filter:blur(10px); }
+.voyage-distance-chip span { color:#8295af; font-size:7px; letter-spacing:.1em; text-transform:uppercase; }
+.voyage-distance-chip strong { color:#c9f0f8; font-size:11px; font-weight:500; }
+.voyage-note { margin:0; padding:11px 15px; color:#70819a; font-size:8px; line-height:1.6; }
+@media (max-width:640px) {
+  .voyage-heading { align-items:flex-start; flex-direction:column; padding:14px; }
+  .voyage-actions { width:100%; }
+  .voyage-actions button { flex:1; justify-content:center; }
+  .voyage-canvas { height:260px; }
+}

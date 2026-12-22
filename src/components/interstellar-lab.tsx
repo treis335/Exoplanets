@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import InterstellarVoyage from "@/components/interstellar-voyage";
 import { ArrowRight, Gauge, Lightbulb, Rocket } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
 
@@ -96,6 +97,7 @@ export default function InterstellarLab({ planet, language }: Props) {
               <small>{t.distanceUnit}</small>
             </div>
           </div>
+          <InterstellarVoyage planet={planet} distanceLy={distanceLy} language={language} />
           <div className="interstellar-journey" aria-label={language === "pt" ? "Diagrama esquemático da viagem da luz até à estrela" : "Schematic diagram of light travelling to the star"}>
             <div className="interstellar-journey-top">
               <span>{language === "pt" ? "A viagem da luz" : "The journey of light"}</span>
