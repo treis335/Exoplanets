@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, BookOpen, ChevronDown, Database, GraduationCap, Languages, Orbit, Search, Sparkles } from "lucide-react";
-import type { Exoplanet, CatalogSource } from "@/lib/catalog/types";
+import type { Exoplanet, CatalogSource, PlanetPublication } from "@/lib/catalog/types";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 const PAGE_SIZE = 100;
@@ -61,7 +61,7 @@ const copy = {
     stellarTempHelp: "Effective temperature of the host star, in kelvin.",
     orbitHelp: "Semi-major axis: the average size of the orbit, expressed in astronomical units.",
     fluxHelp: "Stellar energy received per area, relative to the value received by Earth.",
-    unavailable: "Not reported in this archive record"
+    unavailable: "Not reported in this archive record",\n    researchTitle: "Research & publications", researchIntro: "Published parameter sets and discovery references recorded by the NASA archive.",\n    discoveryPaper: "Discovery publication", parameterStudies: "Planet parameter studies", preferredSet: "Archive default", publicationDate: "Publication date",\n    facility: "Facility", telescope: "Telescope", instrument: "Instrument", openAds: "Find publication", noReferences: "No publication references are listed for this planet in this archive record.",\n    loadingReferences: "Loading publications…", referencesError: "Publication references could not be loaded."
   },
   pt: {
     navDiscoveries: "Descobertas", navSources: "Fontes de dados", archive: "Arquivo ligado",
@@ -114,7 +114,7 @@ const copy = {
     stellarTempHelp: "Temperatura efetiva da estrela hospedeira, em kelvin.",
     orbitHelp: "Semieixo maior: dimensão média da órbita, expressa em unidades astronómicas.",
     fluxHelp: "Energia recebida da estrela por unidade de área, relativamente à recebida pela Terra.",
-    unavailable: "Não indicado neste registo do arquivo"
+    unavailable: "Não indicado neste registo do arquivo",\n    researchTitle: "Investigação e publicações", researchIntro: "Conjuntos de parâmetros publicados e referências de descoberta registados no arquivo NASA.",\n    discoveryPaper: "Publicação da descoberta", parameterStudies: "Estudos dos parâmetros do planeta", preferredSet: "Conjunto preferencial do arquivo", publicationDate: "Data de publicação",\n    facility: "Instalação", telescope: "Telescópio", instrument: "Instrumento", openAds: "Consultar publicação", noReferences: "Não existem referências bibliográficas indicadas para este planeta neste registo do arquivo.",\n    loadingReferences: "A carregar publicações…", referencesError: "Não foi possível carregar as referências bibliográficas."
   }
 } as const;
 
@@ -161,7 +161,7 @@ export default function Home() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [method, setMethod] = useState("all");
-  const [selected, setSelected] = useState<Exoplanet | null>(null);
+  const [selected, setSelected] = useState<Exoplanet | null>(null);\n  const [publications, setPublications] = useState<PlanetPublication[]>([]);\n  const [publicationsLoading, setPublicationsLoading] = useState(false);\n  const [publicationsError, setPublicationsError] = useState("");
   const [sourceTime, setSourceTime] = useState("");
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -221,6 +221,30 @@ export default function Home() {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [search]);
+
+  useEffect(() => {
+    if (!selected?.pl_name) {
+      setPublications([]);
+      return;
+    }
+    const controller = new AbortController();
+    setPublicationsLoading(true);
+    setPublicationsError("");
+    fetch(`/api/planet-references?name=${encodeURIComponent(selected.pl_name)}`, { signal: controller.signal })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error ?? "Could not load publication references.");
+        return data;
+      })
+      .then((data) => setPublications(Array.isArray(data.references) ? data.references as PlanetPublication[] : []))
+      .catch((cause: unknown) => {
+        if (cause instanceof Error && cause.name === "AbortError") return;
+        setPublications([]);
+        setPublicationsError(cause instanceof Error ? cause.message : "Could not load publication references.");
+      })
+      .finally(() => { if (!controller.signal.aborted) setPublicationsLoading(false); });
+    return () => controller.abort();
+  }, [selected?.pl_name]);
 
   const methods = useMemo(
     () => Array.from(new Set(planets.map((planet) => planet.discoverymethod).filter(Boolean))).sort() as string[],
@@ -344,6 +368,45 @@ export default function Home() {
           <div><span>{t.transitFlag}</span><strong>{selected?.pl_tranflag === 1 ? t.yes : selected?.pl_tranflag === 0 ? t.no : "—"}</strong></div>
           <div><span>{t.radialVelocityFlag}</span><strong>{selected?.pl_rvflag === 1 ? t.yes : selected?.pl_rvflag === 0 ? t.no : "—"}</strong></div>
         </div>
+      </section>
+
+      <section className="research-section" aria-labelledby="research-title">
+        <div className="research-heading">
+          <div className="section-kicker"><BookOpen size={14} /> {t.researchTitle}</div>
+          <h2 className="section-title" id="research-title">{selected?.pl_name ?? t.exploreCatalog}</h2>
+          <p className="section-description">{t.researchIntro}</p>
+        </div>
+        {publicationsLoading ? <div className="research-state">{t.loadingReferences}</div>
+          : publicationsError ? <div className="catalog-error" role="alert">{t.referencesError}</div>
+          : publications.length === 0 ? <div className="research-state">{t.noReferences}</div>
+          : <>
+            {publications[0]?.disc_refname && <article className="discovery-publication">
+              <div><span className="research-label">{t.discoveryPaper}</span><strong>{publications[0].disc_refname}</strong>
+                <small>{publications[0].disc_pubdate || (publications[0].disc_year ? String(publications[0].disc_year) : "—")}</small></div>
+              <a href={`https://ui.adsabs.harvard.edu/search/q=${encodeURIComponent(`bibcode:${publications[0].disc_refname}`)}`} target="_blank" rel="noreferrer">{t.openAds} <ArrowDownRight size={13} /></a>
+            </article>}
+            <div className="publication-list">
+              {publications.map((publication, index) => {
+                const reference = publication.pl_refname;
+                const publicationDate = publication.pl_pubdate || publication.releasedate || "";
+                const adsUrl = reference
+                  ? `https://ui.adsabs.harvard.edu/search/q=${encodeURIComponent(`bibcode:${reference}`)}`
+                  : "";
+                return <article className="publication-card" key={`${reference ?? "reference"}-${publicationDate}-${index}`}>
+                  <div className="publication-card-top"><span className="research-label">{t.parameterStudies}</span>
+                    {publication.default_flag === 1 && <span className="preferred-tag">{t.preferredSet}</span>}</div>
+                  <strong>{reference || t.unavailable}</strong>
+                  <div className="publication-meta">
+                    <span>{t.publicationDate}: {publicationDate || "—"}</span>
+                    {publication.disc_facility && <span>{t.facility}: {publication.disc_facility}</span>}
+                    {publication.disc_telescope && <span>{t.telescope}: {publication.disc_telescope}</span>}
+                    {publication.disc_instrument && <span>{t.instrument}: {publication.disc_instrument}</span>}
+                  </div>
+                  {adsUrl && <a href={adsUrl} target="_blank" rel="noreferrer">{t.openAds} <ArrowDownRight size={13} /></a>}
+                </article>;
+              })}
+            </div>
+          </>}
       </section>
 
       <section className="data-strip" aria-label="Catalog overview">
