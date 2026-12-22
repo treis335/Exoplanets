@@ -626,3 +626,36 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
   .interstellar-result { align-items:flex-start; flex-direction:column; gap:10px; }
   .interstellar-comparison-grid { grid-template-columns:1fr; }
 }
+
+
+/* Visual light-travel path and accessible cosmic scale comparison */
+.interstellar-journey,.interstellar-scale { margin-top:14px; padding:21px; border:1px solid var(--line); border-radius:14px; background:rgba(9,15,27,.78); }
+.interstellar-journey-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.interstellar-journey-top span,.interstellar-scale .interstellar-choice-heading { color:#7f91ac; font-size:8px; letter-spacing:.12em; text-transform:uppercase; }
+.interstellar-journey-top strong { color:#c8eff8; font-size:10px; font-weight:500; text-align:right; }
+.interstellar-route { position:relative; display:flex; align-items:center; justify-content:space-between; height:94px; margin:4px 12px 0; }
+.interstellar-route-line { position:absolute; left:22px; right:22px; height:1px; overflow:hidden; background:linear-gradient(90deg,rgba(255,199,133,.4),rgba(117,216,239,.32)); }
+.interstellar-route-line i { position:absolute; top:-2px; left:0; width:5px; height:5px; border-radius:50%; background:#d7f8ff; box-shadow:0 0 12px 4px rgba(117,216,239,.55); animation:interstellar-light-travel 4s linear infinite; }
+.interstellar-route-star,.interstellar-route-planet { position:relative; z-index:1; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:radial-gradient(circle,rgba(255,205,137,.16),rgba(255,205,137,.015)); border:1px solid rgba(255,204,143,.2); box-shadow:0 0 24px rgba(255,190,120,.1); }
+.interstellar-route-star i { width:13px; height:13px; border-radius:50%; background:#ffd39b; box-shadow:0 0 22px 6px rgba(255,194,119,.45); }
+.interstellar-route-planet { width:34px; height:34px; border-color:rgba(117,216,239,.25); background:rgba(117,216,239,.07); }
+.interstellar-route-planet i { width:10px; height:10px; border-radius:50%; background:#a7e8f4; box-shadow:0 0 17px 4px rgba(117,216,239,.4); }
+.interstellar-route-labels { display:flex; justify-content:space-between; gap:12px; color:#8799b2; font-size:8px; }
+.interstellar-journey > p { margin:13px 0 0; color:#657791; font-size:8px; line-height:1.6; }
+.interstellar-scale-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:14px; }
+.interstellar-scale-grid > div { display:grid; align-content:start; gap:8px; min-width:0; padding:13px; border:1px solid rgba(137,155,190,.12); border-radius:9px; background:rgba(18,28,44,.48); }
+.interstellar-scale-grid span { color:#8496af; font-size:8px; }
+.interstellar-scale-grid strong { overflow-wrap:anywhere; color:#d6e5f6; font-size:13px; font-weight:500; font-variant-numeric:tabular-nums; }
+.interstellar-scale-grid small { color:#71839e; font-size:8px; line-height:1.55; }
+.interstellar-scale-destination { border-color:rgba(117,216,239,.3) !important; background:rgba(117,216,239,.06) !important; }
+.interstellar-scale-destination strong { color:#bfeef7; }
+@keyframes interstellar-light-travel { from { transform:translateX(0); } to { transform:translateX(calc(100% - 5px)); } }
+@media (max-width:760px) {
+  .interstellar-journey,.interstellar-scale { padding:15px; }
+  .interstellar-journey-top { align-items:flex-start; flex-direction:column; }
+  .interstellar-journey-top strong { text-align:left; }
+  .interstellar-scale-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .interstellar-route-line i { animation:none; left:50%; }
+}

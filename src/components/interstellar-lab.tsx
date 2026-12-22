@@ -58,6 +58,13 @@ export default function InterstellarLab({ planet, language }: Props) {
   const speeds = { light: LIGHT_SPEED_KM_S, fast: LIGHT_SPEED_KM_S * 0.1, voyager: 17 };
   const selectedSpeed = speeds[mode];
   const travelYears = distanceKm == null ? null : distanceKm / (selectedSpeed * 60 * 60 * 24 * 365.25);
+  const locale = language === "pt" ? "pt-PT" : "en-US";
+  const scaleSteps = [
+    { label: language === "pt" ? "Terra → Lua" : "Earth → Moon", time: language === "pt" ? "1,28 segundos" : "1.28 seconds", detail: language === "pt" ? "A luz atravessa esta distância num instante" : "Light crosses this distance in an instant" },
+    { label: language === "pt" ? "Terra → Sol" : "Earth → Sun", time: language === "pt" ? "8 min 19 s" : "8 min 19 sec", detail: language === "pt" ? "A luz solar demora pouco mais de 8 minutos a chegar" : "Sunlight takes just over 8 minutes to arrive" },
+    { label: language === "pt" ? "Um ano-luz" : "One light-year", time: language === "pt" ? "1 ano" : "1 year", detail: language === "pt" ? "A distância que a luz percorre num ano" : "The distance light travels in one year" },
+  ];
+  const observedLightTime = duration(distanceLy ?? 0, language);
   const options: { id: TravelMode; label: string; icon: typeof Rocket }[] = [
     { id: "light", label: t.light, icon: Lightbulb },
     { id: "fast", label: t.fast, icon: Rocket },
@@ -88,6 +95,29 @@ export default function InterstellarLab({ planet, language }: Props) {
             <div className="interstellar-distance">
               <span>{t.distance}</span><strong>{distanceLy.toLocaleString(language === "pt" ? "pt-PT" : "en-US", { maximumFractionDigits: 2 })}</strong>
               <small>{t.distanceUnit}</small>
+            </div>
+          </div>
+          <div className="interstellar-journey" aria-label={language === "pt" ? "Diagrama esquemático da viagem da luz até à estrela" : "Schematic diagram of light travelling to the star"}>
+            <div className="interstellar-journey-top">
+              <span>{language === "pt" ? "A viagem da luz" : "The journey of light"}</span>
+              <strong>{language === "pt" ? `A luz partiu há ${observedLightTime}` : `The light left ${observedLightTime} ago`}</strong>
+            </div>
+            <div className="interstellar-route">
+              <div className="interstellar-route-star" aria-hidden="true"><i /></div>
+              <div className="interstellar-route-line"><i /></div>
+              <div className="interstellar-route-planet" aria-hidden="true"><i /></div>
+            </div>
+            <div className="interstellar-route-labels">
+              <span>{language === "pt" ? "Estrela distante" : "Distant star"}</span>
+              <span>{language === "pt" ? "Nós, na Terra" : "Us, on Earth"}</span>
+            </div>
+            <p>{language === "pt" ? "O diagrama é ilustrativo e não está à escala. A distância apresentada vem do registo selecionado no arquivo NASA." : "This diagram is illustrative and not to scale. The displayed distance comes from the selected NASA archive record."}</p>
+          </div>
+          <div className="interstellar-scale">
+            <div className="interstellar-choice-heading"><span>{language === "pt" ? "Compreender a escala" : "Putting the scale into perspective"}</span></div>
+            <div className="interstellar-scale-grid">
+              {scaleSteps.map((step) => <div key={step.label}><span>{step.label}</span><strong>{step.time}</strong><small>{step.detail}</small></div>)}
+              <div className="interstellar-scale-destination"><span>{language === "pt" ? "Este destino" : "This destination"}</span><strong>{observedLightTime}</strong><small>{language === "pt" ? "Tempo que a luz demora a chegar até nós" : "How long its light takes to reach us"}</small></div>
             </div>
           </div>
           <div className="interstellar-calculator">
