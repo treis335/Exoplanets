@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
 
   const escaped = hostname.replace(/'/g, "''");
   const query = [
-    "select pl_name,hostname,pl_rade,pl_orbper,pl_orbsmax,pl_bmasse,pl_eqt,disc_year",
+    "select pl_name,hostname,pl_rade,pl_orbper,pl_orbsmax,pl_bmasse,pl_eqt,disc_year,st_teff,st_rad,st_spectype,sy_dist,sy_snum,sy_pnum",
     "from pscomppars",
     `where pl_controv_flag = 0 and hostname = '${escaped}'`,
     "order by pl_orbsmax asc",

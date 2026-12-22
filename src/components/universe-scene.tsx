@@ -4,6 +4,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Html, OrbitControls, Stars } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { Eye, EyeOff, Orbit, Pause, Play } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
 
 type Props = { planet: Exoplanet | null; language: "en" | "pt" };
@@ -49,11 +50,12 @@ function orbitDistance(au: number | undefined, index: number) {
   return THREE.MathUtils.clamp(1.75 + Math.log10(au + 1) * 1.65, 2.05, 5.2);
 }
 
-function PlanetOrbit({ item, index, texture, selected }: {
+function PlanetOrbit({ item, index, texture, selected, showOrbits }: {
   item: SystemPlanet;
   index: number;
   texture: THREE.Texture | null;
   selected: boolean;
+  showOrbits: boolean;
 }) {
   const orbit = useRef<THREE.Group>(null);
   const sphere = useRef<THREE.Mesh>(null);
@@ -72,10 +74,10 @@ function PlanetOrbit({ item, index, texture, selected }: {
 
   return (
     <>
-      <mesh rotation={[Math.PI / 2.35, 0, 0]}>
+      {showOrbits && <mesh rotation={[Math.PI / 2.35, 0, 0]}>
         <torusGeometry args={[distance, selected ? .014 : .008, 8, 160]} />
         <meshBasicMaterial color={selected ? "#c4efff" : "#83cfe8"} transparent opacity={selected ? .72 : .28} />
-      </mesh>
+      </mesh>}
       <group ref={orbit}>
         <group position={[distance, 0, 0]}>
           <mesh ref={sphere}>
@@ -95,7 +97,7 @@ function PlanetOrbit({ item, index, texture, selected }: {
   );
 }
 
-function SystemScene({ planet, language, system }: Props & { system: SystemPlanet[] }) {
+function SystemScene({ planet, language, system, autoRotate, showOrbits }: Props & { system: SystemPlanet[]; autoRotate: boolean; showOrbits: boolean }) {
   const starRef = useRef<THREE.Mesh>(null);
   const texture = useMemo(() => createSurfaceTexture(), []);
   useEffect(() => () => texture?.dispose(), [texture]);
@@ -134,16 +136,18 @@ function SystemScene({ planet, language, system }: Props & { system: SystemPlane
           <span className="space-label">{planet?.hostname ?? (language === "pt" ? "Estrela hospedeira" : "Host star")}</span>
         </Html>
         {system.map((item, index) => (
-          <PlanetOrbit key={item.pl_name} item={item} index={index} texture={texture} selected={item.pl_name === planet?.pl_name} />
+          <PlanetOrbit key={item.pl_name} item={item} index={index} texture={texture} selected={item.pl_name === planet?.pl_name} showOrbits={showOrbits} />
         ))}
       </group>
-      <OrbitControls enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.55} zoomSpeed={.7} minDistance={4.5} maxDistance={13} minPolarAngle={Math.PI / 3.2} maxPolarAngle={Math.PI / 1.65} />
+      <OrbitControls enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.55} zoomSpeed={.7} autoRotate={autoRotate} autoRotateSpeed={.42} minDistance={4.5} maxDistance={13} minPolarAngle={Math.PI / 3.2} maxPolarAngle={Math.PI / 1.65} />
     </>
   );
 }
 
 export default function UniverseScene({ planet, language }: Props) {
   const [system, setSystem] = useState<SystemPlanet[]>([]);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const [showOrbits, setShowOrbits] = useState(true);
   useEffect(() => {
     if (!planet?.hostname) {
       setSystem(planet ? [planet] : []);
@@ -168,8 +172,21 @@ export default function UniverseScene({ planet, language }: Props) {
   }, [planet?.pl_name, planet?.hostname]);
 
   return (
-    <Canvas camera={{ position: [0, 3.1, 9.2], fov: 42 }} dpr={[1, 1.3]} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}>
-      <SystemScene planet={planet} language={language} system={system} />
-    </Canvas>
+    <div className="universe-scene-shell">
+      <Canvas camera={{ position: [0, 3.1, 9.2], fov: 42 }} dpr={[1, 1.3]} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}>
+        <SystemScene planet={planet} language={language} system={system} autoRotate={autoRotate} showOrbits={showOrbits} />
+      </Canvas>
+      <div className="scene-controls" role="group" aria-label={language === "pt" ? "Controlos da cena 3D" : "3D scene controls"}>
+        <button type="button" onClick={() => setAutoRotate((current) => !current)} aria-pressed={autoRotate} title={language === "pt" ? "Alternar rotação automática" : "Toggle auto-rotation"}>
+          {autoRotate ? <Pause size={14} /> : <Play size={14} />}
+          <span>{autoRotate ? (language === "pt" ? "Pausar" : "Pause") : (language === "pt" ? "Auto-rotação" : "Auto rotate")}</span>
+        </button>
+        <button type="button" onClick={() => setShowOrbits((current) => !current)} aria-pressed={showOrbits} title={language === "pt" ? "Mostrar ou ocultar órbitas" : "Show or hide orbits"}>
+          {showOrbits ? <Eye size={14} /> : <EyeOff size={14} />}
+          <span>{showOrbits ? (language === "pt" ? "Órbitas" : "Orbits") : (language === "pt" ? "Sem órbitas" : "No orbits")}</span>
+        </button>
+        <span className="scene-control-hint"><Orbit size={12} /> {language === "pt" ? "Arrasta para explorar" : "Drag to explore"}</span>
+      </div>
+    </div>
   );
 }
