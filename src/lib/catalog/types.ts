@@ -26,6 +26,7 @@ export type Exoplanet = {
   sy_snum?: number;
   sy_pnum?: number;
   st_teff?: number;
+  st_rad?: number;
   st_spectype?: string;
 };
 
