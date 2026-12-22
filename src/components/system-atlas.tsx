@@ -14,7 +14,7 @@ type SystemPlanet = Pick<Exoplanet,
 type Props = {
   planet: Exoplanet | null;
   language: Language;
-  onSelect: (name: string) => void;
+  onSelect: (planet: SystemPlanet) => void;
 };
 
 const copy = {
@@ -135,7 +135,7 @@ export default function SystemAtlas({ planet, language, onSelect }: Props) {
                 const selected = item.pl_name === planet.pl_name;
                 return (
                   <button type="button" className={selected ? "system-orbit-row is-selected" : "system-orbit-row"}
-                    key={item.pl_name} onClick={() => onSelect(item.pl_name)} aria-pressed={selected}>
+                    key={item.pl_name} onClick={() => onSelect(item)} aria-pressed={selected}>
                     <span className="system-orbit-index">{String(index + 1).padStart(2, "0")}</span>
                     <span className="system-orbit-track" aria-hidden="true">
                       <span className="system-orbit-line" />

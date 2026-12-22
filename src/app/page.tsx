@@ -365,10 +365,9 @@ export default function Home() {
       <SystemAtlas
         planet={selected}
         language={language}
-        onSelect={(name) => {
-          const match = planets.find((item) => item.pl_name === name);
-          if (match) setSelected(match);
-          else setSelected((current) => current?.pl_name === name ? current : current);
+        onSelect={(item) => {
+          const match = planets.find((candidate) => candidate.pl_name === item.pl_name);
+          setSelected((current) => ({ ...(match ?? current ?? {}), ...item }));
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
