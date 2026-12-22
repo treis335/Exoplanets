@@ -730,3 +730,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
   .stellar-directory-grid { grid-template-columns:1fr; }
   .stellar-system-card { padding:15px; }
 }
+
+/* Stellar directory expansion */
+.stellar-directory-result-count { margin:0 0 12px; color:#71839e; font-size:8px; letter-spacing:.1em; text-transform:uppercase; }
+.stellar-system-expand { display:inline-flex; align-items:center; gap:6px; width:max-content; max-width:100%; min-height:28px; padding:0 8px; border:1px solid rgba(137,155,190,.16); border-radius:6px; color:#91a5bd; background:rgba(137,155,190,.045); font-size:8px; }
+.stellar-system-expand:hover { color:#c8eff8; border-color:rgba(117,216,239,.35); }
+.stellar-system-expand svg { transition:transform .2s; }
+.stellar-system-expand svg.is-expanded { transform:rotate(180deg); }
+.stellar-directory-more { display:flex; justify-content:center; padding:24px 0 3px; }
+.stellar-directory-more button { display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:43px; min-width:220px; padding:0 18px; border:1px solid rgba(117,216,239,.28); border-radius:9px; color:#bfeaf4; background:rgba(117,216,239,.055); font-size:9px; letter-spacing:.1em; text-transform:uppercase; }
+.stellar-directory-more button:hover { border-color:rgba(117,216,239,.6); background:rgba(117,216,239,.12); }
+@media (max-width:760px) { .stellar-directory-more button { width:100%; } }
