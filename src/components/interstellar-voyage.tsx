@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls, Stars } from "@react-three/drei";
 import * as THREE from "three";
@@ -10,7 +10,7 @@ import type { Exoplanet } from "@/lib/catalog/types";
 type Props = { planet: Exoplanet; distanceLy: number; language: "en" | "pt" };
 type ViewMode = "overview" | "destination";
 
-function Route({ destination }: { destination: boolean }) {
+function Route() {
   const pulse = useMemo(() => new THREE.Mesh(new THREE.SphereGeometry(.055, 16, 16), new THREE.MeshBasicMaterial({ color: "#b9f4ff" })), []);
   const curve = useMemo(() => new THREE.CatmullRomCurve3([
     new THREE.Vector3(-3.7, 0, 0),
@@ -20,7 +20,7 @@ function Route({ destination }: { destination: boolean }) {
     new THREE.Vector3(3.65, 0, 0),
   ]), []);
   const tube = useMemo(() => new THREE.TubeGeometry(curve, 100, .012, 8, false), [curve]);
-  const pulseRef = useMemo(() => ({ current: null as THREE.Mesh | null }), []);
+  const pulseRef = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     const t = (clock.getElapsedTime() * .075) % 1;
     const point = curve.getPoint(t);
@@ -29,13 +29,13 @@ function Route({ destination }: { destination: boolean }) {
   useEffect(() => () => { tube.dispose(); pulse.geometry.dispose(); (pulse.material as THREE.Material).dispose(); }, [tube, pulse]);
   return (
     <>
-      <primitive object={tube} attach={undefined} />
+      <mesh geometry={tube}><meshBasicMaterial color="#8feaff" transparent opacity={.5} /></mesh>
       <mesh ref={pulseRef} geometry={pulse.geometry} material={pulse.material} />
     </>
   );
 }
 
-function DestinationScene({ planet, language, mode }: Props & { mode: ViewMode }) {
+function DestinationScene({ planet, language, mode }: Pick<Props, "planet" | "language"> & { mode: ViewMode }) {
   const { camera } = useThree();
   const destination = planet.hostname ?? planet.pl_name;
   useEffect(() => {
@@ -43,8 +43,6 @@ function DestinationScene({ planet, language, mode }: Props & { mode: ViewMode }
     camera.position.copy(target);
     camera.lookAt(0, 0, 0);
   }, [camera, mode]);
-  const glow = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ffc98f" }), []);
-  useEffect(() => () => glow.dispose(), [glow]);
   return (
     <>
       <color attach="background" args={["#050914"]} />
@@ -69,7 +67,7 @@ function DestinationScene({ planet, language, mode }: Props & { mode: ViewMode }
         <sphereGeometry args={[.43, 32, 32]} />
         <meshBasicMaterial color="#ffca8c" transparent opacity={.08} side={THREE.BackSide} />
       </mesh>
-      <Route destination={mode === "destination"} />
+      <Route />
       <Html position={[-3.7, -.62, 0]} center distanceFactor={10} style={{ pointerEvents: "none", whiteSpace: "nowrap" }}>
         <span className="voyage-label">{language === "pt" ? "Terra" : "Earth"}</span>
       </Html>
