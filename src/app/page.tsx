@@ -330,7 +330,9 @@ export default function Home() {
           <div><span>{t.stellarType}</span><strong>{selected?.st_spectype || t.unavailable}</strong></div>
           <div><span>{t.discoveryFacility}</span><strong>{selected?.disc_facility || t.unavailable}</strong></div>
           <div><span>{t.systemPlanets}</span><strong>{selected?.sy_pnum ?? "—"}</strong></div>
-          <div><span>{t.systemStars}</span><strong>{selected?.sy_snum ?? "—"}</strong></div>\n          <div><span>{t.transitFlag}</span><strong>{selected?.pl_tranflag === 1 ? t.yes : selected?.pl_tranflag === 0 ? t.no : "—"}</strong></div>\n          <div><span>{t.radialVelocityFlag}</span><strong>{selected?.pl_rvflag === 1 ? t.yes : selected?.pl_rvflag === 0 ? t.no : "—"}</strong></div>
+          <div><span>{t.systemStars}</span><strong>{selected?.sy_snum ?? "—"}</strong></div>
+          <div><span>{t.transitFlag}</span><strong>{selected?.pl_tranflag === 1 ? t.yes : selected?.pl_tranflag === 0 ? t.no : "—"}</strong></div>
+          <div><span>{t.radialVelocityFlag}</span><strong>{selected?.pl_rvflag === 1 ? t.yes : selected?.pl_rvflag === 0 ? t.no : "—"}</strong></div>
         </div>
       </section>
 
