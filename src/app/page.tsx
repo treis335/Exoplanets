@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, BookOpen, ChevronDown, Database, GraduationCap, Languages, Orbit, Search, Sparkles } from "lucide-react";
 import type { Exoplanet, CatalogSource, PlanetPublication } from "@/lib/catalog/types";
+import DiscoveryInsights from "@/components/discovery-insights";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 const PAGE_SIZE = 100;
@@ -61,7 +62,13 @@ const copy = {
     stellarTempHelp: "Effective temperature of the host star, in kelvin.",
     orbitHelp: "Semi-major axis: the average size of the orbit, expressed in astronomical units.",
     fluxHelp: "Stellar energy received per area, relative to the value received by Earth.",
-    unavailable: "Not reported in this archive record",\n    researchTitle: "Research & publications", researchIntro: "Published parameter sets and discovery references recorded by the NASA archive.",\n    discoveryPaper: "Discovery publication", parameterStudies: "Planet parameter studies", preferredSet: "Archive default", publicationDate: "Publication date",\n    facility: "Facility", telescope: "Telescope", instrument: "Instrument", openAds: "Find publication", noReferences: "No publication references are listed for this planet in this archive record.",\n    loadingReferences: "Loading publications…", referencesError: "Publication references could not be loaded."
+    discoveryStoryKicker: "The story of discovery", discoveryStoryTitle: "How we find new worlds",
+    discoveryStoryIntro: "Explore the pace of confirmed exoplanet discoveries and the techniques astronomers use to detect them.",
+    unavailable: "Not reported in this archive record",
+    researchTitle: "Research & publications", researchIntro: "Published parameter sets and discovery references recorded by the NASA archive.",
+    discoveryPaper: "Discovery publication", parameterStudies: "Planet parameter studies", preferredSet: "Archive default", publicationDate: "Publication date",
+    facility: "Facility", telescope: "Telescope", instrument: "Instrument", openAds: "Find publication", noReferences: "No publication references are listed for this planet in this archive record.",
+    loadingReferences: "Loading publications…", referencesError: "Publication references could not be loaded."
   },
   pt: {
     navDiscoveries: "Descobertas", navSources: "Fontes de dados", archive: "Arquivo ligado",
@@ -114,7 +121,13 @@ const copy = {
     stellarTempHelp: "Temperatura efetiva da estrela hospedeira, em kelvin.",
     orbitHelp: "Semieixo maior: dimensão média da órbita, expressa em unidades astronómicas.",
     fluxHelp: "Energia recebida da estrela por unidade de área, relativamente à recebida pela Terra.",
-    unavailable: "Não indicado neste registo do arquivo",\n    researchTitle: "Investigação e publicações", researchIntro: "Conjuntos de parâmetros publicados e referências de descoberta registados no arquivo NASA.",\n    discoveryPaper: "Publicação da descoberta", parameterStudies: "Estudos dos parâmetros do planeta", preferredSet: "Conjunto preferencial do arquivo", publicationDate: "Data de publicação",\n    facility: "Instalação", telescope: "Telescópio", instrument: "Instrumento", openAds: "Consultar publicação", noReferences: "Não existem referências bibliográficas indicadas para este planeta neste registo do arquivo.",\n    loadingReferences: "A carregar publicações…", referencesError: "Não foi possível carregar as referências bibliográficas."
+    discoveryStoryKicker: "A história das descobertas", discoveryStoryTitle: "Como encontramos novos mundos",
+    discoveryStoryIntro: "Explora o ritmo das descobertas de exoplanetas confirmados e as técnicas usadas pelos astrónomos para os detetar.",
+    unavailable: "Não indicado neste registo do arquivo",
+    researchTitle: "Investigação e publicações", researchIntro: "Conjuntos de parâmetros publicados e referências de descoberta registados no arquivo NASA.",
+    discoveryPaper: "Publicação da descoberta", parameterStudies: "Estudos dos parâmetros do planeta", preferredSet: "Conjunto preferencial do arquivo", publicationDate: "Data de publicação",
+    facility: "Instalação", telescope: "Telescópio", instrument: "Instrumento", openAds: "Consultar publicação", noReferences: "Não existem referências bibliográficas indicadas para este planeta neste registo do arquivo.",
+    loadingReferences: "A carregar publicações…", referencesError: "Não foi possível carregar as referências bibliográficas."
   }
 } as const;
 
@@ -161,7 +174,10 @@ export default function Home() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [method, setMethod] = useState("all");
-  const [selected, setSelected] = useState<Exoplanet | null>(null);\n  const [publications, setPublications] = useState<PlanetPublication[]>([]);\n  const [publicationsLoading, setPublicationsLoading] = useState(false);\n  const [publicationsError, setPublicationsError] = useState("");
+  const [selected, setSelected] = useState<Exoplanet | null>(null);
+  const [publications, setPublications] = useState<PlanetPublication[]>([]);
+  const [publicationsLoading, setPublicationsLoading] = useState(false);
+  const [publicationsError, setPublicationsError] = useState("");
   const [sourceTime, setSourceTime] = useState("");
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -414,6 +430,8 @@ export default function Home() {
             </div>
           </>}
       </section>
+
+      <DiscoveryInsights language={language} />
 
       <section className="data-strip" aria-label="Catalog overview">
         <div className="data-cell"><div className="data-number">{planets.length.toLocaleString(language === "pt" ? "pt-PT" : "en-US")}</div><div className="data-caption">{t.worldsLoaded}</div></div>

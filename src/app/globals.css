@@ -357,3 +357,38 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .publication-parameters span { min-width:0; display:flex; flex-direction:column; gap:4px; }
 .publication-parameters small { color:#7788a2; font-size:8px; letter-spacing:.08em; text-transform:uppercase; }
 .publication-parameters strong { color:#cbd9ed; font-size:10px; font-weight:500; overflow-wrap:anywhere; }
+
+/* NASA discovery history and method insights */
+.discovery-insights { padding:60px clamp(18px,4vw,58px) 58px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:linear-gradient(180deg,rgba(9,15,27,.72),rgba(6,10,18,.4)); }
+.discovery-insights-heading { max-width:760px; }
+.insights-state { margin-top:24px; padding:20px; border:1px dashed var(--line); border-radius:12px; color:#8794ac; font-size:11px; }
+.insights-total { display:flex; align-items:baseline; gap:12px; margin:26px 0 16px; }
+.insights-total strong { color:#e4edff; font-size:30px; font-weight:500; letter-spacing:-.05em; }
+.insights-total span { color:#8794ac; font-size:10px; }
+.insights-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(260px,.85fr); gap:12px; }
+.insights-panel { min-width:0; padding:20px; border:1px solid var(--line); border-radius:13px; background:rgba(8,13,24,.76); }
+.insights-panel h3 { margin:0 0 20px; color:#cbd9ed; font-size:10px; font-weight:500; letter-spacing:.1em; text-transform:uppercase; }
+.timeline-chart { height:210px; display:grid; grid-template-columns:repeat(18,minmax(0,1fr)); gap:clamp(3px,.7vw,9px); align-items:end; overflow:hidden; }
+.timeline-column { height:100%; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:7px; }
+.timeline-count { min-height:10px; color:#8191a9; font-size:8px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.timeline-track { width:100%; height:145px; display:flex; align-items:flex-end; overflow:hidden; border-radius:5px 5px 2px 2px; background:rgba(115,145,185,.07); }
+.timeline-track span { display:block; width:100%; min-height:3px; border-radius:5px 5px 2px 2px; background:linear-gradient(180deg,#8fe5f1,#4e84b7); box-shadow:0 0 18px rgba(104,201,224,.13); }
+.timeline-year { color:#8998b0; font-size:8px; font-variant-numeric:tabular-nums; }
+.method-bars { display:grid; gap:16px; }
+.method-row { min-width:0; }
+.method-row-label { display:flex; justify-content:space-between; gap:12px; margin-bottom:7px; color:#aab8cc; font-size:9px; }
+.method-row-label span { overflow-wrap:anywhere; }
+.method-row-label strong { flex:0 0 auto; color:#dce8fa; font-weight:500; font-variant-numeric:tabular-nums; }
+.method-track { height:5px; overflow:hidden; border-radius:99px; background:rgba(115,145,185,.12); }
+.method-track span { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#4e84b7,#8fe5f1); }
+.insights-note { max-width:920px; margin:18px 0 0; color:#7788a2; font-size:9px; line-height:1.7; }
+.insights-source { margin-top:12px; color:#61728e; font-size:8px; letter-spacing:.13em; }
+@media (max-width:760px) {
+  .discovery-insights { padding:48px 18px; }
+  .insights-grid { grid-template-columns:1fr; }
+  .timeline-chart { height:180px; grid-template-columns:repeat(18,minmax(0,1fr)); gap:3px; }
+  .timeline-track { height:125px; }
+  .timeline-count { font-size:7px; }
+  .timeline-year { font-size:7px; transform:rotate(-35deg); transform-origin:center; }
+  .insights-panel { padding:15px 12px; }
+}
