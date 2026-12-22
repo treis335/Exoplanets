@@ -247,3 +247,47 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
   .top-nav { gap:8px; }
   .top-nav a { font-size:6.5px; }
 }
+
+
+/* Language selector and learning-first guide */
+.top-actions { display:flex; align-items:center; gap:18px; }
+.archive-indicator { display:inline-flex; align-items:center; color:#8d9ab3; font-size:9px; letter-spacing:.13em; text-transform:uppercase; white-space:nowrap; }
+.language-switch { display:flex; align-items:center; gap:7px; min-height:34px; padding:0 10px; border:1px solid var(--line); border-radius:9px; color:#91a1bb; background:rgba(12,17,29,.72); }
+.language-switch button { border:0; padding:5px 2px; color:#78869e; background:transparent; font-size:9px; font-weight:700; letter-spacing:.08em; }
+.language-switch button[aria-pressed="true"] { color:var(--cyan); }
+.guide-section { padding:72px clamp(18px,4vw,58px) 76px; border-top:1px solid var(--line); }
+.guide-heading { max-width:700px; }
+.guide-heading .section-kicker { display:flex; align-items:center; gap:8px; }
+.guide-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; margin-top:28px; }
+.guide-card { min-width:0; padding:19px; border:1px solid var(--line); border-radius:13px; background:linear-gradient(145deg,rgba(16,23,38,.78),rgba(7,11,20,.78)); }
+.guide-icon { width:34px; height:34px; display:grid; place-items:center; color:var(--cyan); border:1px solid rgba(117,216,239,.2); border-radius:10px; background:rgba(117,216,239,.06); }
+.guide-card h3 { margin:16px 0 8px; color:#e4edff; font-size:13px; font-weight:500; }
+.guide-card p,.science-note p,.glossary p { margin:0; color:#8794ac; font-size:11px; line-height:1.75; }
+.science-note { margin-top:16px; padding:19px 21px; border:1px solid rgba(117,216,239,.2); border-radius:13px; background:rgba(117,216,239,.035); }
+.science-note-title { display:flex; align-items:center; gap:9px; margin-bottom:9px; color:#c8eff7; font-size:12px; }
+.glossary { margin-top:34px; }
+.glossary h3 { margin:0 0 15px; color:#dce6f8; font-size:15px; font-weight:500; }
+.glossary-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+.glossary-grid > div { padding:14px; border-left:1px solid rgba(117,216,239,.3); background:rgba(13,19,32,.42); }
+.glossary-grid strong { display:block; margin-bottom:7px; color:#c5d5ec; font-size:11px; font-weight:500; }
+@media (max-width: 900px) {
+  .guide-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .glossary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  .top-actions { gap:8px; }
+  .archive-indicator { display:none; }
+  .top-nav { margin-right:12px; }
+  .guide-section { padding:55px 18px 60px; }
+}
+@media (max-width: 480px) {
+  .topbar { gap:8px; }
+  .top-nav { gap:10px; }
+  .top-actions { flex:0 0 auto; }
+  .language-switch { gap:5px; padding:0 7px; min-height:32px; }
+  .language-switch svg { width:12px; }
+  .language-switch button { font-size:8px; }
+  .guide-grid,.glossary-grid { grid-template-columns:1fr; }
+  .guide-card { padding:16px; }
+  .science-note { padding:16px; }
+}
