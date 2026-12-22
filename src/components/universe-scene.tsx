@@ -1,173 +1,100 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Float, OrbitControls, Stars } from "@react-three/drei";
+import { Html, OrbitControls, Stars } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import type { Exoplanet } from "@/lib/catalog/types";
+
+type Props = { planet: Exoplanet | null; language: "en" | "pt" };
 
 function createSurfaceTexture() {
   const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 512;
-  const context = canvas.getContext("2d");
-  if (!context) return null;
-
-  const base = context.createLinearGradient(0, 0, 1024, 512);
-  base.addColorStop(0, "#342b3b");
-  base.addColorStop(0.28, "#76504f");
-  base.addColorStop(0.55, "#b17b68");
-  base.addColorStop(0.78, "#634958");
-  base.addColorStop(1, "#292d45");
-  context.fillStyle = base;
-  context.fillRect(0, 0, 1024, 512);
-
+  canvas.width = 1024; canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const gradient = ctx.createLinearGradient(0, 0, 1024, 512);
+  gradient.addColorStop(0, "#342b3b"); gradient.addColorStop(.28, "#76504f");
+  gradient.addColorStop(.55, "#b17b68"); gradient.addColorStop(.78, "#634958"); gradient.addColorStop(1, "#292d45");
+  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1024, 512);
   let seed = 43127;
-  const random = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-
-  for (let i = 0; i < 95; i++) {
-    const x = random() * 1024;
-    const y = random() * 512;
-    const radiusX = 12 + random() * 100;
-    const radiusY = 5 + random() * 36;
-    context.beginPath();
-    context.ellipse(x, y, radiusX, radiusY, random() * Math.PI, 0, Math.PI * 2);
-    context.fillStyle = random() > 0.48
-      ? `rgba(25, 30, 48, ${0.025 + random() * 0.09})`
-      : `rgba(235, 171, 130, ${0.025 + random() * 0.08})`;
-    context.fill();
+  const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 1800; i++) {
+    ctx.fillStyle = random() > .5 ? "rgba(12,16,29,.13)" : "rgba(255,207,165,.09)";
+    ctx.fillRect(random() * 1024, random() * 512, 1 + random() * 4, 1 + random() * 2);
   }
-
-  for (let i = 0; i < 1500; i++) {
-    const x = random() * 1024;
-    const y = random() * 512;
-    context.fillStyle = random() > 0.5
-      ? "rgba(12, 16, 29, 0.12)"
-      : "rgba(255, 207, 165, 0.08)";
-    context.fillRect(x, y, 1 + random() * 3, 1 + random() * 2);
+  for (let i = 0; i < 100; i++) {
+    ctx.beginPath(); ctx.ellipse(random() * 1024, random() * 512, 10 + random() * 90, 4 + random() * 30, random() * Math.PI, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(20,25,42,${.025 + random() * .1})`; ctx.fill();
   }
-
-  const haze = context.createLinearGradient(0, 140, 0, 370);
-  haze.addColorStop(0, "rgba(232, 183, 151, 0)");
-  haze.addColorStop(0.5, "rgba(235, 192, 166, 0.12)");
-  haze.addColorStop(1, "rgba(232, 183, 151, 0)");
-  context.fillStyle = haze;
-  context.fillRect(0, 140, 1024, 230);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
   return texture;
 }
 
-function FeaturedPlanet() {
-  const planet = useRef<THREE.Mesh>(null);
-  const atmosphere = useRef<THREE.Mesh>(null);
-  const surface = useMemo(() => createSurfaceTexture(), []);
+function SystemScene({ planet, language }: Props) {
+  const planetRef = useRef<THREE.Mesh>(null);
+  const orbitGroup = useRef<THREE.Group>(null);
+  const starRef = useRef<THREE.Mesh>(null);
+  const texture = useMemo(() => createSurfaceTexture(), []);
+  useEffect(() => () => texture?.dispose(), [texture]);
 
-  useEffect(() => () => surface?.dispose(), [surface]);
+  const orbitRadius = useMemo(() => {
+    const au = planet?.pl_orbsmax;
+    if (!au || !Number.isFinite(au) || au <= 0) return 3.15;
+    return THREE.MathUtils.clamp(2.1 + Math.log10(au + 1) * 1.05, 2.25, 4.15);
+  }, [planet?.pl_orbsmax]);
+  const planetRadius = useMemo(() => {
+    const radius = planet?.pl_rade;
+    if (!radius || !Number.isFinite(radius) || radius <= 0) return .28;
+    return THREE.MathUtils.clamp(.19 + Math.log10(radius + 1) * .12, .2, .43);
+  }, [planet?.pl_rade]);
+  const starRadius = useMemo(() => {
+    const radius = planet?.st_rad;
+    if (!radius || !Number.isFinite(radius) || radius <= 0) return .58;
+    return THREE.MathUtils.clamp(.38 + Math.log10(radius + 1) * .22, .4, .78);
+  }, [planet?.st_rad]);
+  const starColor = useMemo(() => {
+    const temp = planet?.st_teff ?? 5600;
+    if (temp < 3900) return "#ff9b62";
+    if (temp < 5200) return "#ffd09a";
+    if (temp < 6500) return "#fff0ce";
+    if (temp < 9000) return "#d7e5ff";
+    return "#a9c8ff";
+  }, [planet?.st_teff]);
+  const period = planet?.pl_orbper;
+  const speed = period && period > 0 ? THREE.MathUtils.clamp(1.2 / Math.sqrt(period), .035, .42) : .12;
 
   useFrame((state, delta) => {
-    if (planet.current) {
-      planet.current.rotation.y += delta * 0.055;
-      planet.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.12) * 0.025;
-    }
-    if (atmosphere.current) atmosphere.current.rotation.y -= delta * 0.012;
+    if (orbitGroup.current) orbitGroup.current.rotation.y += delta * speed;
+    if (planetRef.current) { planetRef.current.rotation.y += delta * .13; planetRef.current.rotation.x = Math.sin(state.clock.elapsedTime * .15) * .025; }
+    if (starRef.current) starRef.current.rotation.y += delta * .025;
   });
 
-  return (
-    <Float speed={0.48} rotationIntensity={0.045} floatIntensity={0.12}>
-      <group position={[0.8, -0.15, 0]}>
-        <mesh ref={planet}>
-          <sphereGeometry args={[1.48, 112, 112]} />
-          <meshStandardMaterial
-            map={surface ?? undefined}
-            color="#d5a18a"
-            roughness={0.94}
-            metalness={0.015}
-            bumpMap={surface ?? undefined}
-            bumpScale={0.035}
-            emissive="#321d36"
-            emissiveIntensity={0.12}
-          />
-        </mesh>
-        <mesh ref={atmosphere} scale={1.055}>
-          <sphereGeometry args={[1.48, 72, 72]} />
-          <meshBasicMaterial color="#a98bff" transparent opacity={0.065} side={THREE.BackSide} />
-        </mesh>
-        <mesh scale={1.075}>
-          <sphereGeometry args={[1.48, 72, 72]} />
-          <meshBasicMaterial color="#8dc8e9" transparent opacity={0.035} side={THREE.BackSide} />
-        </mesh>
-        <mesh rotation={[0.25, 0.1, -0.35]} scale={[2.05, 0.055, 2.05]}>
-          <torusGeometry args={[1.65, 0.012, 8, 160]} />
-          <meshBasicMaterial color="#b4a1e9" transparent opacity={0.24} />
-        </mesh>
-      </group>
-    </Float>
-  );
+  return <>
+    <ambientLight intensity={.22} />
+    <Stars radius={90} depth={55} count={2400} factor={3.1} saturation={.25} fade speed={.12} />
+    <pointLight position={[0, 0, 0]} intensity={105} distance={18} decay={2} color={starColor} />
+    <group position={[.35, -.15, 0]}>
+      <mesh ref={starRef}><sphereGeometry args={[starRadius, 64, 64]} /><meshStandardMaterial color={starColor} emissive={starColor} emissiveIntensity={2.2} roughness={.3} /></mesh>
+      <mesh scale={starRadius * 1.32}><sphereGeometry args={[1, 48, 48]} /><meshBasicMaterial color={starColor} transparent opacity={.09} side={THREE.BackSide} /></mesh>
+      <Html position={[0, starRadius + .32, 0]} center distanceFactor={10} style={{ pointerEvents: "none", whiteSpace: "nowrap" }}>
+        <span className="space-label">{planet?.hostname ?? (language === "pt" ? "Estrela hospedeira" : "Host star")}</span>
+      </Html>
+      <mesh rotation={[Math.PI / 2.35, 0, 0]}><torusGeometry args={[orbitRadius, .009, 8, 180]} /><meshBasicMaterial color="#83cfe8" transparent opacity={.38} /></mesh>
+      <group ref={orbitGroup}><group position={[orbitRadius, 0, 0]}>
+        <mesh ref={planetRef}><sphereGeometry args={[planetRadius, 64, 64]} /><meshStandardMaterial map={texture ?? undefined} color="#d5a18a" roughness={.9} metalness={.01} bumpMap={texture ?? undefined} bumpScale={.025} /></mesh>
+        <mesh scale={planetRadius * 1.12}><sphereGeometry args={[1, 48, 48]} /><meshBasicMaterial color="#91c9ef" transparent opacity={.07} side={THREE.BackSide} /></mesh>
+        <Html position={[0, planetRadius + .22, 0]} center distanceFactor={10} style={{ pointerEvents: "none", whiteSpace: "nowrap" }}>
+          <span className="space-label">{planet?.pl_name ?? (language === "pt" ? "Exoplaneta" : "Exoplanet")}</span>
+        </Html>
+      </group></group>
+    </group>
+    <OrbitControls enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.55} zoomSpeed={.7} minDistance={4.5} maxDistance={11} minPolarAngle={Math.PI / 3.2} maxPolarAngle={Math.PI / 1.65} />
+  </>;
 }
 
-function NebulaDust() {
-  const points = useRef<THREE.Points>(null);
-  const positions = useMemo(() => {
-    const values = new Float32Array(850 * 3);
-    let seed = 19871;
-    const random = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
-    for (let i = 0; i < 850; i++) {
-      const radius = 2.8 + random() * 7.5;
-      const angle = random() * Math.PI * 2;
-      values[i * 3] = Math.cos(angle) * radius;
-      values[i * 3 + 1] = (random() - 0.5) * 7;
-      values[i * 3 + 2] = Math.sin(angle) * radius - 1.5;
-    }
-    return values;
-  }, []);
-
-  useFrame((_, delta) => {
-    if (points.current) points.current.rotation.y += delta * 0.004;
-  });
-
-  return (
-    <points ref={points}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial color="#9ab8e9" size={0.018} transparent opacity={0.62} sizeAttenuation />
-    </points>
-  );
-}
-
-export default function UniverseScene() {
-  return (
-    <Canvas
-      camera={{ position: [0, 0.15, 7.2], fov: 43 }}
-      dpr={[1, 1.35]}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-    >
-      <ambientLight intensity={0.48} />
-      <directionalLight position={[-4, 3, 5]} intensity={2.25} color="#d4e0ff" />
-      <pointLight position={[3, -1, 2]} intensity={13} color="#8d75ff" distance={8} />
-      <pointLight position={[-4, 2, -3]} intensity={8} color="#71d9ec" distance={9} />
-      <Stars radius={85} depth={55} count={2200} factor={3.2} saturation={0.3} fade speed={0.18} />
-      <NebulaDust />
-      <FeaturedPlanet />
-      <OrbitControls
-        enablePan={false}
-        enableDamping
-        dampingFactor={0.07}
-        rotateSpeed={0.55}
-        zoomSpeed={0.72}
-        minDistance={4.5}
-        maxDistance={10}
-        minPolarAngle={Math.PI / 2.8}
-        maxPolarAngle={Math.PI / 1.9}
-      />
-    </Canvas>
-  );
+export default function UniverseScene({ planet, language }: Props) {
+  return <Canvas camera={{ position: [0, 3.1, 8.5], fov: 42 }} dpr={[1, 1.3]} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}>
+    <SystemScene planet={planet} language={language} />
+  </Canvas>;
 }
