@@ -130,6 +130,20 @@ function sourceDescription(source: CatalogSource, language: Language) {
   return descriptions[source.id] ?? source.description;
 }
 
+function sourceDataType(type: string, language: Language) {
+  if (language !== "pt") return type;
+  const labels: Record<string, string> = {
+    "Exoplanets": "Exoplanetas", "Host stars": "Estrelas hospedeiras",
+    "Orbital parameters": "Parâmetros orbitais", "Stars": "Estrelas",
+    "Astrometry": "Astrometria", "Distances": "Distâncias",
+    "Observations": "Observações", "Light curves": "Curvas de luz",
+    "Candidate follow-up": "Acompanhamento de candidatos",
+    "Object identifiers": "Identificadores de objetos",
+    "References": "Referências", "Object types": "Tipos de objeto",
+  };
+  return labels[type] ?? type;
+}
+
 export default function Home() {
   const [language, setLanguage] = useState<Language>("en");
   const [planets, setPlanets] = useState<Exoplanet[]>([]);
@@ -372,7 +386,7 @@ export default function Home() {
             <button className={`planet-card ${selected?.pl_name === planet.pl_name ? "is-selected" : ""}`} key={planet.pl_name}
               onClick={() => { setSelected(planet); window.scrollTo({ top: 0, behavior: "smooth" }); }}
               aria-pressed={selected?.pl_name === planet.pl_name}>
-              <div className="planet-card-top"><span className="planet-orb" /><span className="status">{t.confirmedTag}</span></div>
+              <div className="planet-card-top"><span className="planet-orb" /><span className="status">{t.confirmedTag}</span>{selected?.pl_name === planet.pl_name && <span className="selected-tag">{language === "pt" ? "Selecionado" : "Selected"}</span>}</div>
               <div className="planet-name">{planet.pl_name}</div>
               <div className="planet-host">{planet.hostname ?? t.hostUnknown}</div>
               <div className="planet-meta"><span><strong>{value(planet.pl_rade)}</strong> R⊕</span><span><strong>{planet.disc_year ?? "—"}</strong> {t.discovered}</span></div>
@@ -393,7 +407,7 @@ export default function Home() {
           <article className={`source-card ${source.status === "available" ? "source-active" : ""}`} key={source.id}>
             <div className="source-card-top"><Database size={17} /><span className={`source-status ${source.status}`}>{source.status === "available" ? t.connected : t.planned}</span></div>
             <h3>{source.name}</h3><p>{sourceDescription(source, language)}</p>
-            <div className="source-tags">{source.dataTypes.map((type) => <span key={type}>{type}</span>)}</div>
+            <div className="source-tags">{source.dataTypes.map((type) => <span key={type}>{sourceDataType(type, language)}</span>)}</div>
             <a href={source.url} target="_blank" rel="noreferrer">{t.exploreSource} <ArrowDownRight size={13} /></a>
           </article>
         ))}</div>
