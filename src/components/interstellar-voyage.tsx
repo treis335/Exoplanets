@@ -93,7 +93,7 @@ export default function InterstellarVoyage({ planet, distanceLy, language }: Pro
       </div>
       <div className="voyage-canvas">
         <Canvas camera={{ position: [0, 2.4, 9.5], fov: 48 }} dpr={[1, 1.6]}>
-          <DestinationScene planet={planet} distanceLy={distanceLy} language={language} mode={mode} />
+          <DestinationScene planet={planet} language={language} mode={mode} />
         </Canvas>
         <div className="voyage-distance-chip"><span>{isPt ? "Distância medida" : "Measured distance"}</span><strong>{distanceLy.toLocaleString(isPt ? "pt-PT" : "en-US", { maximumFractionDigits: 2 })} {isPt ? "anos-luz" : "light-years"}</strong></div>
       </div>
