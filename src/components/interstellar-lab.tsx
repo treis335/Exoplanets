@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ArrowRight, Gauge, Lightbulb, Rocket } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
 
@@ -12,7 +12,7 @@ const copy = {
   en: {
     kicker: "Across the stars", title: "How far is another star?",
     intro: "Turn the measured distance to this planet’s host star into a journey you can understand. Choose a travel speed and compare the scale.",
-    target: "Your destination", distance: "Distance from Earth", lightTime: "Light-travel time",
+    target: "Your destination", distance: "Distance from Earth", lightTime: "Journey time",
     choose: "Imagine travelling at…", light: "Speed of light", fast: "10% light speed", voyager: "Voyager 1 speed",
     years: "years", days: "days", hours: "hours", unavailable: "Distance is not available in the selected archive record.",
     explanation: "Even light needs time to cross interstellar space. The light we observe from this system began its journey years ago.",
@@ -25,7 +25,7 @@ const copy = {
   pt: {
     kicker: "Entre as estrelas", title: "A que distância fica outra estrela?",
     intro: "Transforma a distância medida até à estrela deste planeta numa viagem que possas compreender. Escolhe uma velocidade e compara as escalas.",
-    target: "Destino", distance: "Distância à Terra", lightTime: "Tempo de viagem da luz",
+    target: "Destino", distance: "Distância à Terra", lightTime: "Tempo de viagem",
     choose: "Imagina viajar a…", light: "Velocidade da luz", fast: "10% da velocidade da luz", voyager: "Velocidade da Voyager 1",
     years: "anos", days: "dias", hours: "horas", unavailable: "A distância não está disponível no registo selecionado do arquivo.",
     explanation: "Até a luz precisa de tempo para atravessar o espaço interestelar. A luz que observamos deste sistema começou a viagem há vários anos.",
@@ -55,11 +55,7 @@ export default function InterstellarLab({ planet, language }: Props) {
   const distancePc = planet?.sy_dist;
   const distanceLy = typeof distancePc === "number" && distancePc > 0 ? distancePc * PARSEC_TO_LIGHT_YEAR : null;
   const distanceKm = distanceLy == null ? null : distanceLy * LIGHT_YEAR_KM;
-  const speeds = useMemo(() => ({
-    light: LIGHT_SPEED_KM_S,
-    fast: LIGHT_SPEED_KM_S * 0.1,
-    voyager: 17,
-  }), []);
+  const speeds = { light: LIGHT_SPEED_KM_S, fast: LIGHT_SPEED_KM_S * 0.1, voyager: 17 };
   const selectedSpeed = speeds[mode];
   const travelYears = distanceKm == null ? null : distanceKm / (selectedSpeed * 60 * 60 * 24 * 365.25);
   const options: { id: TravelMode; label: string; icon: typeof Rocket }[] = [
