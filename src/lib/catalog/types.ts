@@ -36,6 +36,26 @@ export type Exoplanet = {
   st_spectype?: string;
 };
 
+export type PlanetPublication = {
+  pl_name: string;
+  hostname?: string;
+  default_flag?: number;
+  pl_refname?: string;
+  pl_pubdate?: string;
+  releasedate?: string;
+  disc_refname?: string;
+  disc_pubdate?: string;
+  discoverymethod?: string;
+  disc_year?: number;
+  disc_facility?: string;
+  disc_telescope?: string;
+  disc_instrument?: string;
+  pl_orbper?: number;
+  pl_rade?: number;
+  pl_bmasse?: number;
+  pl_orbsmax?: number;
+};
+
 export type ExoplanetPage = {
   source: string;
   retrievedAt: string;
