@@ -271,7 +271,7 @@ export default function Home() {
           <h1>{t.titleA}<br /><span>{t.titleB}</span></h1>
           <p className="hero-sub">{t.hero}</p>
         </div>
-        <div className="scene-wrap"><UniverseScene /></div>
+        <div className="scene-wrap"><UniverseScene planet={selected ?? null} language={language} /></div>
         <div className="scene-hint"><Orbit size={13} /> {t.drag}</div>
         <aside className="hero-panel">
           <div className="panel-kicker">{t.selected}</div>
