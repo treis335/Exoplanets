@@ -402,6 +402,12 @@ export default function Home() {
                     {publication.disc_telescope && <span>{t.telescope}: {publication.disc_telescope}</span>}
                     {publication.disc_instrument && <span>{t.instrument}: {publication.disc_instrument}</span>}
                   </div>
+                  <div className="publication-parameters">
+                    {publication.pl_orbper != null && <span><small>{t.orbitalPeriod}</small><strong>{value(publication.pl_orbper, 4)} d</strong></span>}
+                    {publication.pl_rade != null && <span><small>{t.radius}</small><strong>{value(publication.pl_rade, 3)} R⊕</strong></span>}
+                    {publication.pl_bmasse != null && <span><small>{t.mass}</small><strong>{value(publication.pl_bmasse, 3)} M⊕</strong></span>}
+                    {publication.pl_orbsmax != null && <span><small>{t.orbitSize}</small><strong>{value(publication.pl_orbsmax, 4)} AU</strong></span>}
+                  </div>
                   {adsUrl && <a href={adsUrl} target="_blank" rel="noreferrer">{t.openAds} <ArrowDownRight size={13} /></a>}
                 </article>;
               })}
