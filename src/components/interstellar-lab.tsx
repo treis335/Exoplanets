@@ -58,7 +58,6 @@ export default function InterstellarLab({ planet, language }: Props) {
   const speeds = { light: LIGHT_SPEED_KM_S, fast: LIGHT_SPEED_KM_S * 0.1, voyager: 17 };
   const selectedSpeed = speeds[mode];
   const travelYears = distanceKm == null ? null : distanceKm / (selectedSpeed * 60 * 60 * 24 * 365.25);
-  const locale = language === "pt" ? "pt-PT" : "en-US";
   const scaleSteps = [
     { label: language === "pt" ? "Terra → Lua" : "Earth → Moon", time: language === "pt" ? "1,28 segundos" : "1.28 seconds", detail: language === "pt" ? "A luz atravessa esta distância num instante" : "Light crosses this distance in an instant" },
     { label: language === "pt" ? "Terra → Sol" : "Earth → Sun", time: language === "pt" ? "8 min 19 s" : "8 min 19 sec", detail: language === "pt" ? "A luz solar demora pouco mais de 8 minutos a chegar" : "Sunlight takes just over 8 minutes to arrive" },
