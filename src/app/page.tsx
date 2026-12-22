@@ -2,22 +2,103 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, ChevronDown, Database, Orbit, Search, Sparkles } from "lucide-react";
+import { ArrowDownRight, BookOpen, ChevronDown, Database, GraduationCap, Languages, Orbit, Search, Sparkles } from "lucide-react";
 import type { Exoplanet, CatalogSource } from "@/lib/catalog/types";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 const PAGE_SIZE = 48;
+type Language = "en" | "pt";
+
+const copy = {
+  en: {
+    navDiscoveries: "Discoveries", navSources: "Data sources", archive: "Archive connected",
+    eyebrow: "A living map of distant worlds", titleA: "Worlds", titleB: "unseen.",
+    hero: "Travel beyond our solar system. Explore confirmed exoplanets and the stars they call home — powered by real astronomical data.",
+    drag: "Drag to rotate · Pinch or scroll to zoom", selected: "Selected world / NASA archive",
+    exploreCatalog: "Explore the catalogue", selectWorld: "Select a world from the catalog to inspect its published parameters.",
+    orbiting: "Orbiting", unlisted: "an unlisted host star", artwork: "Measurements are published values; the 3D artwork is illustrative.",
+    hostStar: "Host star", distance: "Distance", radius: "Radius", orbitalPeriod: "Orbital period", days: "days",
+    confirmed: "Confirmed planet · NASA PSCompPars", explore: "Explore discoveries",
+    worldsLoaded: "Worlds loaded", connectedSource: "Connected data source", roadmap: "Sources in roadmap", archiveLabel: "Scientific archive",
+    guideEyebrow: "Start exploring", guideTitle: "The universe, made easier to explore",
+    guideIntro: "You do not need to be an astronomer to begin. Follow these simple steps, then open the scientific details whenever you want to go deeper.",
+    step1Title: "1. Choose a world", step1: "Browse the catalog or search for a planet, its host star, or the method used to discover it.",
+    step2Title: "2. Explore its system", step2: "Select a planet to see its host star and the measurements available in the scientific archive.",
+    step3Title: "3. Move in 3D", step3: "Drag to rotate the scene. Pinch on a touchscreen or scroll with a mouse to zoom in and out.",
+    step4Title: "4. Read the evidence", step4: "Check the source, units, and notes. A missing value is shown as unavailable, never guessed.",
+    scienceNoteTitle: "A note about scientific accuracy",
+    scienceNote: "Planet artwork is illustrative and is not a photograph or a reconstruction of the planet's real surface. The 3D size and appearance do not represent measured scale. Measurements come from the cited archive and may be based on different publications.",
+    glossaryTitle: "A few useful terms",
+    termExoplanet: "Exoplanet", defExoplanet: "A planet that orbits a star other than our Sun.",
+    termHost: "Host star", defHost: "The star around which a planet orbits.",
+    termLightYear: "Parsec (pc)", defLightYear: "A distance unit used in astronomy. One parsec is about 3.26 light-years.",
+    termOrbital: "Orbital period", defOrbital: "The time a planet takes to complete one orbit around its star.",
+    termRadius: "Planet radius", defRadius: "The planet's radius compared with Earth's when shown in Earth radii (R⊕).",
+    catalogEyebrow: "The scientific catalog", catalogTitle: "Discover distant worlds",
+    catalogIntro: "Search confirmed exoplanets, inspect their host stars and explore published measurements. Composite values can come from different publications, so they are not always one internally consistent solution.",
+    searchPlaceholder: "Search planets, stars, methods…", searchLabel: "Search the exoplanet catalog",
+    updating: "Updating catalog…", shown: "worlds shown", method: "Discovery method", allMethods: "All methods",
+    confirmedTag: "Confirmed", hostUnknown: "Host star unknown", discovered: "discovered",
+    noMethod: "Discovery method not listed", noWorlds: "No worlds found", trySearch: "Try another planet name, host star or discovery method.",
+    loadingMore: "Loading more worlds…", loadMore: "Load more discoveries",
+    sourceName: "NASA EXOPLANET ARCHIVE · PSCOMPPARS · CONFIRMED ONLY",
+    buildEyebrow: "Built to grow", sourceTitle: "One universe. Many sources.",
+    sourceIntro: "The catalog is designed around independent data providers. New missions and scientific archives can be connected without rebuilding the experience.",
+    connected: "Connected", planned: "Planned", exploreSource: "Explore source",
+    footer: "EXOPLANETS — A journey beyond the familiar", footerTag: "Science-led exploration",
+    language: "Language", english: "English", portuguese: "Português"
+  },
+  pt: {
+    navDiscoveries: "Descobertas", navSources: "Fontes de dados", archive: "Arquivo ligado",
+    eyebrow: "Um mapa vivo de mundos distantes", titleA: "Mundos", titleB: "por descobrir.",
+    hero: "Viaja para além do nosso Sistema Solar. Explora exoplanetas confirmados e as estrelas que orbitam, com dados astronómicos reais.",
+    drag: "Arrasta para rodar · Aperta ou desliza para ampliar", selected: "Mundo selecionado / Arquivo NASA",
+    exploreCatalog: "Explorar catálogo", selectWorld: "Seleciona um mundo no catálogo para consultar os parâmetros publicados.",
+    orbiting: "Orbita", unlisted: "uma estrela hospedeira não identificada", artwork: "As medições são valores publicados; a imagem 3D é ilustrativa.",
+    hostStar: "Estrela hospedeira", distance: "Distância", radius: "Raio", orbitalPeriod: "Período orbital", days: "dias",
+    confirmed: "Planeta confirmado · NASA PSCompPars", explore: "Explorar descobertas",
+    worldsLoaded: "Mundos carregados", connectedSource: "Fonte de dados ligada", roadmap: "Fontes planeadas", archiveLabel: "Arquivo científico",
+    guideEyebrow: "Começa a explorar", guideTitle: "O Universo, mais fácil de explorar",
+    guideIntro: "Não precisas de ser astrónomo para começar. Segue estes passos simples e consulta os detalhes científicos sempre que quiseres aprofundar.",
+    step1Title: "1. Escolhe um mundo", step1: "Percorre o catálogo ou pesquisa um planeta, a sua estrela hospedeira ou o método usado para o descobrir.",
+    step2Title: "2. Explora o sistema", step2: "Seleciona um planeta para veres a estrela que orbita e as medições disponíveis no arquivo científico.",
+    step3Title: "3. Navega em 3D", step3: "Arrasta para rodar a cena. No ecrã tátil, usa dois dedos para ampliar; com o rato, usa a roda.",
+    step4Title: "4. Consulta a evidência", step4: "Verifica a fonte, as unidades e as notas. Um valor em falta é indicado como indisponível, nunca é inventado.",
+    scienceNoteTitle: "Uma nota sobre rigor científico",
+    scienceNote: "As imagens dos planetas são ilustrativas: não são fotografias nem reconstruções da superfície real. O tamanho e o aspeto em 3D não representam uma escala medida. As medições vêm do arquivo indicado e podem ter origem em publicações diferentes.",
+    glossaryTitle: "Alguns conceitos úteis",
+    termExoplanet: "Exoplaneta", defExoplanet: "Planeta que orbita uma estrela diferente do nosso Sol.",
+    termHost: "Estrela hospedeira", defHost: "Estrela em torno da qual um planeta descreve a sua órbita.",
+    termLightYear: "Parsec (pc)", defLightYear: "Unidade de distância usada em Astronomia. Um parsec corresponde a cerca de 3,26 anos-luz.",
+    termOrbital: "Período orbital", defOrbital: "Tempo que um planeta demora a completar uma órbita em torno da sua estrela.",
+    termRadius: "Raio do planeta", defRadius: "Raio do planeta comparado com o da Terra, quando indicado em raios terrestres (R⊕).",
+    catalogEyebrow: "Catálogo científico", catalogTitle: "Descobre mundos distantes",
+    catalogIntro: "Pesquisa exoplanetas confirmados, consulta as estrelas hospedeiras e explora medições publicadas. Alguns parâmetros combinam publicações diferentes e podem não corresponder a uma única solução totalmente consistente.",
+    searchPlaceholder: "Pesquisar planetas, estrelas, métodos…", searchLabel: "Pesquisar no catálogo de exoplanetas",
+    updating: "A atualizar catálogo…", shown: "mundos apresentados", method: "Método de descoberta", allMethods: "Todos os métodos",
+    confirmedTag: "Confirmado", hostUnknown: "Estrela hospedeira desconhecida", discovered: "descoberto em",
+    noMethod: "Método de descoberta não indicado", noWorlds: "Não foram encontrados mundos", trySearch: "Experimenta outro nome de planeta, estrela hospedeira ou método de descoberta.",
+    loadingMore: "A carregar mais mundos…", loadMore: "Carregar mais descobertas",
+    sourceName: "NASA EXOPLANET ARCHIVE · PSCOMPPARS · APENAS CONFIRMADOS",
+    buildEyebrow: "Preparado para crescer", sourceTitle: "Um Universo. Muitas fontes.",
+    sourceIntro: "O catálogo foi concebido para integrar fontes de dados independentes. Novas missões e arquivos científicos poderão ser ligados sem reconstruir a experiência.",
+    connected: "Ligada", planned: "Planeada", exploreSource: "Consultar fonte",
+    footer: "EXOPLANETS — Uma viagem para além do conhecido", footerTag: "Exploração orientada pela ciência",
+    language: "Idioma", english: "English", portuguese: "Português"
+  }
+} as const;
 
 function value(input: number | undefined, digits = 1) {
   return typeof input === "number" && Number.isFinite(input) ? input.toFixed(digits) : "—";
 }
 
-function formatDate(input: string) {
-  if (!input) return "Awaiting archive";
-  return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(input));
+function formatDate(input: string, language: Language) {
+  if (!input) return language === "pt" ? "À espera do arquivo" : "Awaiting archive";
+  return new Intl.DateTimeFormat(language === "pt" ? "pt-PT" : "en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(input));
 }
 
 export default function Home() {
+  const [language, setLanguage] = useState<Language>("en");
   const [planets, setPlanets] = useState<Exoplanet[]>([]);
   const [sources, setSources] = useState<CatalogSource[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,6 +111,17 @@ export default function Home() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState("");
+  const t = copy[language];
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("exoplanets-language");
+    if (saved === "pt" || saved === "en") setLanguage(saved);
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem("exoplanets-language", language);
+    document.documentElement.lang = language === "pt" ? "pt-PT" : "en";
+  }, [language]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(searchInput.trim()), 280);
@@ -49,10 +141,8 @@ export default function Home() {
     setError("");
     setPage(1);
     setMethod("all");
-
     const params = new URLSearchParams({ page: "1", pageSize: String(PAGE_SIZE) });
     if (search) params.set("q", search);
-
     fetch(`/api/exoplanets?${params.toString()}`, { signal: controller.signal })
       .then(async (response) => {
         const data = await response.json();
@@ -63,9 +153,7 @@ export default function Home() {
         const rows = Array.isArray(data.planets) ? data.planets as Exoplanet[] : [];
         setPlanets(rows);
         setSelected((current) => rows.find((planet) => planet.pl_name === current?.pl_name)
-          ?? rows.find((planet) => planet.pl_name === "TRAPPIST-1 e")
-          ?? rows[0]
-          ?? null);
+          ?? rows.find((planet) => planet.pl_name === "TRAPPIST-1 e") ?? rows[0] ?? null);
         setSourceTime(data.retrievedAt ?? "");
         setHasMore(Boolean(data.hasMore));
       })
@@ -75,10 +163,7 @@ export default function Home() {
         setPlanets([]);
         setHasMore(false);
       })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [search]);
 
@@ -86,7 +171,6 @@ export default function Home() {
     () => Array.from(new Set(planets.map((planet) => planet.discoverymethod).filter(Boolean))).sort() as string[],
     [planets],
   );
-
   const filtered = useMemo(
     () => method === "all" ? planets : planets.filter((planet) => planet.discoverymethod === method),
     [planets, method],
@@ -112,9 +196,7 @@ export default function Home() {
       setSourceTime(data.retrievedAt ?? sourceTime);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load more worlds.");
-    } finally {
-      setLoadingMore(false);
-    }
+    } finally { setLoadingMore(false); }
   }
 
   return (
@@ -122,131 +204,134 @@ export default function Home() {
       <header className="topbar">
         <a className="brand" href="#" aria-label="Exoplanets home"><span className="brand-mark" /> EXOPLANETS</a>
         <nav className="top-nav" aria-label="Main navigation">
-          <a href="#discoveries">Discoveries</a>
-          <a href="#data-sources">Data sources</a>
+          <a href="#discoveries">{t.navDiscoveries}</a>
+          <a href="#data-sources">{t.navSources}</a>
         </nav>
-        <div className="top-meta"><span><i className="live-dot" /> ARCHIVE CONNECTED</span></div>
+        <div className="top-actions">
+          <span className="archive-indicator"><i className="live-dot" /> {t.archive}</span>
+          <div className="language-switch" role="group" aria-label={t.language}>
+            <Languages size={14} aria-hidden="true" />
+            <button type="button" onClick={() => setLanguage("en")} aria-pressed={language === "en"}>EN</button>
+            <span aria-hidden="true">/</span>
+            <button type="button" onClick={() => setLanguage("pt")} aria-pressed={language === "pt"}>PT</button>
+          </div>
+        </div>
       </header>
 
       <section className="hero">
         <div className="hero-copy">
-          <div className="eyebrow">A living map of distant worlds</div>
-          <h1>Worlds<br /><span>unseen.</span></h1>
-          <p className="hero-sub">Travel beyond our solar system. Explore confirmed exoplanets and the stars they call home — powered by real astronomical data.</p>
+          <div className="eyebrow">{t.eyebrow}</div>
+          <h1>{t.titleA}<br /><span>{t.titleB}</span></h1>
+          <p className="hero-sub">{t.hero}</p>
         </div>
         <div className="scene-wrap"><UniverseScene /></div>
-        <div className="scene-hint"><Orbit size={13} /> Drag to rotate · Pinch or scroll to zoom</div>
-
+        <div className="scene-hint"><Orbit size={13} /> {t.drag}</div>
         <aside className="hero-panel">
-          <div className="panel-kicker">Selected world / NASA archive</div>
-          <div className="panel-title">{selected?.pl_name ?? "Explore the catalogue"}</div>
-          <div className="panel-desc">{selected ? `Orbiting ${selected.hostname ?? "an unlisted host star"}. Measurements are published values; the 3D artwork is illustrative.` : "Select a world from the catalog to inspect its published parameters."}</div>
+          <div className="panel-kicker">{t.selected}</div>
+          <div className="panel-title">{selected?.pl_name ?? t.exploreCatalog}</div>
+          <div className="panel-desc">{selected
+            ? <>{t.orbiting} {selected.hostname ?? t.unlisted}. {t.artwork}</>
+            : t.selectWorld}</div>
           <div className="panel-rule" />
           <div className="stat-grid">
-            <div><div className="stat-label">Host star</div><div className="stat-value">{selected?.hostname ?? "—"}</div></div>
-            <div><div className="stat-label">Distance</div><div className="stat-value">{value(selected?.sy_dist)}<span className="stat-unit">pc</span></div></div>
-            <div><div className="stat-label">Radius</div><div className="stat-value">{value(selected?.pl_rade)}<span className="stat-unit">R⊕</span></div></div>
-            <div><div className="stat-label">Orbital period</div><div className="stat-value">{value(selected?.pl_orbper)}<span className="stat-unit">days</span></div></div>
+            <div><div className="stat-label">{t.hostStar}</div><div className="stat-value">{selected?.hostname ?? "—"}</div></div>
+            <div><div className="stat-label">{t.distance}</div><div className="stat-value">{value(selected?.sy_dist)}<span className="stat-unit">pc</span></div></div>
+            <div><div className="stat-label">{t.radius}</div><div className="stat-value">{value(selected?.pl_rade)}<span className="stat-unit">R⊕</span></div></div>
+            <div><div className="stat-label">{t.orbitalPeriod}</div><div className="stat-value">{value(selected?.pl_orbper)}<span className="stat-unit">{t.days}</span></div></div>
           </div>
           <div className="panel-rule" />
-          <div className="panel-footnote"><span className="verified-dot" /> Confirmed planet · NASA PSCompPars</div>
-          <button className="outline-button" onClick={() => document.getElementById("discoveries")?.scrollIntoView({ behavior: "smooth" })}>Explore discoveries <ArrowDownRight size={14} /></button>
+          <div className="panel-footnote"><span className="verified-dot" /> {t.confirmed}</div>
+          <button className="outline-button" onClick={() => document.getElementById("discoveries")?.scrollIntoView({ behavior: "smooth" })}>{t.explore} <ArrowDownRight size={14} /></button>
         </aside>
       </section>
 
       <section className="data-strip" aria-label="Catalog overview">
-        <div className="data-cell"><div className="data-number">{planets.length.toLocaleString("en-US")}</div><div className="data-caption">Worlds loaded</div></div>
-        <div className="data-cell"><div className="data-number">{sources.filter((source) => source.status === "available").length || 1}</div><div className="data-caption">Connected data source</div></div>
-        <div className="data-cell"><div className="data-number">{sources.filter((source) => source.status === "planned").length}</div><div className="data-caption">Sources in roadmap</div></div>
-        <div className="data-cell"><div className="data-number"><span className="live-dot" /> NASA</div><div className="data-caption">Scientific archive</div></div>
+        <div className="data-cell"><div className="data-number">{planets.length.toLocaleString(language === "pt" ? "pt-PT" : "en-US")}</div><div className="data-caption">{t.worldsLoaded}</div></div>
+        <div className="data-cell"><div className="data-number">{sources.filter((source) => source.status === "available").length || 1}</div><div className="data-caption">{t.connectedSource}</div></div>
+        <div className="data-cell"><div className="data-number">{sources.filter((source) => source.status === "planned").length}</div><div className="data-caption">{t.roadmap}</div></div>
+        <div className="data-cell"><div className="data-number"><span className="live-dot" /> NASA</div><div className="data-caption">{t.archiveLabel}</div></div>
+      </section>
+
+      <section className="guide-section" aria-labelledby="guide-title">
+        <div className="guide-heading">
+          <div className="section-kicker"><GraduationCap size={14} /> {t.guideEyebrow}</div>
+          <h2 className="section-title" id="guide-title">{t.guideTitle}</h2>
+          <p className="section-description">{t.guideIntro}</p>
+        </div>
+        <div className="guide-grid">
+          <article className="guide-card"><span className="guide-icon"><Search size={17} /></span><h3>{t.step1Title}</h3><p>{t.step1}</p></article>
+          <article className="guide-card"><span className="guide-icon"><Orbit size={17} /></span><h3>{t.step2Title}</h3><p>{t.step2}</p></article>
+          <article className="guide-card"><span className="guide-icon"><Sparkles size={17} /></span><h3>{t.step3Title}</h3><p>{t.step3}</p></article>
+          <article className="guide-card"><span className="guide-icon"><Database size={17} /></span><h3>{t.step4Title}</h3><p>{t.step4}</p></article>
+        </div>
+        <div className="science-note"><div className="science-note-title"><BookOpen size={16} /> {t.scienceNoteTitle}</div><p>{t.scienceNote}</p></div>
+        <div className="glossary">
+          <h3>{t.glossaryTitle}</h3>
+          <div className="glossary-grid">
+            <div><strong>{t.termExoplanet}</strong><p>{t.defExoplanet}</p></div>
+            <div><strong>{t.termHost}</strong><p>{t.defHost}</p></div>
+            <div><strong>{t.termLightYear}</strong><p>{t.defLightYear}</p></div>
+            <div><strong>{t.termOrbital}</strong><p>{t.defOrbital}</p></div>
+            <div><strong>{t.termRadius}</strong><p>{t.defRadius}</p></div>
+          </div>
+        </div>
       </section>
 
       <section className="content-section" id="discoveries">
         <div className="section-head">
           <div>
-            <div className="section-kicker">The scientific catalog</div>
-            <h2 className="section-title">Discover distant worlds</h2>
-            <p className="section-description">Search confirmed exoplanets, inspect their host stars and explore published measurements. Composite values can come from different publications, so they are not always one internally consistent solution.</p>
+            <div className="section-kicker">{t.catalogEyebrow}</div>
+            <h2 className="section-title">{t.catalogTitle}</h2>
+            <p className="section-description">{t.catalogIntro}</p>
           </div>
           <label className="search-box">
             <Search size={16} />
-            <input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search planets, stars, methods…" aria-label="Search the exoplanet catalog" />
-            {searchInput && <button type="button" className="clear-search" onClick={() => setSearchInput("")} aria-label="Clear search">×</button>}
+            <input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder={t.searchPlaceholder} aria-label={t.searchLabel} />
+            {searchInput && <button type="button" className="clear-search" onClick={() => setSearchInput("")} aria-label={language === "pt" ? "Limpar pesquisa" : "Clear search"}>×</button>}
           </label>
         </div>
-
         <div className="catalog-toolbar">
-          <div className="catalog-count">{loading ? "Updating catalog…" : `${filtered.length.toLocaleString("en-US")} worlds shown`}</div>
-          <label className="filter-select">
-            <span>Discovery method</span>
-            <span className="select-control">
-              <select value={method} onChange={(event) => setMethod(event.target.value)}>
-                <option value="all">All methods</option>
-                {methods.map((item) => <option value={item} key={item}>{item}</option>)}
-              </select>
-              <ChevronDown size={14} />
-            </span>
-          </label>
+          <div className="catalog-count">{loading ? t.updating : `${filtered.length.toLocaleString(language === "pt" ? "pt-PT" : "en-US")} ${t.shown}`}</div>
+          <label className="filter-select"><span>{t.method}</span><span className="select-control">
+            <select value={method} onChange={(event) => setMethod(event.target.value)}>
+              <option value="all">{t.allMethods}</option>
+              {methods.map((item) => <option value={item} key={item}>{item}</option>)}
+            </select><ChevronDown size={14} />
+          </span></label>
         </div>
-
         {error && <div className="catalog-error" role="alert">{error}</div>}
-        {loading ? (
-          <div className="planet-grid" aria-label="Loading catalog">
-            {Array.from({ length: 6 }).map((_, index) => <div className="planet-skeleton" key={index} />)}
-          </div>
-        ) : filtered.length > 0 ? (
-          <div className="planet-grid">
-            {filtered.map((planet) => (
-              <button
-                className={`planet-card ${selected?.pl_name === planet.pl_name ? "is-selected" : ""}`}
-                key={planet.pl_name}
-                onClick={() => { setSelected(planet); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                aria-pressed={selected?.pl_name === planet.pl_name}
-              >
-                <div className="planet-card-top"><span className="planet-orb" /><span className="status">Confirmed</span></div>
-                <div className="planet-name">{planet.pl_name}</div>
-                <div className="planet-host">{planet.hostname ?? "Host star unknown"}</div>
-                <div className="planet-meta"><span><strong>{value(planet.pl_rade)}</strong> R⊕</span><span><strong>{planet.disc_year ?? "—"}</strong> discovered</span></div>
-                <div className="planet-method">{planet.discoverymethod ?? "Discovery method not listed"}</div>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="empty-state"><Search size={22} /><strong>No worlds found</strong><span>Try another planet name, host star or discovery method.</span></div>
-        )}
-
-        {hasMore && !loading && method === "all" && (
-          <div className="load-more-wrap">
-            <button className="load-more-button" onClick={loadMore} disabled={loadingMore}>
-              {loadingMore ? "Loading more worlds…" : "Load more discoveries"}
-              {!loadingMore && <ChevronDown size={16} />}
+        {loading ? <div className="planet-grid" aria-label={t.updating}>{Array.from({ length: 6 }).map((_, index) => <div className="planet-skeleton" key={index} />)}</div>
+          : filtered.length > 0 ? <div className="planet-grid">{filtered.map((planet) => (
+            <button className={`planet-card ${selected?.pl_name === planet.pl_name ? "is-selected" : ""}`} key={planet.pl_name}
+              onClick={() => { setSelected(planet); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+              aria-pressed={selected?.pl_name === planet.pl_name}>
+              <div className="planet-card-top"><span className="planet-orb" /><span className="status">{t.confirmedTag}</span></div>
+              <div className="planet-name">{planet.pl_name}</div>
+              <div className="planet-host">{planet.hostname ?? t.hostUnknown}</div>
+              <div className="planet-meta"><span><strong>{value(planet.pl_rade)}</strong> R⊕</span><span><strong>{planet.disc_year ?? "—"}</strong> {t.discovered}</span></div>
+              <div className="planet-method">{planet.discoverymethod ?? t.noMethod}</div>
             </button>
-          </div>
-        )}
-        <div className="source-meta">
-          <span><Database size={13} /> NASA EXOPLANET ARCHIVE · PSCompPars · CONFIRMED ONLY</span>
-          <span>{formatDate(sourceTime)}</span>
-        </div>
+          ))}</div> : <div className="empty-state"><Search size={22} /><strong>{t.noWorlds}</strong><span>{t.trySearch}</span></div>}
+        {hasMore && !loading && method === "all" && <div className="load-more-wrap"><button className="load-more-button" onClick={loadMore} disabled={loadingMore}>
+          {loadingMore ? t.loadingMore : t.loadMore}{!loadingMore && <ChevronDown size={16} />}
+        </button></div>}
+        <div className="source-meta"><span><Database size={13} /> {t.sourceName}</span><span>{formatDate(sourceTime, language)}</span></div>
       </section>
 
       <section className="sources-section" id="data-sources">
-        <div className="section-kicker">Built to grow</div>
-        <h2 className="section-title">One universe. Many sources.</h2>
-        <p className="section-description">The catalog is designed around independent data providers. New missions and scientific archives can be connected without rebuilding the experience.</p>
-        <div className="source-grid">
-          {sources.map((source) => (
-            <article className={`source-card ${source.status === "available" ? "source-active" : ""}`} key={source.id}>
-              <div className="source-card-top"><Database size={17} /><span className={`source-status ${source.status}`}>{source.status === "available" ? "Connected" : "Planned"}</span></div>
-              <h3>{source.name}</h3>
-              <p>{source.description}</p>
-              <div className="source-tags">{source.dataTypes.map((type) => <span key={type}>{type}</span>)}</div>
-              <a href={source.url} target="_blank" rel="noreferrer">Explore source <ArrowDownRight size={13} /></a>
-            </article>
-          ))}
-        </div>
+        <div className="section-kicker">{t.buildEyebrow}</div>
+        <h2 className="section-title">{t.sourceTitle}</h2>
+        <p className="section-description">{t.sourceIntro}</p>
+        <div className="source-grid">{sources.map((source) => (
+          <article className={`source-card ${source.status === "available" ? "source-active" : ""}`} key={source.id}>
+            <div className="source-card-top"><Database size={17} /><span className={`source-status ${source.status}`}>{source.status === "available" ? t.connected : t.planned}</span></div>
+            <h3>{source.name}</h3><p>{source.description}</p>
+            <div className="source-tags">{source.dataTypes.map((type) => <span key={type}>{type}</span>)}</div>
+            <a href={source.url} target="_blank" rel="noreferrer">{t.exploreSource} <ArrowDownRight size={13} /></a>
+          </article>
+        ))}</div>
       </section>
-
-      <footer className="footer"><span>EXOPLANETS — A journey beyond the familiar</span><span><Sparkles size={12} /> Science-led exploration</span></footer>
+      <footer className="footer"><span>{t.footer}</span><span><Sparkles size={12} /> {t.footerTag}</span></footer>
     </main>
   );
 }
