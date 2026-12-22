@@ -481,3 +481,17 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 @media (prefers-reduced-motion:reduce) {
   .transit-planet,.radial-star,.imaging-planet { animation:none; }
 }
+
+/* Direct controls for the 3D system explorer */
+.universe-scene-shell { position:relative; width:100%; height:100%; }
+.universe-scene-shell canvas { display:block; width:100%; height:100%; }
+.scene-controls { position:absolute; z-index:5; right:18px; bottom:28px; display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:7px; max-width:calc(100% - 36px); pointer-events:auto; }
+.scene-controls button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:34px; padding:0 10px; border:1px solid rgba(147,190,224,.22); border-radius:8px; color:#b9c9dd; background:rgba(5,11,21,.78); backdrop-filter:blur(12px); font-size:9px; transition:background .2s,border-color .2s,color .2s; }
+.scene-controls button:hover,.scene-controls button[aria-pressed="true"] { color:#c9f3fb; border-color:rgba(117,216,239,.5); background:rgba(22,48,66,.84); }
+.scene-controls button svg { flex:0 0 auto; color:#8eddec; }
+.scene-control-hint { display:inline-flex; align-items:center; gap:6px; padding:0 4px; color:#8395ae; font-size:8px; letter-spacing:.06em; white-space:nowrap; }
+@media (max-width:760px) {
+  .scene-controls { right:12px; bottom:12px; gap:5px; max-width:calc(100% - 24px); }
+  .scene-controls button { min-height:32px; padding:0 8px; font-size:8px; }
+  .scene-control-hint { display:none; }
+}
