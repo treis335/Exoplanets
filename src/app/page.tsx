@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, BookOpen, ChevronDown, Database, GraduationCap, Languages, Orbit, Search, Sparkles } from "lucide-react";
 import type { Exoplanet, CatalogSource, PlanetPublication } from "@/lib/catalog/types";
 import DiscoveryInsights from "@/components/discovery-insights";
+import PlanetComparison from "@/components/planet-comparison";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 const PAGE_SIZE = 100;
@@ -430,6 +431,8 @@ export default function Home() {
             </div>
           </>}
       </section>
+
+      <PlanetComparison planets={planets} language={language} initialPlanet={selected?.pl_name} />
 
       <DiscoveryInsights language={language} />
 

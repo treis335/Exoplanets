@@ -392,3 +392,28 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
   .timeline-year { font-size:7px; transform:rotate(-35deg); transform-origin:center; }
   .insights-panel { padding:15px 12px; }
 }
+
+/* Side-by-side scientific comparison */
+.comparison-section { padding:60px clamp(18px,4vw,58px); border-bottom:1px solid var(--line); background:rgba(7,11,20,.58); }
+.comparison-heading { max-width:760px; }
+.comparison-selectors { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:25px 0 16px; }
+.comparison-select { display:grid; gap:7px; min-width:0; color:#8794ac; font-size:9px; letter-spacing:.08em; text-transform:uppercase; }
+.comparison-select select { width:100%; min-width:0; min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:9px; color:#dce8fa; background:#0b1220; font-size:11px; letter-spacing:0; text-transform:none; }
+.comparison-table-wrap { width:100%; overflow-x:auto; border:1px solid var(--line); border-radius:12px; background:rgba(8,13,24,.75); scrollbar-width:thin; }
+.comparison-table { width:100%; min-width:560px; border-collapse:collapse; text-align:left; }
+.comparison-table th,.comparison-table td { min-width:105px; padding:14px 16px; border-bottom:1px solid rgba(137,155,190,.1); font-size:10px; }
+.comparison-table thead th { color:#bcd0e8; font-size:10px; font-weight:600; background:rgba(117,216,239,.045); overflow-wrap:anywhere; }
+.comparison-table thead th:first-child { color:#7f91ad; font-size:8px; letter-spacing:.12em; text-transform:uppercase; }
+.comparison-table tbody th { color:#8999b2; font-weight:500; }
+.comparison-table td { color:#dce8fa; font-variant-numeric:tabular-nums; }
+.comparison-table td strong { display:block; font-size:12px; font-weight:500; }
+.comparison-table td small { display:block; margin-top:4px; color:#71809b; font-size:8px; }
+.comparison-table .earth-column { background:rgba(117,216,239,.035); }
+.comparison-table tbody tr:last-child th,.comparison-table tbody tr:last-child td { border-bottom:0; }
+.comparison-empty { padding:18px; border:1px dashed var(--line); border-radius:10px; color:#8794ac; font-size:11px; }
+.comparison-note { max-width:1000px; margin:14px 0 0; color:#7788a2; font-size:9px; line-height:1.75; }
+@media (max-width:760px) {
+  .comparison-section { padding:48px 18px; }
+  .comparison-selectors { grid-template-columns:1fr; gap:9px; }
+  .comparison-table th,.comparison-table td { padding:12px 11px; }
+}
