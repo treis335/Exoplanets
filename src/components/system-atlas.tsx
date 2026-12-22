@@ -29,7 +29,7 @@ const copy = {
     loading: "Mapping this planetary system…", noHost: "Choose a planet with a known host star to map its system.",
     error: "This system could not be loaded from the NASA archive.",
     note: "The orbital lanes are logarithmically spaced for readability, not drawn to scale. Only confirmed planets returned by the NASA archive are shown. Missing values are not estimated.",
-    visual: "Illustrative system map", au: "AU", days: "days", earth: "Earth masses", earthR: "Earth radii", kelvin: "K",
+    visual: "Illustrative system map", au: "AU", days: "days", earth: "Earth masses", earthR: "Earth radii", kelvin: "K", source: "NASA EXOPLANET ARCHIVE · PSCOMPPARS",
   },
   pt: {
     kicker: "Dentro do sistema", title: "Uma vizinhança planetária",
@@ -42,13 +42,13 @@ const copy = {
     loading: "A mapear este sistema planetário…", noHost: "Escolhe um planeta com estrela hospedeira identificada para mapear o sistema.",
     error: "Não foi possível carregar este sistema do arquivo NASA.",
     note: "As órbitas estão espaçadas numa escala logarítmica para facilitar a leitura; não estão à escala. São apresentados apenas planetas confirmados devolvidos pelo arquivo NASA. Os valores em falta não são estimados.",
-    visual: "Mapa ilustrativo do sistema", au: "UA", days: "dias", earth: "massas terrestres", earthR: "raios terrestres", kelvin: "K",
+    visual: "Mapa ilustrativo do sistema", au: "UA", days: "dias", earth: "massas terrestres", earthR: "raios terrestres", kelvin: "K", source: "NASA EXOPLANET ARCHIVE · PSCOMPPARS",
   },
 };
 
-function format(value: number | undefined, digits = 2) {
+function format(value: number | undefined, language: Language, digits = 2) {
   return typeof value === "number" && Number.isFinite(value)
-    ? value.toLocaleString("en-US", { maximumFractionDigits: digits })
+    ? value.toLocaleString(language === "pt" ? "pt-PT" : "en-US", { maximumFractionDigits: digits })
     : "—";
 }
 
@@ -114,9 +114,9 @@ export default function SystemAtlas({ planet, language, onSelect }: Props) {
               <span>{t.star}</span><strong>{planet.hostname}</strong>
               <small>{star?.st_spectype || t.classification + ": —"}</small>
             </div>
-            <div className="system-star-stat"><span>{t.temperature}</span><strong>{format(star?.st_teff, 0)} <small>K</small></strong></div>
-            <div className="system-star-stat"><span>{t.radius}</span><strong>{format(star?.st_rad)} <small>R☉</small></strong></div>
-            <div className="system-star-stat"><span>{t.distance}</span><strong>{format(star?.sy_dist, 1)} <small>pc</small></strong></div>
+            <div className="system-star-stat"><span>{t.temperature}</span><strong>{format(star?.st_teff, language, 0)} <small>K</small></strong></div>
+            <div className="system-star-stat"><span>{t.radius}</span><strong>{format(star?.st_rad, language)} <small>R☉</small></strong></div>
+            <div className="system-star-stat"><span>{t.distance}</span><strong>{format(star?.sy_dist, language, 1)} <small>pc</small></strong></div>
             <div className="system-star-stat"><span>{t.planets}</span><strong>{planet.sy_pnum ?? ordered.length}</strong></div>
           </div>
 
@@ -144,7 +144,7 @@ export default function SystemAtlas({ planet, language, onSelect }: Props) {
                     </span>
                     <span className="system-orbit-world">
                       <strong>{item.pl_name}</strong>
-                      <small>{distance != null ? `${format(distance, 4)} ${t.au}` : t.noOrbit}</small>
+                      <small>{distance != null ? `${format(distance, language, 4)} ${t.au}` : t.noOrbit}</small>
                     </span>
                     <span className="system-orbit-chevron"><ArrowDownRight size={14} /></span>
                   </button>
@@ -152,6 +152,7 @@ export default function SystemAtlas({ planet, language, onSelect }: Props) {
               })}
             </div>
             <div className="system-orbit-note"><Info size={14} /> {t.note}</div>
+            <div className="system-atlas-source">{t.source}</div>
           </div>
 
           <div className="system-world-grid">
@@ -162,10 +163,10 @@ export default function SystemAtlas({ planet, language, onSelect }: Props) {
                 <span className="system-world-card-kicker">{item.hostname}</span>
                 <strong>{item.pl_name}</strong>
                 <span className="system-world-card-stats">
-                  <span><small>{t.planetRadius}</small><b>{format(item.pl_rade)} {t.earthR}</b></span>
-                  <span><small>{t.mass}</small><b>{format(item.pl_bmasse)} {t.earth}</b></span>
-                  <span><small>{t.period}</small><b>{format(item.pl_orbper, 3)} {t.days}</b></span>
-                  <span><small>{t.equilibrium}</small><b>{format(item.pl_eqt, 0)} {t.kelvin}</b></span>
+                  <span><small>{t.planetRadius}</small><b>{format(item.pl_rade, language)} {t.earthR}</b></span>
+                  <span><small>{t.mass}</small><b>{format(item.pl_bmasse, language)} {t.earth}</b></span>
+                  <span><small>{t.period}</small><b>{format(item.pl_orbper, language, 3)} {t.days}</b></span>
+                  <span><small>{t.equilibrium}</small><b>{format(item.pl_eqt, language, 0)} {t.kelvin}</b></span>
                 </span>
                 <span className="system-world-action">{t.select} <ArrowDownRight size={13} /></span>
               </button>

@@ -574,3 +574,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
   .system-world-grid { grid-template-columns:1fr; }
   .system-map-caption { display:none; }
 }
+
+.system-atlas-source { margin-top:12px; color:#62738c; font-size:8px; letter-spacing:.1em; text-align:right; }
+@media (max-width:760px) { .system-atlas-source { text-align:left; } }
