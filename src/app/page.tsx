@@ -55,7 +55,7 @@ const copy = {
     transitDepthHelp: "Percentage decrease in the star’s brightness when the planet passes in front of it.",
     transitDurationHelp: "Published time taken by the planet to cross the visible disc of its star.",
     radialVelocityHelp: "Half the peak-to-peak change in the host star’s radial velocity caused by the planet’s gravitational pull.",
-    transitFlag: "Transit observed", radialVelocityFlag: "Radial-velocity signal", yes: "Yes", no: "No",
+    massProvenance: "Mass estimate basis", transitFlag: "Transit observed", radialVelocityFlag: "Radial-velocity signal", yes: "Yes", no: "No",
     densityHelp: "Average mass per unit volume. It can help constrain a planet's possible composition.",
     equilibriumHelp: "Model-based temperature estimate from absorbed and emitted energy. It is not a direct measurement of surface temperature.",
     stellarTempHelp: "Effective temperature of the host star, in kelvin.",
@@ -108,7 +108,7 @@ const copy = {
     transitDepthHelp: "Percentagem de diminuição do brilho da estrela quando o planeta passa à sua frente.",
     transitDurationHelp: "Tempo publicado que o planeta demora a atravessar o disco visível da estrela.",
     radialVelocityHelp: "Metade da variação máxima da velocidade radial da estrela causada pela atração gravitacional do planeta.",
-    transitFlag: "Trânsito observado", radialVelocityFlag: "Sinal de velocidade radial", yes: "Sim", no: "Não",
+    massProvenance: "Base da estimativa de massa", transitFlag: "Trânsito observado", radialVelocityFlag: "Sinal de velocidade radial", yes: "Sim", no: "Não",
     densityHelp: "Massa média por unidade de volume. Ajuda a limitar as possíveis composições do planeta.",
     equilibriumHelp: "Estimativa baseada num modelo do equilíbrio entre energia absorvida e emitida. Não é uma medição direta da temperatura à superfície.",
     stellarTempHelp: "Temperatura efetiva da estrela hospedeira, em kelvin.",
@@ -317,7 +317,7 @@ export default function Home() {
             <span>{t.transitDepth}</span><strong>{value(selected?.pl_trandep, 4)} <small>%</small></strong><p>{t.transitDepthHelp}</p>
           </article>
           <article className="measurement-card">
-            <span>{t.transitDuration}</span><strong>{value(selected?.pl_trandur, 3)} <small>days</small></strong><p>{t.transitDurationHelp}</p>
+            <span>{t.transitDuration}</span><strong>{value(selected?.pl_trandur, 3)} <small>h</small></strong><p>{t.transitDurationHelp}</p>
           </article>
           <article className="measurement-card">
             <span>{t.radialVelocity}</span><strong>{value(selected?.pl_rvamp, 2)} <small>m/s</small></strong><p>{t.radialVelocityHelp}</p>
@@ -340,6 +340,7 @@ export default function Home() {
           <div><span>{t.discoveryFacility}</span><strong>{selected?.disc_facility || t.unavailable}</strong></div>
           <div><span>{t.systemPlanets}</span><strong>{selected?.sy_pnum ?? "—"}</strong></div>
           <div><span>{t.systemStars}</span><strong>{selected?.sy_snum ?? "—"}</strong></div>
+          <div><span>{t.massProvenance}</span><strong>{selected?.pl_bmassprov || t.unavailable}</strong></div>
           <div><span>{t.transitFlag}</span><strong>{selected?.pl_tranflag === 1 ? t.yes : selected?.pl_tranflag === 0 ? t.no : "—"}</strong></div>
           <div><span>{t.radialVelocityFlag}</span><strong>{selected?.pl_rvflag === 1 ? t.yes : selected?.pl_rvflag === 0 ? t.no : "—"}</strong></div>
         </div>
