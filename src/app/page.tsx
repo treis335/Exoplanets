@@ -314,6 +314,15 @@ export default function Home() {
             <span>{t.density}</span><strong>{value(selected?.pl_dens, 2)} <small>g/cm³</small></strong><p>{t.densityHelp}</p>
           </article>
           <article className="measurement-card">
+            <span>{t.transitDepth}</span><strong>{value(selected?.pl_trandep, 4)} <small>%</small></strong><p>{t.transitDepthHelp}</p>
+          </article>
+          <article className="measurement-card">
+            <span>{t.transitDuration}</span><strong>{value(selected?.pl_trandur, 3)} <small>days</small></strong><p>{t.transitDurationHelp}</p>
+          </article>
+          <article className="measurement-card">
+            <span>{t.radialVelocity}</span><strong>{value(selected?.pl_rvamp, 2)} <small>m/s</small></strong><p>{t.radialVelocityHelp}</p>
+          </article>
+          <article className="measurement-card">
             <span>{t.equilibriumTemp}</span><strong>{value(selected?.pl_eqt, 0)} <small>K</small></strong><p>{t.equilibriumHelp}</p>
           </article>
           <article className="measurement-card">
