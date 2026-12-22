@@ -6,7 +6,7 @@ import { ArrowDownRight, BookOpen, ChevronDown, Database, GraduationCap, Languag
 import type { Exoplanet, CatalogSource } from "@/lib/catalog/types";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
-const PAGE_SIZE = 48;
+const PAGE_SIZE = 100;
 type Language = "en" | "pt";
 
 const copy = {
@@ -48,10 +48,14 @@ const copy = {
     footer: "EXOPLANETS — A journey beyond the familiar", footerTag: "Science-led exploration",
     language: "Language", english: "English", portuguese: "Português",
     sciencePanelTitle: "Understanding this world", sciencePanelIntro: "These are published archive parameters for the selected planet and its host system. Each value keeps its original scientific unit.",
-    mass: "Planet mass", density: "Bulk density", equilibriumTemp: "Equilibrium temperature", stellarTemp: "Host star temperature",
+    mass: "Planet mass", density: "Bulk density", transitDepth: "Transit depth", transitDuration: "Transit duration", radialVelocity: "Radial-velocity amplitude", equilibriumTemp: "Equilibrium temperature", stellarTemp: "Host star temperature",
     stellarType: "Stellar classification", orbitSize: "Orbital distance", incidentFlux: "Stellar energy received",
     discoveryFacility: "Discovery facility", systemPlanets: "Planets in system", systemStars: "Stars in system",
-    massHelp: "Mass compared with Earth. This is not the same as radius.",
+    massHelp: "Mass compared with Earth. The archive also identifies whether the value is a measured mass or a minimum mass estimate.",
+    transitDepthHelp: "Percentage decrease in the star’s brightness when the planet passes in front of it.",
+    transitDurationHelp: "Published time taken by the planet to cross the visible disc of its star.",
+    radialVelocityHelp: "Half the peak-to-peak change in the host star’s radial velocity caused by the planet’s gravitational pull.",
+    transitFlag: "Transit observed", radialVelocityFlag: "Radial-velocity signal", yes: "Yes", no: "No",
     densityHelp: "Average mass per unit volume. It can help constrain a planet's possible composition.",
     equilibriumHelp: "Model-based temperature estimate from absorbed and emitted energy. It is not a direct measurement of surface temperature.",
     stellarTempHelp: "Effective temperature of the host star, in kelvin.",
@@ -97,10 +101,14 @@ const copy = {
     footer: "EXOPLANETS — Uma viagem para além do conhecido", footerTag: "Exploração orientada pela ciência",
     language: "Idioma", english: "English", portuguese: "Português",
     sciencePanelTitle: "Compreender este mundo", sciencePanelIntro: "Estes são parâmetros publicados no arquivo para o planeta selecionado e o respetivo sistema. Cada valor mantém a sua unidade científica original.",
-    mass: "Massa do planeta", density: "Densidade média", equilibriumTemp: "Temperatura de equilíbrio", stellarTemp: "Temperatura da estrela",
+    mass: "Massa do planeta", density: "Densidade média", transitDepth: "Profundidade do trânsito", transitDuration: "Duração do trânsito", radialVelocity: "Amplitude da velocidade radial", equilibriumTemp: "Temperatura de equilíbrio", stellarTemp: "Temperatura da estrela",
     stellarType: "Classificação estelar", orbitSize: "Distância orbital", incidentFlux: "Energia recebida da estrela",
     discoveryFacility: "Observatório / instalação de descoberta", systemPlanets: "Planetas no sistema", systemStars: "Estrelas no sistema",
-    massHelp: "Massa comparada com a da Terra. Não é o mesmo que o raio.",
+    massHelp: "Massa comparada com a da Terra. O arquivo também identifica se o valor é uma massa medida ou uma estimativa de massa mínima.",
+    transitDepthHelp: "Percentagem de diminuição do brilho da estrela quando o planeta passa à sua frente.",
+    transitDurationHelp: "Tempo publicado que o planeta demora a atravessar o disco visível da estrela.",
+    radialVelocityHelp: "Metade da variação máxima da velocidade radial da estrela causada pela atração gravitacional do planeta.",
+    transitFlag: "Trânsito observado", radialVelocityFlag: "Sinal de velocidade radial", yes: "Sim", no: "Não",
     densityHelp: "Massa média por unidade de volume. Ajuda a limitar as possíveis composições do planeta.",
     equilibriumHelp: "Estimativa baseada num modelo do equilíbrio entre energia absorvida e emitida. Não é uma medição direta da temperatura à superfície.",
     stellarTempHelp: "Temperatura efetiva da estrela hospedeira, em kelvin.",
@@ -322,7 +330,7 @@ export default function Home() {
           <div><span>{t.stellarType}</span><strong>{selected?.st_spectype || t.unavailable}</strong></div>
           <div><span>{t.discoveryFacility}</span><strong>{selected?.disc_facility || t.unavailable}</strong></div>
           <div><span>{t.systemPlanets}</span><strong>{selected?.sy_pnum ?? "—"}</strong></div>
-          <div><span>{t.systemStars}</span><strong>{selected?.sy_snum ?? "—"}</strong></div>
+          <div><span>{t.systemStars}</span><strong>{selected?.sy_snum ?? "—"}</strong></div>\n          <div><span>{t.transitFlag}</span><strong>{selected?.pl_tranflag === 1 ? t.yes : selected?.pl_tranflag === 0 ? t.no : "—"}</strong></div>\n          <div><span>{t.radialVelocityFlag}</span><strong>{selected?.pl_rvflag === 1 ? t.yes : selected?.pl_rvflag === 0 ? t.no : "—"}</strong></div>
         </div>
       </section>
 
