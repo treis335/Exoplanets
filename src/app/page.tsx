@@ -70,7 +70,10 @@ const copy = {
     researchTitle: "Research & publications", researchIntro: "Published parameter sets and discovery references recorded by the NASA archive.",
     discoveryPaper: "Discovery publication", parameterStudies: "Planet parameter studies", preferredSet: "Archive default", publicationDate: "Publication date",
     facility: "Facility", telescope: "Telescope", instrument: "Instrument", openAds: "Find publication", noReferences: "No publication references are listed for this planet in this archive record.",
-    loadingReferences: "Loading publications…", referencesError: "Publication references could not be loaded."
+    loadingReferences: "Loading publications…", referencesError: "Publication references could not be loaded.",
+    radiusBand: "Radius range", allSizes: "All sizes", compact: "≤ 1.25 R⊕", intermediate: "1.25–2 R⊕", larger: "> 2 R⊕",
+    sortBy: "Sort by", newest: "Newest discoveries", radiusAsc: "Smallest radius", radiusDesc: "Largest radius", periodAsc: "Shortest orbit",
+    loadedNote: "Filters apply to the planets currently loaded from the NASA archive. Radius ranges are browsing groups, not official planet classes."
   },
   pt: {
     navDiscoveries: "Descobertas", navSources: "Fontes de dados", archive: "Arquivo ligado",
@@ -129,7 +132,10 @@ const copy = {
     researchTitle: "Investigação e publicações", researchIntro: "Conjuntos de parâmetros publicados e referências de descoberta registados no arquivo NASA.",
     discoveryPaper: "Publicação da descoberta", parameterStudies: "Estudos dos parâmetros do planeta", preferredSet: "Conjunto preferencial do arquivo", publicationDate: "Data de publicação",
     facility: "Instalação", telescope: "Telescópio", instrument: "Instrumento", openAds: "Consultar publicação", noReferences: "Não existem referências bibliográficas indicadas para este planeta neste registo do arquivo.",
-    loadingReferences: "A carregar publicações…", referencesError: "Não foi possível carregar as referências bibliográficas."
+    loadingReferences: "A carregar publicações…", referencesError: "Não foi possível carregar as referências bibliográficas.",
+    radiusBand: "Intervalo de raio", allSizes: "Todos os tamanhos", compact: "≤ 1,25 R⊕", intermediate: "1,25–2 R⊕", larger: "> 2 R⊕",
+    sortBy: "Ordenar por", newest: "Descobertas recentes", radiusAsc: "Menor raio", radiusDesc: "Maior raio", periodAsc: "Órbita mais curta",
+    loadedNote: "Os filtros aplicam-se aos planetas atualmente carregados do arquivo NASA. Os intervalos de raio são grupos de navegação, não classes oficiais de planetas."
   }
 } as const;
 
@@ -176,6 +182,8 @@ export default function Home() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [method, setMethod] = useState("all");
+  const [radiusBand, setRadiusBand] = useState("all");
+  const [sortBy, setSortBy] = useState("newest");
   const [selected, setSelected] = useState<Exoplanet | null>(null);
   const [publications, setPublications] = useState<PlanetPublication[]>([]);
   const [publicationsLoading, setPublicationsLoading] = useState(false);
@@ -268,10 +276,21 @@ export default function Home() {
     () => Array.from(new Set(planets.map((planet) => planet.discoverymethod).filter(Boolean))).sort() as string[],
     [planets],
   );
-  const filtered = useMemo(
-    () => method === "all" ? planets : planets.filter((planet) => planet.discoverymethod === method),
-    [planets, method],
-  );
+  const filtered = useMemo(() => {
+    const rows = planets.filter((planet) => {
+      if (method !== "all" && planet.discoverymethod !== method) return false;
+      if (radiusBand === "compact") return planet.pl_rade != null && planet.pl_rade <= 1.25;
+      if (radiusBand === "intermediate") return planet.pl_rade != null && planet.pl_rade > 1.25 && planet.pl_rade <= 2;
+      if (radiusBand === "larger") return planet.pl_rade != null && planet.pl_rade > 2;
+      return true;
+    });
+    return [...rows].sort((a, b) => {
+      if (sortBy === "radiusAsc") return (a.pl_rade ?? Number.POSITIVE_INFINITY) - (b.pl_rade ?? Number.POSITIVE_INFINITY);
+      if (sortBy === "radiusDesc") return (b.pl_rade ?? Number.NEGATIVE_INFINITY) - (a.pl_rade ?? Number.NEGATIVE_INFINITY);
+      if (sortBy === "periodAsc") return (a.pl_orbper ?? Number.POSITIVE_INFINITY) - (b.pl_orbper ?? Number.POSITIVE_INFINITY);
+      return (b.disc_year ?? 0) - (a.disc_year ?? 0) || a.pl_name.localeCompare(b.pl_name);
+    });
+  }, [planets, method, radiusBand, sortBy]);
 
   async function loadMore() {
     if (loadingMore || !hasMore) return;
@@ -484,7 +503,7 @@ export default function Home() {
             {searchInput && <button type="button" className="clear-search" onClick={() => setSearchInput("")} aria-label={language === "pt" ? "Limpar pesquisa" : "Clear search"}>×</button>}
           </label>
         </div>
-        <div className="catalog-toolbar">
+        <div className="catalog-toolbar catalog-toolbar-expanded">
           <div className="catalog-count">{loading ? t.updating : `${filtered.length.toLocaleString(language === "pt" ? "pt-PT" : "en-US")} ${t.shown}`}</div>
           <label className="filter-select"><span>{t.method}</span><span className="select-control">
             <select value={method} onChange={(event) => setMethod(event.target.value)}>
@@ -492,6 +511,22 @@ export default function Home() {
               {methods.map((item) => <option value={item} key={item}>{item}</option>)}
             </select><ChevronDown size={14} />
           </span></label>
+          <label className="filter-select"><span>{t.sortBy}</span><span className="select-control">
+            <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+              <option value="newest">{t.newest}</option><option value="radiusAsc">{t.radiusAsc}</option>
+              <option value="radiusDesc">{t.radiusDesc}</option><option value="periodAsc">{t.periodAsc}</option>
+            </select><ChevronDown size={14} />
+          </span></label>
+        </div>
+        <div className="radius-explorer">
+          <div className="radius-explorer-label">{t.radiusBand}</div>
+          <div className="radius-filter-chips" role="group" aria-label={t.radiusBand}>
+            {[["all", t.allSizes], ["compact", t.compact], ["intermediate", t.intermediate], ["larger", t.larger]].map(([id, label]) => (
+              <button type="button" key={id} className={radiusBand === id ? "radius-chip is-active" : "radius-chip"}
+                onClick={() => setRadiusBand(id)} aria-pressed={radiusBand === id}>{label}</button>
+            ))}
+          </div>
+          <p>{t.loadedNote}</p>
         </div>
         {error && <div className="catalog-error" role="alert">{error}</div>}
         {loading ? <div className="planet-grid" aria-label={t.updating}>{Array.from({ length: 6 }).map((_, index) => <div className="planet-skeleton" key={index} />)}</div>
