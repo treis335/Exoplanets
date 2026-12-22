@@ -159,7 +159,7 @@ export default function SystemAtlas({ planet, language, onSelect }: Props) {
             {ordered.map((item) => (
               <button type="button" key={item.pl_name}
                 className={item.pl_name === planet.pl_name ? "system-world-card is-selected" : "system-world-card"}
-                onClick={() => onSelect(item.pl_name)} aria-pressed={item.pl_name === planet.pl_name}>
+                onClick={() => onSelect(item)} aria-pressed={item.pl_name === planet.pl_name}>
                 <span className="system-world-card-kicker">{item.hostname}</span>
                 <strong>{item.pl_name}</strong>
                 <span className="system-world-card-stats">
