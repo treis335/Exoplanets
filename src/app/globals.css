@@ -326,3 +326,28 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 /* Interactive star-system labels */
 .space-label { display:inline-block; padding:5px 8px; border:1px solid rgba(150,190,230,.2); border-radius:999px; background:rgba(5,10,20,.72); color:#dcecff; font:600 9px/1.2 Arial,sans-serif; letter-spacing:.08em; text-transform:uppercase; backdrop-filter:blur(8px); box-shadow:0 4px 18px rgba(0,0,0,.24); }
 @media (max-width:760px) { .space-label { font-size:8px; padding:4px 6px; } }
+
+
+/* Publication provenance and research trail */
+.research-section { padding:58px clamp(18px,4vw,58px) 64px; border-bottom:1px solid var(--line); background:rgba(8,13,23,.42); }
+.research-heading { max-width:760px; }
+.research-heading .section-kicker { display:flex; align-items:center; gap:8px; }
+.research-state { margin-top:22px; padding:20px; border:1px dashed var(--line); border-radius:12px; color:#8794ac; font-size:11px; line-height:1.7; }
+.discovery-publication { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-top:24px; padding:18px 20px; border:1px solid rgba(117,216,239,.25); border-radius:12px; background:rgba(117,216,239,.045); }
+.discovery-publication > div { min-width:0; display:grid; gap:7px; }
+.discovery-publication strong,.publication-card > strong { color:#dce8fa; font-size:12px; font-weight:500; overflow-wrap:anywhere; }
+.discovery-publication small { color:#8794ac; font-size:10px; }
+.research-label { color:#7f91ad; font-size:8px; letter-spacing:.12em; text-transform:uppercase; }
+.discovery-publication a,.publication-card a { display:inline-flex; align-items:center; gap:7px; flex:0 0 auto; color:#a8e7f2; font-size:9px; text-decoration:none; letter-spacing:.06em; text-transform:uppercase; }
+.discovery-publication a:hover,.publication-card a:hover { color:#fff; }
+.publication-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-top:12px; }
+.publication-card { min-width:0; display:flex; flex-direction:column; gap:10px; padding:16px 18px; border:1px solid var(--line); border-radius:11px; background:rgba(9,14,25,.7); }
+.publication-card-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.preferred-tag { color:#8be3bd; font-size:8px; letter-spacing:.08em; text-transform:uppercase; }
+.publication-meta { display:flex; flex-wrap:wrap; gap:6px 12px; color:#8492aa; font-size:9px; line-height:1.6; }
+.publication-card a { margin-top:auto; padding-top:4px; }
+@media (max-width:760px) {
+  .research-section { padding:48px 18px; }
+  .publication-list { grid-template-columns:1fr; }
+  .discovery-publication { align-items:flex-start; flex-direction:column; padding:16px; }
+}
