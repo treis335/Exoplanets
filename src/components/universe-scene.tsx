@@ -1,17 +1,17 @@
 "use client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, OrbitControls, PerformanceMonitor, Stars } from "@react-three/drei";
+import { Html, OrbitControls, PerformanceMonitor, PointerLockControls, Stars } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { Eye, EyeOff, Orbit, Pause, Play, RotateCcw, Sparkles, X } from "lucide-react";
+import { Crosshair, Eye, EyeOff, Maximize2, Orbit, Pause, Play, RotateCcw, Sparkles, X } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
 
 type Props = { planet: Exoplanet | null; planets: Exoplanet[]; visitedHosts: string[]; language: "en" | "pt"; onSelect?: (planet: Exoplanet) => void };
 type SystemPlanet = Pick<Exoplanet,"pl_name"|"hostname"|"pl_rade"|"pl_orbper"|"pl_orbsmax"|"pl_bmasse"|"pl_eqt">;
 const text = {
- en:{galaxy:"Star map",systemMode:"System",galaxyMode:"Galaxy",mapped:"mapped systems",projection:"3D galactic projection · distances compressed for visibility",system:"Planetary system",reference:"Deep-space view",referenceNote:"Catalogue unavailable · showing an uncharted deep-space view instead of sample planets",worlds:"worlds",auto:"Auto orbit",pause:"Pause",orbits:"Orbit paths",hidden:"Paths hidden",drag:"Drag · Zoom · Select",scale:"Orbital spacing is logarithmic; missing distances and orbital animation are illustrative. Temperature tint is a visual cue, not observed surface colour.",noRadius:"Radius unavailable",reset:"Reset view",mapControls:"Drag to explore · scroll to zoom · select a star",destination:"Destination selected",travel:"Travel to system"},
- pt:{galaxy:"Mapa estelar",systemMode:"Sistema",galaxyMode:"Galáxia",mapped:"sistemas mapeados",projection:"Projeção galáctica 3D · distâncias comprimidas para visualização",system:"Sistema planetário",reference:"Vista do espaço profundo",referenceNote:"Catálogo indisponível · a mostrar uma região espacial por mapear, sem planetas de exemplo",worlds:"mundos",auto:"Órbita automática",pause:"Pausar",orbits:"Órbitas",hidden:"Órbitas ocultas",drag:"Arrasta · Amplia · Seleciona",scale:"O espaçamento orbital usa escala logarítmica; distâncias em falta e animação são ilustrativas. A cor sugere temperatura, não é uma cor observada da superfície.",noRadius:"Raio indisponível",reset:"Recentrar vista",mapControls:"Arrasta · amplia · escolhe uma estrela",destination:"Destino selecionado",travel:"Viajar para o sistema"}
+ en:{galaxy:"Star map",systemMode:"System",galaxyMode:"Galaxy",mapped:"mapped systems",projection:"3D galactic projection · distances compressed for visibility",system:"Planetary system",reference:"Deep-space view",referenceNote:"Catalogue unavailable · showing an uncharted deep-space view instead of sample planets",worlds:"worlds",auto:"Auto orbit",pause:"Pause",orbits:"Orbit paths",hidden:"Paths hidden",drag:"Drag · Zoom · Select",scale:"Orbital spacing is logarithmic; missing distances and orbital animation are illustrative. Temperature tint is a visual cue, not observed surface colour.",noRadius:"Radius unavailable",reset:"Reset view",mapControls:"Drag to explore · scroll to zoom · click a star to select",destination:"Destination selected",travel:"Travel to system",cockpit:"Enter cockpit",exitCockpit:"Exit cockpit",flightHint:"WASD move · Q/E rise and descend · move mouse to look",lockHint:"Click the view to capture mouse · Esc to release"},
+ pt:{galaxy:"Mapa estelar",systemMode:"Sistema",galaxyMode:"Galáxia",mapped:"sistemas mapeados",projection:"Projeção galáctica 3D · distâncias comprimidas para visualização",system:"Sistema planetário",reference:"Vista do espaço profundo",referenceNote:"Catálogo indisponível · a mostrar uma região espacial por mapear, sem planetas de exemplo",worlds:"mundos",auto:"Órbita automática",pause:"Pausar",orbits:"Órbitas",hidden:"Órbitas ocultas",drag:"Arrasta · Amplia · Seleciona",scale:"O espaçamento orbital usa escala logarítmica; distâncias em falta e animação são ilustrativas. A cor sugere temperatura, não é uma cor observada da superfície.",noRadius:"Raio indisponível",reset:"Recentrar vista",mapControls:"Arrasta · amplia · clica numa estrela para selecionar",destination:"Destino selecionado",travel:"Viajar para o sistema",cockpit:"Entrar no cockpit",exitCockpit:"Sair do cockpit",flightHint:"WASD mover · Q/E subir e descer · rato para olhar",lockHint:"Clica na vista para capturar o rato · Esc para libertar"}
 };
 function makeTexture(){
  const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=512;const ctx=canvas.getContext("2d");if(!ctx)return null;
@@ -92,7 +92,51 @@ function WarpField() {
  return <lineSegments geometry={geometry}><lineBasicMaterial color="#a6eaff" transparent opacity={.56} depthWrite={false}/></lineSegments>;
 }
 
-function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, onDestinationSelect }: { planets: Exoplanet[]; selected: Exoplanet | null; visitedHosts: string[]; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void; onDestinationSelect?: (planet: Exoplanet, travel: () => void) => void }) {
+function FirstPersonFlight() {
+ const camera = useThree(state => state.camera);
+ const keys = useRef(new Set<string>());
+ useEffect(() => {
+  camera.position.set(0, 2.2, 24);
+  camera.lookAt(0, 0, 0);
+  const down = (event: KeyboardEvent) => {
+   if (["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","ShiftLeft","ShiftRight"].includes(event.code)) {
+    event.preventDefault();
+    keys.current.add(event.code);
+   }
+  };
+  const up = (event: KeyboardEvent) => keys.current.delete(event.code);
+  const clear = () => keys.current.clear();
+  window.addEventListener("keydown", down);
+  window.addEventListener("keyup", up);
+  window.addEventListener("blur", clear);
+  return () => {
+   window.removeEventListener("keydown", down);
+   window.removeEventListener("keyup", up);
+   window.removeEventListener("blur", clear);
+   keys.current.clear();
+  };
+ }, [camera]);
+ useFrame((_, delta) => {
+  const input = keys.current;
+  const forward = new THREE.Vector3();
+  camera.getWorldDirection(forward);
+  const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+  const movement = new THREE.Vector3();
+  if (input.has("KeyW")) movement.add(forward);
+  if (input.has("KeyS")) movement.sub(forward);
+  if (input.has("KeyD")) movement.add(right);
+  if (input.has("KeyA")) movement.sub(right);
+  if (input.has("KeyE")) movement.y += 1;
+  if (input.has("KeyQ")) movement.y -= 1;
+  if (movement.lengthSq() > 0) {
+   const boost = input.has("ShiftLeft") || input.has("ShiftRight") ? 3.2 : 1;
+   camera.position.addScaledVector(movement.normalize(), Math.min(delta, .05) * 7.5 * boost);
+  }
+ });
+ return <PointerLockControls />;
+}
+
+function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, onDestinationSelect, flightMode }: { planets: Exoplanet[]; selected: Exoplanet | null; visitedHosts: string[]; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void; onDestinationSelect?: (planet: Exoplanet, travel: () => void) => void; flightMode: boolean }) {
  const camera = useThree(state => state.camera);
  const flight = useRef<{ planet: Exoplanet; from: THREE.Vector3; to: THREE.Vector3; target: THREE.Vector3; elapsed: number } | null>(null);
  const [isFlying, setIsFlying] = useState(false);
@@ -191,7 +235,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
    <mesh rotation={[.55,-.7,.3]}><torusGeometry args={[11.4,.007,8,260]}/><meshBasicMaterial color="#75d8ef" transparent opacity={.08}/></mesh>
    <pointLight intensity={1.8} distance={13} color="#6e9fff"/>
   </group>
-  <points geometry={geometry} onClick={event => { event.stopPropagation(); const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) onDestinationSelect?.(entry.planet, () => beginTravel(entry)); }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
+  <points geometry={geometry} onClick={event => { event.stopPropagation(); if (event.delta > 6) return; const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) onDestinationSelect?.(entry.planet, () => beginTravel(entry)); }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
    <pointsMaterial vertexColors size={.17} sizeAttenuation transparent opacity={.96} depthWrite={false}/>
   </points>
   {hoveredSystem && <Html position={[hoveredSystem.x, hoveredSystem.y + .42, hoveredSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{hoveredSystem.planet.hostname}</span></Html>}
@@ -240,24 +284,24 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  const [mode,setMode]=useState<"galaxy"|"system">("galaxy");
  const [sceneRevision,setSceneRevision]=useState(0);
  const [renderDpr,setRenderDpr]=useState(1.25);
- const [travelling,setTravelling]=useState(false);
+ const [travelling,setTravelling]=useState(false);\n const [flightMode,setFlightMode]=useState(false);\n const [isFullscreen,setIsFullscreen]=useState(false);\n const shellRef=useRef<HTMLDivElement>(null);
   const [destination,setDestination]=useState<{planet:Exoplanet;travel:()=>void}|null>(null);
  const [bridgeOpen,setBridgeOpen]=useState(false);
  const [focusedPlanet,setFocusedPlanet]=useState<Exoplanet|null>(null);
  const [system,setSystem]=useState<SystemPlanet[]>([]);const [auto,setAuto]=useState(true);const [orbits,setOrbits]=useState(true);const t=text[language];const latestPlanet=useRef(planet);
- useEffect(()=>{latestPlanet.current=planet},[planet]);
+ useEffect(()=>{latestPlanet.current=planet},[planet]);\n useEffect(()=>{const sync=()=>{setIsFullscreen(Boolean(document.fullscreenElement));if(!document.fullscreenElement)setFlightMode(false)};document.addEventListener("fullscreenchange",sync);return()=>document.removeEventListener("fullscreenchange",sync)},[]);\n const enterCockpit=()=>{setFlightMode(true);if(shellRef.current&&!document.fullscreenElement){void shellRef.current.requestFullscreen().catch(()=>setFlightMode(false))}};\n const exitCockpit=()=>{setFlightMode(false);if(document.fullscreenElement===shellRef.current)void document.exitFullscreen().catch(()=>{})};
  useEffect(()=>{const current=latestPlanet.current;if(!current?.hostname){setSystem([]);return}const controller=new AbortController();const fallback=[current];setSystem(fallback);
  fetch(`/api/system?host=${encodeURIComponent(current.hostname)}`,{signal:controller.signal}).then(async r=>{if(!r.ok)throw new Error("System lookup failed");return r.json()}).then((data:{planets?:SystemPlanet[]})=>{if(Array.isArray(data.planets)&&data.planets.length)setSystem(data.planets)}).catch((e:unknown)=>{if(e instanceof Error&&e.name!=="AbortError")setSystem(fallback)});
  return()=>controller.abort()},[planet?.hostname]);
  return (
-  <div className="universe-scene-shell">
+  <div className="universe-scene-shell" ref={shellRef}>
    <Canvas key={`${mode}-${sceneRevision}`} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : { position: [0, 3.2, 10.5], fov: 39 }} dpr={renderDpr} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
     <PerformanceMonitor flipflops={2} onDecline={() => setRenderDpr(1)} onIncline={() => setRenderDpr(1.35)} onFallback={() => setRenderDpr(1)}/>
     {mode === "galaxy"
-     ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
+     ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} flightMode={flightMode} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
      : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/>}
    </Canvas>
-   {mode === "galaxy" && destination && !travelling && <aside className="galaxy-destination-card" aria-live="polite"><div className="galaxy-destination-copy"><small>{t.destination}</small><strong>{destination.planet.hostname}</strong><span>{typeof destination.planet.sy_dist === "number" ? (destination.planet.sy_dist * 3.26156).toLocaleString(language === "pt" ? "pt-PT" : "en-US",{maximumFractionDigits:1}) + " ly" : (language === "pt" ? "Distância indisponível" : "Distance unavailable")}</span></div><button type="button" onClick={destination.travel}><Sparkles size={14}/>{t.travel}</button><button type="button" className="galaxy-destination-close" onClick={() => { setDestination(null); }} aria-label={language === "pt" ? "Cancelar destino" : "Clear destination"}><X size={15}/></button></aside>}
+   {mode === "galaxy" && !flightMode && <button type="button" className="cockpit-enter-button" onClick={enterCockpit}><Maximize2 size={14}/>{t.cockpit}</button>}\n   {mode === "galaxy" && flightMode && <><div className="cockpit-reticle" aria-hidden="true"><i/><b/></div><div className="cockpit-flight-hud"><span>ODYSSEY / MANUAL FLIGHT</span><strong>{t.flightHint}</strong><small>{t.lockHint}</small></div><button type="button" className="cockpit-exit-button" onClick={exitCockpit}><X size={14}/>{t.exitCockpit}</button></>}\n   {mode === "galaxy" && destination && !travelling && !flightMode && <aside className="galaxy-destination-card" aria-live="polite"><div className="galaxy-destination-copy"><small>{t.destination}</small><strong>{destination.planet.hostname}</strong><span>{typeof destination.planet.sy_dist === "number" ? (destination.planet.sy_dist * 3.26156).toLocaleString(language === "pt" ? "pt-PT" : "en-US",{maximumFractionDigits:1}) + " ly" : (language === "pt" ? "Distância indisponível" : "Distance unavailable")}</span></div><button type="button" onClick={destination.travel}><Sparkles size={14}/>{t.travel}</button><button type="button" className="galaxy-destination-close" onClick={() => { setDestination(null); }} aria-label={language === "pt" ? "Cancelar destino" : "Clear destination"}><X size={15}/></button></aside>}
    {travelling && <div className="space-travel-overlay" role="status" aria-live="polite"><div className="travel-warp-lines"/><div className="travel-core"><span className="travel-orbit"><i/></span><Sparkles size={20}/><strong>{language === "pt" ? "SALTO INTERESTELAR" : "INTERSTELLAR JUMP"}</strong><small>{language === "pt" ? "A ODYSSEY está a aproximar-se do destino" : "ODYSSEY is approaching your destination"}</small><span className="travel-progress"><i/></span></div></div>}
    <button type="button" className={bridgeOpen ? "odyssey-bridge-trigger is-active" : "odyssey-bridge-trigger"} onClick={() => setBridgeOpen(value => !value)} aria-expanded={bridgeOpen} aria-controls="odyssey-bridge-panel"><Sparkles size={13}/><span>{language === "pt" ? "PONTE DE COMANDO" : "MISSION BRIDGE"}</span><i/></button>
    {bridgeOpen && <aside id="odyssey-bridge-panel" className="odyssey-bridge-panel" aria-label={language === "pt" ? "Ponte de comando" : "Mission bridge"}>
