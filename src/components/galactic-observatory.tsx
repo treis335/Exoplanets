@@ -20,7 +20,7 @@ import CatalogueCrosscheck from "@/components/catalogue-crosscheck";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 type Language = "en" | "pt";
-type View = "explore" | "systems" | "science" | "tools" | "data" | "academy" | "missions";
+type View = "explore" | "systems" | "science" | "tools" | "data" | "academy" | "missions" | "codex";
 
 const labels = {
   en: {
@@ -85,9 +85,12 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   const [scienceVisited, setScienceVisited] = useState(false);
   const [multiSystemVisited, setMultiSystemVisited] = useState(false);
   const [methodDiscovered, setMethodDiscovered] = useState(false);
+  const [discoveredPlanets, setDiscoveredPlanets] = useState<string[]>([]);
+  const [codexFilter, setCodexFilter] = useState<"all" | "discovered">("discovered");
   const t = labels[language];
   const missionChecks = [visitedHosts.length > 0, scienceVisited, multiSystemVisited, methodDiscovered];
   const completedMissions = missionChecks.filter(Boolean).length;
+  const codexEntries = useMemo(() => planets.filter((planet) => codexFilter === "all" || discoveredPlanets.includes(planet.pl_name)), [planets, discoveredPlanets, codexFilter]);
   const expeditionXp = visitedHosts.length * 120 + completedMissions * 80;
   const expeditionLevel = Math.floor(expeditionXp / 360) + 1;
   const levelProgress = (expeditionXp % 360) / 360 * 100;
@@ -108,6 +111,20 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
     if (!progressReady) return;
     try { window.localStorage.setItem("exo-expedition-hosts-v1", JSON.stringify(visitedHosts)); } catch { /* Keep progress for this session. */ }
   }, [visitedHosts, progressReady]);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("exo-discovery-codex-v1");
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) setDiscoveredPlanets(parsed.filter((value): value is string => typeof value === "string").slice(0, 1000));
+      }
+    } catch { /* Start with an empty discovery collection. */ }
+  }, []);
+
+  useEffect(() => {
+    try { window.localStorage.setItem("exo-discovery-codex-v1", JSON.stringify(discoveredPlanets)); } catch { /* Keep discoveries in memory. */ }
+  }, [discoveredPlanets]);
 
   useEffect(() => {
     try {
@@ -160,6 +177,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
     { id:"data", label:t.data, icon:Database, hint:"05" },
     { id:"academy", label:t.academy, icon:BookOpen, hint:"06" },
     { id:"missions", label:language === "pt" ? "Missões" : "Missions", icon:Target, hint:"07" },
+    { id:"codex", label:language === "pt" ? "Codex" : "Discovery Codex", icon:Sparkles, hint:"08" },
   ];
 
   const selectPlanet = (planet: Exoplanet) => {
@@ -169,6 +187,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
       if (planets.filter((item) => item.hostname === planet.hostname).length > 1) setMultiSystemVisited(true);
     }
     if (planet.discoverymethod) setMethodDiscovered(true);
+    setDiscoveredPlanets((current) => current.includes(planet.pl_name) ? current : [...current, planet.pl_name]);
     setInspectorExpanded(false);
     setView("explore");
     setSearchOpen(false);
@@ -271,7 +290,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
           <div className="workspace-header">
             <div className="workspace-breadcrumb"><button onClick={() => setView("explore")}>{t.explore}</button><ChevronRight size={14}/><span>{nav.find((n) => n.id === view)?.label}</span></div>
             <h1>{nav.find((n) => n.id === view)?.label}</h1>
-            <p>{view === "systems" ? t.allSystems : view === "science" ? t.scienceIntro : view === "tools" ? t.toolsIntro : view === "data" ? t.dataIntro : view === "missions" ? (language === "pt" ? "Completa objetivos científicos reais enquanto exploras o arquivo de exoplanetas." : "Complete real science objectives as you explore the exoplanet archive.") : t.academyIntro}</p>
+            <p>{view === "systems" ? t.allSystems : view === "science" ? t.scienceIntro : view === "tools" ? t.toolsIntro : view === "data" ? t.dataIntro : view === "missions" ? (language === "pt" ? "Completa objetivos científicos reais enquanto exploras o arquivo de exoplanetas." : "Complete real science objectives as you explore the exoplanet archive.") : view === "codex" ? (language === "pt" ? "A tua coleção pessoal de mundos descobertos. Cada registo mantém os dados científicos do catálogo." : "Your personal collection of discovered worlds. Every entry retains its catalogue science.") : t.academyIntro}</p>
           </div>
           {view === "systems" && <div className="workspace-content"><StellarSystemDirectory planets={planets} language={language} onSelect={selectPlanet}/></div>}
           {view === "science" && <div className="workspace-content science-workspace">
@@ -306,6 +325,32 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
               <strong className="mission-reward">+{mission.reward} XP</strong>
             </article>)}
             <button className="mission-return" onClick={() => setView("explore")}><Orbit size={16}/>{language === "pt" ? "CONTINUAR A EXPLORAÇÃO" : "CONTINUE EXPLORING"}<ChevronRight size={16}/></button>
+          </div>}
+          {view === "codex" && <div className="workspace-content codex-workspace">
+            <div className="codex-overview">
+              <div><small>{language === "pt" ? "ARQUIVO PESSOAL" : "PERSONAL ARCHIVE"}</small><strong>{discoveredPlanets.length}</strong><span>{language === "pt" ? "mundos descobertos" : "worlds discovered"}</span></div>
+              <div><small>{language === "pt" ? "SISTEMAS EXPLORADOS" : "SYSTEMS EXPLORED"}</small><strong>{visitedHosts.length}</strong><span>{language === "pt" ? "estrelas hospedeiras" : "host stars"}</span></div>
+              <div><small>{language === "pt" ? "MÉTODOS REGISTADOS" : "RECORDED METHODS"}</small><strong>{new Set(planets.filter((p) => discoveredPlanets.includes(p.pl_name) && p.discoverymethod).map((p) => p.discoverymethod)).size}</strong><span>{language === "pt" ? "métodos de deteção" : "detection methods"}</span></div>
+            </div>
+            <div className="codex-toolbar">
+              <div><h2>{language === "pt" ? "Coleção de mundos" : "World collection"}</h2><p>{language === "pt" ? "A cobertura dos dados indica quantas propriedades científicas estão disponíveis — não é uma classificação de raridade." : "Data coverage shows how many scientific properties are available — it is not a rarity ranking."}</p></div>
+              <div className="codex-filters">
+                <button className={codexFilter === "discovered" ? "is-active" : ""} onClick={() => setCodexFilter("discovered")}>{language === "pt" ? "Descobertos" : "Discovered"}</button>
+                <button className={codexFilter === "all" ? "is-active" : ""} onClick={() => setCodexFilter("all")}>{language === "pt" ? "Todo o catálogo" : "Full catalogue"}</button>
+              </div>
+            </div>
+            {codexEntries.length ? <div className="codex-grid">{codexEntries.map((planet) => {
+              const fields = [planet.pl_rade, planet.pl_bmasse, planet.pl_orbper, planet.pl_eqt, planet.sy_dist].filter((value) => typeof value === "number" && Number.isFinite(value)).length;
+              const coverage = fields >= 4 ? (language === "pt" ? "DADOS AMPLOS" : "RICH DATA") : fields >= 2 ? (language === "pt" ? "DADOS PARCIAIS" : "PARTIAL DATA") : (language === "pt" ? "REGISTO BÁSICO" : "CORE RECORD");
+              const saved = discoveredPlanets.includes(planet.pl_name);
+              return <article className="codex-world-card" key={planet.pl_name}>
+                <div className="codex-world-art"><span className="codex-orbit codex-orbit-one"/><span className="codex-orbit codex-orbit-two"/><span className="codex-planet-globe"/><small>{saved ? (language === "pt" ? "NO TEU CODEX" : "IN YOUR CODEX") : (language === "pt" ? "CATÁLOGO" : "CATALOGUE")}</small></div>
+                <div className="codex-world-info"><div className="codex-world-topline"><span>{coverage}</span><span>{fields}/5</span></div><h3>{planet.pl_name}</h3><p>{planet.hostname ?? (language === "pt" ? "Estrela desconhecida" : "Unknown host")}</p>
+                  <div className="codex-metrics"><span><small>RADIUS</small><strong>{metric(planet.pl_rade, language)} R⊕</strong></span><span><small>ORBIT</small><strong>{metric(planet.pl_orbper, language)} d</strong></span></div>
+                  <button onClick={() => selectPlanet(planet)}>{language === "pt" ? "EXPLORAR MUNDO" : "EXPLORE WORLD"}<ChevronRight size={14}/></button>
+                </div>
+              </article>;
+            })}</div> : <div className="codex-empty"><Sparkles size={26}/><h3>{language === "pt" ? "A tua coleção começa aqui" : "Your collection starts here"}</h3><p>{language === "pt" ? "Explora a galáxia e seleciona um planeta para o guardar automaticamente no teu Codex." : "Explore the galaxy and select a planet to automatically add it to your Codex."}</p><button onClick={() => setView("explore")}>{language === "pt" ? "COMEÇAR A EXPLORAR" : "START EXPLORING"}<ChevronRight size={14}/></button></div>}
           </div>}
           {view === "academy" && <div className="workspace-content academy-workspace"><MissionControl planets={planets} selected={selected} language={language} onSelect={selectPlanet}/><ScienceAcademy language={language}/></div>}
         </section>
