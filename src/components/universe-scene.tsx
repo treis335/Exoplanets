@@ -189,6 +189,7 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint, viewMode
  const [boosting,setBoosting]=useState(false);
  useEffect(()=>{
   const pressed=keys.current;
+  const flightVelocity=velocity.current;
   camera.position.copy(shipPosition.current);
   camera.rotation.set(0,0,0);
   const down=(event:KeyboardEvent)=>{
@@ -209,7 +210,7 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint, viewMode
   return()=>{
    window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);
    window.removeEventListener("blur",clear);document.removeEventListener("mousemove",mouse);
-   pressed.clear();velocity.current.set(0,0,0);
+   pressed.clear();flightVelocity.set(0,0,0);
   };
  },[camera]);
  useEffect(()=>{const frame=cockpit.current;if(!frame)return;camera.add(frame);frame.visible=viewMode==="cockpit";return()=>{camera.remove(frame)}},[camera,viewMode]);
@@ -833,6 +834,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  const [renderDpr,setRenderDpr]=useState(1.1);
  const [travelling,setTravelling]=useState(false);
  const [flightMode,setFlightMode]=useState(false);
+ const [flightViewMode,setFlightViewMode]=useState<"chase"|"cockpit">("chase");
  const [pseudoFullscreen,setPseudoFullscreen]=useState(false);
  const [isFullscreen,setIsFullscreen]=useState(false);
  const [flightTelemetry,setFlightTelemetry]=useState<FlightTelemetry>({speed:0,verticalSpeed:0,boosting:false});
