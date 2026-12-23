@@ -13,6 +13,7 @@ import StellarSystemDirectory from "@/components/stellar-system-directory";
 import PersonalObservatory from "@/components/personal-observatory";
 import SolarSystemExplorer from "@/components/solar-system-explorer";
 import ScienceAcademy from "@/components/science-academy";
+import ExoplanetEuExplorer from "@/components/exoplanet-eu-explorer";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 const PAGE_SIZE = 100;
@@ -327,6 +328,7 @@ export default function Home() {
         <a className="brand" href="#" aria-label="Exoplanets home"><span className="brand-mark" /> EXOPLANETS</a>
         <nav className="top-nav" aria-label="Main navigation">
           <a href="#discoveries">{t.navDiscoveries}</a>
+          <a href="#exoplanet-eu">Exoplanet.eu</a>
           <a href="#solar-system">{t.navSolar}</a>
           <a href="#academy">{t.navAcademy}</a>
           <a href="#data-sources">{t.navSources}</a>
@@ -397,6 +399,8 @@ export default function Home() {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
+
+      <ExoplanetEuExplorer language={language} />
 
       <SolarSystemExplorer language={language} />
 
