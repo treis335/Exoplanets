@@ -164,6 +164,8 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart }:
   const progress = THREE.MathUtils.clamp(active.elapsed / 3.25, 0, 1);
   const eased = progress * progress * (3 - 2 * progress);
   camera.position.lerpVectors(active.from, active.to, eased);
+  camera.position.y += Math.sin(progress * Math.PI) * 1.45;
+  camera.position.x += Math.sin(progress * Math.PI * 2) * .48;
   camera.lookAt(active.target);
   if (progress >= 1) {
    const destination = active.planet;
@@ -174,7 +176,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart }:
  });
  return <>
   <ambientLight intensity={.75}/>
-  <Stars radius={85} depth={55} count={travelling ? 5600 : 2800} factor={travelling ? 4.8 : 3} saturation={.25} fade speed={travelling ? 2.8 : .12}/>
+  <Stars radius={85} depth={55} count={isFlying ? 5600 : 2800} factor={isFlying ? 4.8 : 3} saturation={.25} fade speed={isFlying ? 2.8 : .12}/>
   {isFlying && <WarpField/>}
   <group ref={galaxyRef} rotation={[-0.34, 0.08, 0]}>
    <points geometry={spiralGeometry}><pointsMaterial color="#8daeff" size={0.075} sizeAttenuation transparent opacity={0.72} depthWrite={false}/></points>
