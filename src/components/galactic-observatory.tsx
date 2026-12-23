@@ -83,8 +83,10 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   const [visitedHosts, setVisitedHosts] = useState<string[]>([]);
   const [progressReady, setProgressReady] = useState(false);
   const [scienceVisited, setScienceVisited] = useState(false);
+  const [multiSystemVisited, setMultiSystemVisited] = useState(false);
+  const [methodDiscovered, setMethodDiscovered] = useState(false);
   const t = labels[language];
-  const missionChecks = [visitedHosts.length > 0, scienceVisited, Boolean(selected?.hostname && planets.filter((p) => p.hostname === selected.hostname).length > 1), Boolean(selected?.discoverymethod)];
+  const missionChecks = [visitedHosts.length > 0, scienceVisited, multiSystemVisited, methodDiscovered];
   const completedMissions = missionChecks.filter(Boolean).length;
   const expeditionXp = visitedHosts.length * 120 + completedMissions * 80;
   const expeditionLevel = Math.floor(expeditionXp / 360) + 1;
@@ -106,6 +108,24 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
     if (!progressReady) return;
     try { window.localStorage.setItem("exo-expedition-hosts-v1", JSON.stringify(visitedHosts)); } catch { /* Keep progress for this session. */ }
   }, [visitedHosts, progressReady]);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("exo-expedition-missions-v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { science?: boolean; multiSystem?: boolean; method?: boolean };
+        setScienceVisited(parsed.science === true);
+        setMultiSystemVisited(parsed.multiSystem === true);
+        setMethodDiscovered(parsed.method === true);
+      }
+    } catch { /* Mission progress remains available for this session. */ }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("exo-expedition-missions-v1", JSON.stringify({ science: scienceVisited, multiSystem: multiSystemVisited, method: methodDiscovered }));
+    } catch { /* Keep mission progress in memory if storage is unavailable. */ }
+  }, [scienceVisited, multiSystemVisited, methodDiscovered]);
 
   const results = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
@@ -144,7 +164,11 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
 
   const selectPlanet = (planet: Exoplanet) => {
     onSelect(planet);
-    if (planet.hostname) setVisitedHosts((current) => current.includes(planet.hostname!) ? current : [...current, planet.hostname!]);
+    if (planet.hostname) {
+      setVisitedHosts((current) => current.includes(planet.hostname!) ? current : [...current, planet.hostname!]);
+      if (planets.filter((item) => item.hostname === planet.hostname).length > 1) setMultiSystemVisited(true);
+    }
+    if (planet.discoverymethod) setMethodDiscovered(true);
     setInspectorExpanded(false);
     setView("explore");
     setSearchOpen(false);
