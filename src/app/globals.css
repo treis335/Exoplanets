@@ -2862,3 +2862,11 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
     width:auto;
   }
 }
+
+
+/* Distinct surface actions: sprint stays centred, jetpack is reachable on the right. */
+@media(max-width:760px){
+ .touch-controls-surface .touch-action-button:last-child{left:auto;right:4px;transform:none;min-width:76px;border-color:rgba(112,229,255,.52);background:linear-gradient(145deg,rgba(17,91,119,.96),rgba(5,24,43,.96));}
+ .touch-controls-surface .touch-action-button:first-of-type{left:50%;transform:translateX(-50%);}
+}
+@media(max-width:390px){.touch-controls-surface .touch-action-button:last-child{right:0;min-width:68px;padding-inline:8px;}}
