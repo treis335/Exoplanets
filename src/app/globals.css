@@ -1520,3 +1520,17 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .expedition-hud.is-expanded { width:clamp(142px,39vw,174px); }
 }
 @media (prefers-reduced-motion:reduce) { .expedition-toggle-icon { transition:none; } }
+
+.rail-more-wrap { display:flex; flex-direction:column; align-items:center; }
+@media (max-width:760px) {
+ .rail-more-wrap { flex:1; min-width:0; }
+ .rail-more-wrap .rail-more { width:100%; flex:1; }
+ .rail-more-menu { bottom:66px; }
+}
+.galaxy-progress-legend { position:absolute; z-index:5; left:clamp(28px,5vw,76px); bottom:24px; display:flex; align-items:center; gap:15px; padding:8px 11px; border:1px solid rgba(151,190,235,.14); border-radius:9px; color:#8fa4c2; background:rgba(7,13,26,.62); backdrop-filter:blur(12px); font-size:8px; letter-spacing:.06em; }
+.galaxy-progress-legend span { display:flex; align-items:center; gap:6px; }
+.galaxy-progress-legend i { width:7px; height:7px; border-radius:50%; background:#7896c2; box-shadow:0 0 8px rgba(120,150,194,.45); }
+.galaxy-progress-legend i.is-visited { background:#91efff; box-shadow:0 0 10px rgba(145,239,255,.8); }
+@media (max-width:760px) {
+ .galaxy-progress-legend { left:14px; bottom:82px; gap:10px; padding:6px 8px; font-size:7px; }
+}
