@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Atom, BookOpen, ChevronRight, Database, Globe, Languages,
-  Orbit, Search, SlidersHorizontal, Sparkles, X,
+  ChevronDown, Orbit, Search, SlidersHorizontal, Sparkles, X,
 } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
 import StellarSystemDirectory from "@/components/stellar-system-directory";
@@ -79,6 +79,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   const [view, setView] = useState<View>("explore");
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [inspectorExpanded, setInspectorExpanded] = useState(false);
   const t = labels[language];
 
   const results = useMemo(() => {
@@ -117,6 +118,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
 
   const selectPlanet = (planet: Exoplanet) => {
     onSelect(planet);
+    setInspectorExpanded(false);
     setView("explore");
     setSearchOpen(false);
     setQuery("");
@@ -166,17 +168,27 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
             </div>}
           </div>
           <div className="explore-hint"><Orbit size={14}/>{t.drag}</div>
-          <aside className="world-inspector">
-            <div className="inspector-top"><span>{t.selected}</span><span className="inspector-index">EXO / 001</span></div>
+          <aside className={inspectorExpanded ? "world-inspector is-expanded" : "world-inspector is-collapsed"}>
+            <button
+              className="inspector-top"
+              type="button"
+              aria-expanded={inspectorExpanded}
+              aria-label={inspectorExpanded ? (language === "pt" ? "Recolher detalhes do mundo" : "Collapse world details") : (language === "pt" ? "Expandir detalhes do mundo" : "Expand world details")}
+              onClick={() => setInspectorExpanded((value) => !value)}
+            >
+              <span>{t.selected}</span><span className="inspector-index">EXO / 001</span><ChevronDown className="inspector-toggle-icon" size={16}/>
+            </button>
             <h2>{selected?.pl_name ?? (language === "pt" ? "Escolhe um mundo" : "Select a world")}</h2>
-            <p className="inspector-host">{selected?.hostname ?? t.missionText}</p>
-            <div className="inspector-stats">
-              <div><small>{t.distance}</small><strong>{metric(selected?.sy_dist, language)} <i>{t.pc}</i></strong></div>
-              <div><small>{t.radius}</small><strong>{metric(selected?.pl_rade, language)} <i>R⊕</i></strong></div>
-              <div><small>{t.period}</small><strong>{metric(selected?.pl_orbper, language)} <i>{t.days}</i></strong></div>
+            <div className="inspector-details">
+              <p className="inspector-host">{selected?.hostname ?? t.missionText}</p>
+              <div className="inspector-stats">
+                <div><small>{t.distance}</small><strong>{metric(selected?.sy_dist, language)} <i>{t.pc}</i></strong></div>
+                <div><small>{t.radius}</small><strong>{metric(selected?.pl_rade, language)} <i>R⊕</i></strong></div>
+                <div><small>{t.period}</small><strong>{metric(selected?.pl_orbper, language)} <i>{t.days}</i></strong></div>
+              </div>
+              <div className="inspector-source"><span/> {t.confirmed}</div>
+              <button className="inspector-action" onClick={() => setView("science")}>{t.inspect}<ChevronRight size={16}/></button>
             </div>
-            <div className="inspector-source"><span/> {t.confirmed}</div>
-            <button className="inspector-action" onClick={() => setView("science")}>{t.inspect}<ChevronRight size={16}/></button>
           </aside>
           <div className="system-dock">
             <div className="dock-heading"><span>{selected?.hostname ?? (language === "pt" ? "SISTEMA SELECIONADO" : "SELECTED SYSTEM")}</span><small>{systemPlanets.length} {language === "pt" ? "mundos" : "worlds"}</small></div>

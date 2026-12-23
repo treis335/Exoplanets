@@ -1157,3 +1157,117 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .planet-profile-stats strong { font-size:11px; }
 }
 @media(prefers-reduced-motion:reduce) { .planet-orbit-profile { animation:none; } }
+
+
+/* Mobile-first selected-world companion: keep the cosmos visible. */
+.inspector-top { width:100%; padding:0; border:0; background:transparent; text-align:left; cursor:pointer; }
+.inspector-toggle-icon { display:none; flex:0 0 auto; color:#a9dff3; transition:transform .2s ease; }
+.inspector-details { min-width:0; }
+@media (min-width:761px) {
+  .inspector-top { cursor:default; }
+  .inspector-toggle-icon { display:none !important; }
+}
+
+/* Slightly more generous desktop typography across the observatory UI. */
+@media (min-width:761px) {
+  .galaxy-top-center,.galaxy-world-count { font-size:11px; }
+  .galaxy-language button { font-size:11px; }
+  .rail-caption { font-size:10px; }
+  .rail-link span { font-size:11px; }
+  .rail-link small { font-size:9px; }
+  .cosmic-eyebrow { font-size:9px; }
+  .explore-heading p { font-size:13px; }
+  .galaxy-search-wrap input { font-size:13px; }
+  .galaxy-search-results strong { font-size:12px; }
+  .galaxy-search-results small { font-size:10px; }
+  .inspector-top { font-size:9px; }
+  .inspector-index { font-size:8px; }
+  .inspector-host { font-size:11px; }
+  .inspector-stats small { font-size:9px; }
+  .inspector-stats strong { font-size:17px; }
+  .inspector-stats i { font-size:10px; }
+  .inspector-source { font-size:9px; }
+  .inspector-action { font-size:11px; }
+  .dock-heading,.dock-heading small { font-size:9px; }
+  .dock-world { font-size:10px; }
+  .explore-hint { font-size:9px; }
+  .explore-bottom-note { font-size:8px; }
+  .scene-mode-switch button { font-size:10px; }
+  .scene-control-hint { font-size:9px; }
+  .scene-controls button { font-size:10px; }
+  .workspace-breadcrumb,.workspace-breadcrumb button { font-size:10px; }
+  .workspace-header>p { font-size:13px; }
+  .data-source-strip strong { font-size:11px; }
+  .data-source-strip small { font-size:10px; }
+  .data-provenance-note p { font-size:11px; }
+  .selected-world-banner small { font-size:9px; }
+  .selected-world-banner p { font-size:11px; }
+  .selected-world-banner button { font-size:10px; }
+  .galaxy-app .section-description { font-size:13px; }
+}
+
+@media (max-width:760px) {
+  .world-inspector {
+    left:12px;
+    right:12px;
+    bottom:82px;
+    top:auto;
+    width:auto;
+    max-width:none;
+    padding:11px 13px;
+    border-radius:14px;
+    transform:none;
+    background:linear-gradient(145deg,rgba(8,17,34,.9),rgba(6,10,22,.86));
+    box-shadow:0 12px 38px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.04);
+  }
+  .world-inspector.is-collapsed {
+    left:14px;
+    right:auto;
+    bottom:82px;
+    width:min(245px,calc(100% - 28px));
+    padding:9px 12px;
+  }
+  .world-inspector .inspector-top {
+    min-height:25px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    font-size:8px;
+  }
+  .world-inspector .inspector-index { display:none; }
+  .world-inspector .inspector-toggle-icon { display:block; }
+  .world-inspector.is-expanded .inspector-toggle-icon { transform:rotate(180deg); }
+  .world-inspector h2 {
+    margin:3px 0 0;
+    font-size:16px;
+    line-height:1.25;
+  }
+  .world-inspector.is-collapsed .inspector-details { display:none; }
+  .world-inspector.is-expanded {
+    bottom:82px;
+    max-height:min(46%,330px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+  }
+  .world-inspector.is-expanded h2 { margin:5px 0 3px; font-size:19px; }
+  .world-inspector .inspector-host { font-size:10px; line-height:1.45; }
+  .world-inspector .inspector-stats { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:10px 0; margin-top:9px; }
+  .world-inspector .inspector-stats small { font-size:7px; letter-spacing:.06em; }
+  .world-inspector .inspector-stats strong { font-size:12px; }
+  .world-inspector .inspector-stats i { font-size:8px; }
+  .world-inspector .inspector-source { margin:8px 0; font-size:7px; }
+  .world-inspector .inspector-action { min-height:35px; height:35px; font-size:9px; }
+  .explore-hint { bottom:151px; max-width:145px; }
+  .system-dock { bottom:10px; }
+  .galaxy-search-wrap { z-index:6; }
+  .galaxy-search-results { z-index:12; }
+  .galaxy-search-wrap input { font-size:13px; }
+  .rail-link span { font-size:8px; }
+}
+@media (max-width:390px) {
+  .world-inspector.is-collapsed { width:min(218px,calc(100% - 28px)); }
+  .world-inspector.is-expanded .inspector-stats { gap:6px; }
+  .world-inspector.is-expanded .inspector-stats strong { font-size:11px; }
+}
