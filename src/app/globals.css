@@ -2776,6 +2776,19 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 }
 
 
+
+/* Third-person Odyssey flight: compact HUD and camera switch. */
+.flight-view-toggle{position:absolute;z-index:155;top:18px;right:18px;display:flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border:1px solid rgba(112,220,247,.35);border-radius:12px;background:rgba(4,16,30,.82);color:#dff8ff;font-size:9px;font-weight:900;letter-spacing:.1em;backdrop-filter:blur(14px);cursor:pointer}
+.flight-view-toggle:hover{background:rgba(17,63,85,.92);border-color:rgba(112,220,247,.7)}
+.chase-flight-hud{position:absolute;z-index:145;left:20px;bottom:22px;display:grid;gap:5px;min-width:190px;padding:12px 15px;border:1px solid rgba(103,206,239,.2);border-radius:12px;background:linear-gradient(135deg,rgba(4,17,31,.88),rgba(7,29,48,.66));color:#d9f4ff;backdrop-filter:blur(12px);pointer-events:auto}
+.chase-flight-hud>span{font-size:8px;font-weight:900;letter-spacing:.15em;color:#83d9ef}
+.chase-flight-hud>strong{font-size:25px;line-height:1;font-variant-numeric:tabular-nums}
+.chase-flight-hud>strong small{font-size:10px;color:#90b8c8}
+.chase-flight-hud>i{font-size:8px;font-style:normal;font-weight:900;letter-spacing:.12em;color:#77e9c2}
+.chase-flight-hud>small{font-size:8px;color:#9bb6c7}
+.chase-flight-hud>button{justify-self:start;margin-top:5px;padding:7px 10px;border:1px solid rgba(119,224,246,.24);border-radius:8px;background:rgba(19,77,99,.58);color:#e6faff;font-size:8px;font-weight:900;letter-spacing:.12em;cursor:pointer}
+@media(max-width:760px){.flight-view-toggle{top:calc(10px + env(safe-area-inset-top));right:10px;min-height:38px;padding:0 10px;font-size:8px}.chase-flight-hud{left:10px;bottom:calc(132px + env(safe-area-inset-bottom));min-width:145px;padding:9px 11px}.chase-flight-hud>strong{font-size:20px}.chase-flight-hud>small{max-width:145px;line-height:1.35}}
+
 /* GAME-FIRST ENTRY: exploration is the application, not a landing page. */
 .galaxy-app:has(>.galaxy-explorer) .galaxy-topbar,
 .galaxy-app:has(>.galaxy-explorer) .galaxy-rail {
