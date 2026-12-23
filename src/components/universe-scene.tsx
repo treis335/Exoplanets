@@ -220,12 +220,16 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint }: { onTe
 function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTravelStart, onDestinationSelect, flightMode, navigation }: { planets: Exoplanet[]; selected: Exoplanet | null; visitedHosts: string[]; language: "en" | "pt"; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void; onDestinationSelect?: (planet: Exoplanet, travel: () => void) => void; flightMode: boolean; navigation: MutableRefObject<StickInput> }) {
  const camera = useThree(state => state.camera);
  const gl = useThree(state => state.gl);
+ const raycaster = useThree(state => state.raycaster);
+ const viewport = useThree(state => state.size);
  const controls = useRef<OrbitControlsImpl | null>(null);
  const dragOrigin = useRef<{x:number;y:number}|null>(null);
  const draggedMap = useRef(false);
  const flight = useRef<{ planet: Exoplanet; from: THREE.Vector3; to: THREE.Vector3; target: THREE.Vector3; elapsed: number } | null>(null);
  useEffect(() => {
   const element = gl.domElement;
+  const previousPointThreshold = raycaster.params.Points?.threshold ?? 1;
+  raycaster.params.Points = { ...raycaster.params.Points, threshold: viewport.width <= 760 ? 2.35 : previousPointThreshold };
   const onDown = (event: PointerEvent) => { dragOrigin.current = { x: event.clientX, y: event.clientY }; draggedMap.current = false; };
   const onMove = (event: PointerEvent) => {
    if (!dragOrigin.current) return;
@@ -240,8 +244,9 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
    element.removeEventListener("pointermove", onMove, true);
    element.removeEventListener("pointercancel", onCancel, true);
    dragOrigin.current = null;
+   raycaster.params.Points = { ...raycaster.params.Points, threshold: previousPointThreshold };
   };
- }, [gl]);
+ }, [gl, raycaster, viewport.width]);
  const [isFlying, setIsFlying] = useState(false);
  const systems = useMemo(() => {
   const grouped = new Map<string, Exoplanet>();
@@ -364,7 +369,7 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
    <pointLight intensity={1.8} distance={13} color="#6e9fff"/>
   </group>
   <points geometry={geometry} onClick={event => { const wasDragged = draggedMap.current || event.delta > 7; draggedMap.current = false; dragOrigin.current = null; if (flightMode || wasDragged) return; event.stopPropagation(); const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) onDestinationSelect?.(entry.planet, () => beginTravel(entry)); }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
-   <pointsMaterial vertexColors size={.34} sizeAttenuation transparent opacity={.98} depthWrite={false}/>
+   <pointsMaterial vertexColors size={viewport.width <= 760 ? .58 : .34} sizeAttenuation transparent opacity={.98} depthWrite={false}/>
   </points>
   {hoveredSystem && <Html position={[hoveredSystem.x, hoveredSystem.y + .42, hoveredSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{hoveredSystem.planet.hostname}</span></Html>}
   {selectedSystem && <mesh position={[selectedSystem.x, selectedSystem.y, selectedSystem.z]}>

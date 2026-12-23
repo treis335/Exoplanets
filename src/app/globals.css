@@ -2393,3 +2393,22 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .mobile-system-picker button { flex:0 0 auto; max-width:145px; min-height:36px; overflow:hidden; padding:0 11px; border:1px solid rgba(119,208,238,.28); border-radius:9px; color:#dff5ff; background:rgba(5,20,36,.9); font-size:8px; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
  .universe-scene-shell:fullscreen .mobile-system-picker,.universe-scene-shell.is-pseudo-fullscreen .mobile-system-picker { top:calc(58px + env(safe-area-inset-top)); }
 }
+
+
+/* Mobile viewport: reserve a real, consistent band for the top navigation. */
+@media (max-width:760px) {
+  .galaxy-topbar {
+    height:calc(70px + env(safe-area-inset-top))!important;
+    min-height:calc(70px + env(safe-area-inset-top))!important;
+    padding-top:env(safe-area-inset-top)!important;
+    padding-inline:15px!important;
+  }
+  .galaxy-explorer,
+  .galaxy-workspace {
+    inset:calc(70px + env(safe-area-inset-top)) 0 76px 0!important;
+  }
+  .galaxy-explorer .galaxy-cosmos,
+  .galaxy-explorer .galaxy-cosmos>div {
+    top:0!important;
+  }
+}
