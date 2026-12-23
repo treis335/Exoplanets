@@ -4,7 +4,7 @@ import { Html, OrbitControls, PerformanceMonitor, PointerLockControls, Stars } f
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { Crosshair, Eye, EyeOff, Maximize2, Orbit, Pause, Play, RotateCcw, Sparkles, X } from "lucide-react";
+import { Eye, EyeOff, Maximize2, Orbit, Pause, Play, RotateCcw, Sparkles, X } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
 
 type Props = { planet: Exoplanet | null; planets: Exoplanet[]; visitedHosts: string[]; language: "en" | "pt"; onSelect?: (planet: Exoplanet) => void };
@@ -306,7 +306,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  const [bridgeOpen,setBridgeOpen]=useState(false);
  const [focusedPlanet,setFocusedPlanet]=useState<Exoplanet|null>(null);
  const [system,setSystem]=useState<SystemPlanet[]>([]);const [auto,setAuto]=useState(true);const [orbits,setOrbits]=useState(true);const t=text[language];const latestPlanet=useRef(planet);
- useEffect(()=>{latestPlanet.current=planet},[planet]);\n useEffect(()=>{const sync=()=>{setIsFullscreen(Boolean(document.fullscreenElement));if(!document.fullscreenElement)setFlightMode(false)};document.addEventListener("fullscreenchange",sync);return()=>document.removeEventListener("fullscreenchange",sync)},[]);\n const enterCockpit=()=>{setFlightMode(true);if(shellRef.current&&!document.fullscreenElement){void shellRef.current.requestFullscreen().catch(()=>setFlightMode(false))}};\n const exitCockpit=()=>{setFlightMode(false);if(document.fullscreenElement===shellRef.current)void document.exitFullscreen().catch(()=>{})};
+ useEffect(()=>{latestPlanet.current=planet},[planet]);\n useEffect(()=>{const sync=()=>{if(!document.fullscreenElement)setFlightMode(false)};document.addEventListener("fullscreenchange",sync);return()=>document.removeEventListener("fullscreenchange",sync)},[]);\n const enterCockpit=()=>{setFlightMode(true);if(shellRef.current&&!document.fullscreenElement){void shellRef.current.requestFullscreen().catch(()=>setFlightMode(false))}};\n const exitCockpit=()=>{setFlightMode(false);if(document.fullscreenElement===shellRef.current)void document.exitFullscreen().catch(()=>{})};
  useEffect(()=>{const current=latestPlanet.current;if(!current?.hostname){setSystem([]);return}const controller=new AbortController();const fallback=[current];setSystem(fallback);
  fetch(`/api/system?host=${encodeURIComponent(current.hostname)}`,{signal:controller.signal}).then(async r=>{if(!r.ok)throw new Error("System lookup failed");return r.json()}).then((data:{planets?:SystemPlanet[]})=>{if(Array.isArray(data.planets)&&data.planets.length)setSystem(data.planets)}).catch((e:unknown)=>{if(e instanceof Error&&e.name!=="AbortError")setSystem(fallback)});
  return()=>controller.abort()},[planet?.hostname]);
