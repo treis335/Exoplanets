@@ -2136,3 +2136,25 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .touch-controls-surface .touch-stick { width:106px; height:106px; }
  .galaxy-controls-hint { left:128px; font-size:7px; }
 }
+
+
+/* One compact contextual menu for the exploration viewport. */
+.scene-tools-launcher { position:absolute; z-index:18; left:clamp(18px,4vw,64px); top:clamp(18px,3vh,34px); display:flex; align-items:center; gap:5px; padding:5px; border:1px solid rgba(145,190,224,.18); border-radius:13px; background:rgba(5,12,25,.76); box-shadow:0 12px 36px rgba(0,0,0,.28); backdrop-filter:blur(18px); }
+.scene-tools-launcher button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:34px; padding:0 10px; border:1px solid transparent; border-radius:8px; color:#a9bdd5; background:transparent; font-size:9px; font-weight:750; cursor:pointer; transition:background .18s,border-color .18s,color .18s; }
+.scene-tools-launcher button:hover,.scene-tools-launcher button.is-active { color:#e4f8ff; border-color:rgba(112,210,239,.28); background:rgba(91,171,215,.15); }
+.expedition-hud { display:none; }
+.expedition-hud.is-expanded { display:block; top:70px; right:auto; left:clamp(18px,4vw,64px); width:min(290px,calc(100vw - 36px)); }
+.expedition-hud.is-expanded .expedition-hud-details { display:block; }
+.galaxy-search-wrap { top:70px; left:clamp(18px,4vw,64px); width:min(390px,calc(100vw - 36px)); }
+.world-inspector.is-collapsed { display:none; }
+.world-inspector.is-expanded { z-index:22; top:70px; right:clamp(18px,4vw,64px); transform:none; width:min(320px,calc(100vw - 36px)); max-height:calc(100% - 150px); overflow:auto; }
+.system-dock { z-index:22; left:clamp(18px,4vw,64px); right:clamp(18px,4vw,64px); bottom:24px; max-height:34vh; overflow:auto; }
+@media(max-width:760px) {
+ .scene-tools-launcher { top:10px; left:10px; right:10px; justify-content:space-between; gap:2px; padding:4px; border-radius:11px; }
+ .scene-tools-launcher button { flex:1; min-width:0; min-height:38px; gap:5px; padding:0 5px; font-size:8px; }
+ .scene-tools-launcher button svg { width:14px; height:14px; }
+ .expedition-hud.is-expanded,.galaxy-search-wrap { top:62px; left:10px; right:10px; width:auto; }
+ .world-inspector.is-expanded { top:62px; left:10px; right:10px; width:auto; max-height:calc(100% - 145px); padding:14px; }
+ .system-dock { left:10px; right:10px; bottom:calc(72px + env(safe-area-inset-bottom)); max-height:30vh; }
+}
+@media(max-width:390px) { .scene-tools-launcher button span { font-size:7px; } }
