@@ -836,31 +836,31 @@ function SurfaceWorldEnvironment({seed,temperature}:{seed:number;temperature:num
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.055,.16,1,7,2),trunkMaterial,190);
   const crowns=new THREE.InstancedMesh(new THREE.ConeGeometry(.72,1.8,7,2),crownMaterial,cold?380:570);
   const pods=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,7),podMaterial,380);
-  const dustPositions=new Float32Array(1500*3);for(let i=0;i<1500;i++){const a=random()*Math.PI*2,r=8+random()*95;dustPositions[i*3]=Math.cos(a)*r;dustPositions[i*3+1]=.5+random()*16;dustPositions[i*3+2]=-12+Math.sin(a)*r;}
+  const dustPositions=new Float32Array(1500*3);for(let i=0;i<1500;i++){const a=random()*Math.PI*2,r=8+random()*95;const dust=surfacePoint(Math.cos(a)*r,-12+Math.sin(a)*r,seed,2+random()*15);dustPositions[i*3]=dust.x;dustPositions[i*3+1]=dust.y;dustPositions[i*3+2]=dust.z;}
   const dustGeometry=new THREE.BufferGeometry();dustGeometry.setAttribute("position",new THREE.BufferAttribute(dustPositions,3));
   const dustMaterial=new THREE.PointsMaterial({color:cold?"#b8e9f4":hot?"#ffd0a1":"#b9eadb",size:.075,transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
   const dummy=new THREE.Object3D(),colour=new THREE.Color();
   for(let i=0;i<84;i++){
    const a=i/84*Math.PI*2+(random()-.5)*.11,r=116+random()*32,h=8+Math.pow(random(),1.7)*(cold?28:hot?18:25),x=Math.cos(a)*r,z=Math.sin(a)*r;
-   dummy.position.set(x,-1.2+h*.5,z);dummy.scale.set(5+random()*12,h,4+random()*9);dummy.rotation.set((random()-.5)*.12,random()*Math.PI,(random()-.5)*.12);dummy.updateMatrix();ridges.setMatrixAt(i,dummy.matrix);
+   dummy.position.copy(surfacePoint(x,z,seed,h*.5));dummy.quaternion.copy(surfaceFrame(x,z));dummy.rotateY(random()*Math.PI);dummy.rotateX((random()-.5)*.12);dummy.scale.set(5+random()*12,h,4+random()*9);dummy.updateMatrix();ridges.setMatrixAt(i,dummy.matrix);
    colour.setHSL(cold?.56:hot?.98:.43,.12+random()*.12,.2+random()*.12);ridges.setColorAt(i,colour);
   }
   let crownIndex=0,podIndex=0;
   for(let i=0;i<190;i++){
    const a=random()*Math.PI*2,r=23+random()*72,x=Math.cos(a)*r,z=-18+Math.sin(a)*r;
    const ground=surfaceHeight(x,z,seed),height=cold?.8+random()*1.7:hot?1.1+random()*2.2:1.5+random()*3.2;
-   dummy.position.set(x,ground+height*.48,z);dummy.rotation.set(0,random()*Math.PI*2,0);dummy.scale.set(1,height,1);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
+   dummy.position.copy(surfacePoint(x,z,seed)).addScaledVector(surfaceNormal(x,z),height*.48);dummy.quaternion.copy(surfaceFrame(x,z));dummy.rotateY(random()*Math.PI*2);dummy.scale.set(1,height,1);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
    const leaves=cold?2:3;
    for(let j=0;j<leaves;j++){
     const angle=j/leaves*Math.PI*2+random()*.3,leafHeight=height*(.45+random()*.22),leafScale=.62+random()*.5;
-    dummy.position.set(x+Math.cos(angle)*.35,ground+height*.55+leafHeight*.2,z+Math.sin(angle)*.35);
-    dummy.rotation.set(Math.cos(angle)*.26,angle,Math.sin(angle)*.26);
+    dummy.position.copy(surfacePoint(x+Math.cos(angle)*.35,z+Math.sin(angle)*.35,seed,height*.55+leafHeight*.2));
+    dummy.quaternion.copy(surfaceFrame(x+Math.cos(angle)*.35,z+Math.sin(angle)*.35));dummy.rotateY(angle);dummy.rotateX(Math.cos(angle)*.26);dummy.rotateZ(Math.sin(angle)*.26);
     dummy.scale.set(leafScale,leafHeight,leafScale*.72);dummy.updateMatrix();crowns.setMatrixAt(crownIndex,dummy.matrix);
     colour.setHSL(cold?.52+random()*.08:hot?.035+random()*.045:.34+random()*.12,.3+random()*.22,.35+random()*.2);crowns.setColorAt(crownIndex,colour);crownIndex++;
    }
    for(let j=0;j<2;j++){
     const angle=random()*Math.PI*2;
-    dummy.position.set(x+Math.cos(angle)*.4,ground+height*(.82+random()*.22),z+Math.sin(angle)*.4);dummy.scale.setScalar(.7+random()*.65);dummy.rotation.set(0,0,0);dummy.updateMatrix();pods.setMatrixAt(podIndex,dummy.matrix);podIndex++;
+    dummy.position.copy(surfacePoint(x+Math.cos(angle)*.4,z+Math.sin(angle)*.4,seed,height*(.82+random()*.22)));dummy.quaternion.copy(surfaceFrame(x+Math.cos(angle)*.4,z+Math.sin(angle)*.4));dummy.scale.setScalar(.7+random()*.65);dummy.updateMatrix();pods.setMatrixAt(podIndex,dummy.matrix);podIndex++;
    }
   }
   for(const mesh of [ridges,trunks,crowns,pods]){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere()}
