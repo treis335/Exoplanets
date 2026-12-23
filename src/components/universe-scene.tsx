@@ -272,7 +272,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
   </mesh>}
   {selectedSystem && <Html position={[selectedSystem.x, selectedSystem.y + .5, selectedSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label space-label-selected">{selectedSystem.planet.hostname}</span></Html>}
   <ExplorationCraft/>
-  <OrbitControls enabled={!isFlying} enablePan enableDamping dampingFactor={.08} rotateSpeed={.48} zoomSpeed={.8} minDistance={4} maxDistance={58}/>
+  <OrbitControls enabled={!isFlying && !flightMode} enablePan enableDamping dampingFactor={.08} rotateSpeed={.48} zoomSpeed={.8} minDistance={4} maxDistance={58}/>
  </>;
 }
 
@@ -333,6 +333,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
     {mode === "galaxy"
      ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} flightMode={flightMode} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
      : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/>}
+    {mode === "galaxy" && flightMode && <FirstPersonFlight/>}
    </Canvas>
    {mode === "galaxy" && !flightMode && <button type="button" className="cockpit-enter-button" onClick={enterCockpit}><Maximize2 size={14}/>{t.cockpit}</button>}
    {mode === "galaxy" && flightMode && <><div className="cockpit-reticle" aria-hidden="true"><i/><b/></div><div className="cockpit-flight-hud"><span>ODYSSEY / MANUAL FLIGHT</span><strong>{t.flightHint}</strong><small>{t.lockHint}</small></div><button type="button" className="cockpit-exit-button" onClick={exitCockpit}><X size={14}/>{t.exitCockpit}</button></>}
