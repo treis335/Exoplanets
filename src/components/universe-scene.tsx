@@ -34,6 +34,64 @@ function Planet({item,index,texture,selected,orbits,onSelect}:{item:SystemPlanet
  <Html position={[0,r+.22,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className={selected?"space-label space-label-selected":"space-label"}>{item.pl_name}</span></Html></group></group></>
 }
 
+function ExplorationCraft() {
+ const craft = useRef<THREE.Group>(null);
+ const engineGlow = useRef<THREE.MeshBasicMaterial>(null);
+ useFrame(({ clock }, delta) => {
+  if (craft.current) {
+   craft.current.position.y = -3.55 + Math.sin(clock.elapsedTime * .7) * .045;
+   craft.current.rotation.z = Math.sin(clock.elapsedTime * .32) * .012;
+   craft.current.rotation.x = -.12 + Math.sin(clock.elapsedTime * .23) * .009;
+  }
+  if (engineGlow.current) engineGlow.current.opacity = .58 + Math.sin(clock.elapsedTime * 8) * .16;
+ });
+ return <group ref={craft} position={[5.4,-3.55,14.2]} rotation={[-.1,.2,-.08]} scale={.92}>
+  <group rotation={[-Math.PI/2,0,0]}>
+   <mesh castShadow><cylinderGeometry args={[.25,.34,1.85,20]}/><meshStandardMaterial color="#9eafc5" metalness={.82} roughness={.27}/></mesh>
+   <mesh position={[0,1.31,0]}><coneGeometry args={[.34,.92,20]}/><meshStandardMaterial color="#dce8f4" metalness={.72} roughness={.24}/></mesh>
+   <mesh position={[0,.45,.245]} scale={[.17,.38,.07]}><sphereGeometry args={[1,24,16]}/><meshPhysicalMaterial color="#8feaff" emissive="#3bb8ff" emissiveIntensity={1.4} metalness={.3} roughness={.12} clearcoat={1}/></mesh>
+   <mesh position={[0,-.92,0]}><cylinderGeometry args={[.23,.2,.24,16]}/><meshStandardMaterial color="#536b88" metalness={.85} roughness={.32}/></mesh>
+   <mesh position={[0,-1.1,0]}><sphereGeometry args={[.17,20,20]}/><meshBasicMaterial ref={engineGlow} color="#66dfff" transparent opacity={.7}/></mesh>
+   <mesh position={[0,-1.24,0]}><coneGeometry args={[.12,.5,16,1,true]}/><meshBasicMaterial color="#6bcfff" transparent opacity={.22} side={THREE.DoubleSide}/></mesh>
+   <mesh position={[-.43,-.35,0]} rotation={[0,0,-.12]}><boxGeometry args={[.92,.13,.58]}/><meshStandardMaterial color="#6e829d" metalness={.76} roughness={.36}/></mesh>
+   <mesh position={[.43,-.35,0]} rotation={[0,0,.12]}><boxGeometry args={[.92,.13,.58]}/><meshStandardMaterial color="#6e829d" metalness={.76} roughness={.36}/></mesh>
+   <mesh position={[-.43,-.35,.305]}><boxGeometry args={[.48,.018,.012]}/><meshBasicMaterial color="#79dfff"/></mesh>
+   <mesh position={[.43,-.35,.305]}><boxGeometry args={[.48,.018,.012]}/><meshBasicMaterial color="#79dfff"/></mesh>
+   <mesh position={[0,.02,0]}><boxGeometry args={[.68,.22,.52]}/><meshStandardMaterial color="#253a56" metalness={.65} roughness={.3}/></mesh>
+   <mesh position={[0,.03,.27]}><boxGeometry args={[.38,.1,.025]}/><meshBasicMaterial color="#7ce7ff" transparent opacity={.75}/></mesh>
+  </group>
+  <pointLight position={[0,-.25,1.2]} color="#55cfff" intensity={2.2} distance={5}/>
+ </group>;
+}
+
+function WarpField() {
+ const geometry = useMemo(() => {
+  const positions = new Float32Array(360 * 6);
+  let seed = 193733;
+  const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i=0;i<360;i+=1) {
+   const x=(random()-.5)*68, y=(random()-.5)*42, z=-100+random()*130;
+   const length=1.5+random()*7;
+   positions.set([x,y,z,x,y,z+length],i*6);
+  }
+  const value=new THREE.BufferGeometry();
+  value.setAttribute("position",new THREE.BufferAttribute(positions,3));
+  return value;
+ },[]);
+ useEffect(()=>()=>geometry.dispose(),[geometry]);
+ useFrame((_,delta)=>{
+  const attribute=geometry.getAttribute("position") as THREE.BufferAttribute;
+  const positions=attribute.array as Float32Array;
+  for(let i=0;i<positions.length;i+=6){
+   positions[i+2]+=delta*78;
+   positions[i+5]+=delta*78;
+   if(positions[i+2]>35){const z=-100;positions[i+2]=z;positions[i+5]=z+(1.5+((i*13)%70)/10);}
+  }
+  attribute.needsUpdate=true;
+ });
+ return <lineSegments geometry={geometry}><lineBasicMaterial color="#a6eaff" transparent opacity={.56} depthWrite={false}/></lineSegments>;
+}
+
 function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart }: { planets: Exoplanet[]; selected: Exoplanet | null; visitedHosts: string[]; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void }) {
  const camera = useThree(state => state.camera);
  const flight = useRef<{ planet: Exoplanet; from: THREE.Vector3; to: THREE.Vector3; target: THREE.Vector3; elapsed: number } | null>(null);
@@ -103,9 +161,11 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart }:
   const active = flight.current;
   if (!active) return;
   active.elapsed += Math.min(delta, .05);
-  const progress = THREE.MathUtils.clamp(active.elapsed / 2.35, 0, 1);
+  const progress = THREE.MathUtils.clamp(active.elapsed / 3.25, 0, 1);
   const eased = progress * progress * (3 - 2 * progress);
   camera.position.lerpVectors(active.from, active.to, eased);
+  camera.position.y += Math.sin(progress * Math.PI) * 1.45;
+  camera.position.x += Math.sin(progress * Math.PI * 2) * .48;
   camera.lookAt(active.target);
   if (progress >= 1) {
    const destination = active.planet;
@@ -116,7 +176,8 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart }:
  });
  return <>
   <ambientLight intensity={.75}/>
-  <Stars radius={85} depth={55} count={2800} factor={3} saturation={.25} fade speed={.12}/>
+  <Stars radius={85} depth={55} count={isFlying ? 5600 : 2800} factor={isFlying ? 4.8 : 3} saturation={.25} fade speed={isFlying ? 2.8 : .12}/>
+  {isFlying && <WarpField/>}
   <group ref={galaxyRef} rotation={[-0.34, 0.08, 0]}>
    <points geometry={spiralGeometry}><pointsMaterial color="#8daeff" size={0.075} sizeAttenuation transparent opacity={0.72} depthWrite={false}/></points>
    <mesh><sphereGeometry args={[1.15, 32, 32]}/><meshBasicMaterial color="#b6a5ff" transparent opacity={0.075}/></mesh>
@@ -138,6 +199,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart }:
    <sphereGeometry args={[.24,20,20]}/><meshBasicMaterial color="#e5fbff" transparent opacity={.95}/>
   </mesh>}
   {selectedSystem && <Html position={[selectedSystem.x, selectedSystem.y + .5, selectedSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label space-label-selected">{selectedSystem.planet.hostname}</span></Html>}
+  <ExplorationCraft/>
   <OrbitControls enabled={!isFlying} enablePan enableDamping dampingFactor={.08} rotateSpeed={.48} zoomSpeed={.8} minDistance={4} maxDistance={58}/>
  </>;
 }
@@ -190,7 +252,8 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
      ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} onTravelStart={() => setTravelling(true)} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
      : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/>}
    </Canvas>
-   {travelling && <div className="space-travel-overlay" role="status" aria-live="polite"><div className="travel-warp-lines"/><div className="travel-core"><span className="travel-orbit"><i/></span><Sparkles size={20}/><strong>{language === "pt" ? "A viajar pelo espaço" : "Travelling through space"}</strong><small>{language === "pt" ? "A aproximar da estrela selecionada" : "Approaching selected star"}</small></div></div>}
+   {travelling && <div className="space-travel-overlay" role="status" aria-live="polite"><div className="travel-warp-lines"/><div className="travel-core"><span className="travel-orbit"><i/></span><Sparkles size={20}/><strong>{language === "pt" ? "SALTO INTERESTELAR" : "INTERSTELLAR JUMP"}</strong><small>{language === "pt" ? "A ODYSSEY está a aproximar-se do destino" : "ODYSSEY is approaching your destination"}</small><span className="travel-progress"><i/></span></div></div>}
+   {mode === "galaxy" && <div className="odyssey-status"><span className="odyssey-status-light"/><span className="odyssey-status-name">ODYSSEY</span><span className="odyssey-status-divider"/><span className="odyssey-status-detail">{language === "pt" ? "NAVE DE EXPLORAÇÃO · NAVEGAÇÃO ONLINE" : "DEEP-SPACE VESSEL · NAV ONLINE"}</span></div>}
    <div className="scene-mode-switch" role="group" aria-label={language === "pt" ? "Modo de exploração" : "Exploration mode"}>
     <button type="button" className={mode === "galaxy" ? "is-active" : ""} onClick={() => {setFocusedPlanet(null);setMode("galaxy")}} aria-pressed={mode === "galaxy"}><Sparkles size={13}/>{t.galaxyMode}</button>
     <button type="button" className={mode === "system" ? "is-active" : ""} onClick={() => setMode("system")} aria-pressed={mode === "system"}><Orbit size={13}/>{t.systemMode}</button>
