@@ -2521,7 +2521,7 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .touch-stick::before { opacity:.9; }
  .touch-stick::after { opacity:.9; }
  .touch-stick[data-control-label]::after {
-  content:attr(data-control-label);
+  content:"";
   position:absolute;
   top:calc(100% + 7px);
   left:50%;
@@ -2554,4 +2554,32 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .touch-controls-flight .touch-stick { width:clamp(82px,18vh,108px)!important; height:clamp(82px,18vh,108px)!important; }
  .surface-avatar-hud { bottom:calc(8px + env(safe-area-inset-bottom))!important; }
  .universe-scene-shell.is-surface-exploration .surface-return-orbit { bottom:calc(108px + env(safe-area-inset-bottom))!important; }
+}
+
+
+/* Keep the joystick crosshair and place its caption beneath the control. */
+@media(max-width:760px) {
+ .touch-stick::after { content:""; top:50%; left:13%; right:13%; width:auto; height:1px; }
+ .touch-stick-thumb::after {
+  content:attr(data-control-label);
+  position:absolute;
+  top:calc(100% + 15px);
+  left:50%;
+  transform:translateX(-50%);
+  width:max-content;
+  max-width:42vw;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  padding:4px 7px;
+  border:1px solid rgba(126,211,239,.16);
+  border-radius:6px;
+  background:rgba(4,12,23,.78);
+  color:#a9c7d9;
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  pointer-events:none;
+ }
 }
