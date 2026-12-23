@@ -636,8 +636,9 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
 }
 
 function terrainHash(x:number,z:number,seed:number){
- const value=Math.sin(x*127.1+z*311.7+seed*74.7)*43758.5453123;
- return value-Math.floor(value);
+ let value=Math.imul(x|0,374761393)^Math.imul(z|0,668265263)^Math.imul(seed|0,1442695041);
+ value=Math.imul(value^(value>>>13),1274126177);
+ return ((value^(value>>>16))>>>0)/4294967295;
 }
 function terrainNoise(x:number,z:number,seed:number){
  const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;
