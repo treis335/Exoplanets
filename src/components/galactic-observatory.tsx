@@ -466,7 +466,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
               </article>;
             })}</div>{codexEntries.length > visibleCodexEntries.length && <button className="codex-load-more" onClick={() => setCodexLimit((current) => current + 24)}>{language === "pt" ? "CARREGAR MAIS" : "LOAD MORE"} · {visibleCodexEntries.length}/{codexEntries.length}</button>}</> : <div className="codex-empty"><Sparkles size={26}/><h3>{language === "pt" ? "A tua coleção começa aqui" : "Your collection starts here"}</h3><p>{language === "pt" ? "Explora a galáxia e seleciona um planeta para o guardar automaticamente no teu Codex." : "Explore the galaxy and select a planet to automatically add it to your Codex."}</p><button onClick={() => setView("explore")}>{language === "pt" ? "COMEÇAR A EXPLORAR" : "START EXPLORING"}<ChevronRight size={14}/></button></div>}
           </div>}
-          {view === "academy" && <div className="workspace-content academy-workspace"><MissionControl planets={planets} selected={selected} language={language} onSelect={selectPlanet}/><ScienceAcademy language={language}/></div>}
+          {view === "academy" && <div className="workspace-content academy-workspace"><MissionControl planets={planets} selected={selected} language={language} onSelect={selectPlanet} xp={expeditionXp} visitedHosts={visitedHosts} multiSystemVisited={multiSystemVisited} methodDiscovered={methodDiscovered}/><ScienceAcademy language={language}/></div>}
         </section>
       )}
     </main>
