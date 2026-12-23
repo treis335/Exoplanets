@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  Atom, BookOpen, ChevronRight, Database, Globe, Languages,
+  Atom, BookOpen, ChevronRight, Database, Globe, Languages, Target,
   ChevronDown, Orbit, Search, SlidersHorizontal, Sparkles, X,
 } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
@@ -20,7 +20,7 @@ import CatalogueCrosscheck from "@/components/catalogue-crosscheck";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 type Language = "en" | "pt";
-type View = "explore" | "systems" | "science" | "tools" | "data" | "academy";
+type View = "explore" | "systems" | "science" | "tools" | "data" | "academy" | "missions";
 
 const labels = {
   en: {
@@ -82,8 +82,13 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   const [inspectorExpanded, setInspectorExpanded] = useState(false);
   const [visitedHosts, setVisitedHosts] = useState<string[]>([]);
   const [progressReady, setProgressReady] = useState(false);
+  const [scienceVisited, setScienceVisited] = useState(false);
+  const [multiSystemVisited, setMultiSystemVisited] = useState(false);
+  const [methodDiscovered, setMethodDiscovered] = useState(false);
   const t = labels[language];
-  const expeditionXp = visitedHosts.length * 120;
+  const missionChecks = [visitedHosts.length > 0, scienceVisited, multiSystemVisited, methodDiscovered];
+  const completedMissions = missionChecks.filter(Boolean).length;
+  const expeditionXp = visitedHosts.length * 120 + completedMissions * 80;
   const expeditionLevel = Math.floor(expeditionXp / 360) + 1;
   const levelProgress = (expeditionXp % 360) / 360 * 100;
   const expeditionRank = expeditionLevel >= 6 ? (language === "pt" ? "CARTÓGRAFO CÓSMICO" : "COSMIC CARTOGRAPHER") : expeditionLevel >= 4 ? (language === "pt" ? "PIONEIRO ESTELAR" : "STELLAR PIONEER") : expeditionLevel >= 2 ? (language === "pt" ? "NAVEGADOR" : "STAR NAVIGATOR") : (language === "pt" ? "CADETE ESPACIAL" : "SPACE CADET");
@@ -103,6 +108,24 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
     if (!progressReady) return;
     try { window.localStorage.setItem("exo-expedition-hosts-v1", JSON.stringify(visitedHosts)); } catch { /* Keep progress for this session. */ }
   }, [visitedHosts, progressReady]);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("exo-expedition-missions-v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { science?: boolean; multiSystem?: boolean; method?: boolean };
+        setScienceVisited(parsed.science === true);
+        setMultiSystemVisited(parsed.multiSystem === true);
+        setMethodDiscovered(parsed.method === true);
+      }
+    } catch { /* Mission progress remains available for this session. */ }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("exo-expedition-missions-v1", JSON.stringify({ science: scienceVisited, multiSystem: multiSystemVisited, method: methodDiscovered }));
+    } catch { /* Keep mission progress in memory if storage is unavailable. */ }
+  }, [scienceVisited, multiSystemVisited, methodDiscovered]);
 
   const results = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
@@ -136,11 +159,16 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
     { id:"tools", label:t.tools, icon:SlidersHorizontal, hint:"04" },
     { id:"data", label:t.data, icon:Database, hint:"05" },
     { id:"academy", label:t.academy, icon:BookOpen, hint:"06" },
+    { id:"missions", label:language === "pt" ? "Missões" : "Missions", icon:Target, hint:"07" },
   ];
 
   const selectPlanet = (planet: Exoplanet) => {
     onSelect(planet);
-    if (planet.hostname) setVisitedHosts((current) => current.includes(planet.hostname!) ? current : [...current, planet.hostname!]);
+    if (planet.hostname) {
+      setVisitedHosts((current) => current.includes(planet.hostname!) ? current : [...current, planet.hostname!]);
+      if (planets.filter((item) => item.hostname === planet.hostname).length > 1) setMultiSystemVisited(true);
+    }
+    if (planet.discoverymethod) setMethodDiscovered(true);
     setInspectorExpanded(false);
     setView("explore");
     setSearchOpen(false);
@@ -229,7 +257,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
                 <div><small>{t.period}</small><strong>{metric(selected?.pl_orbper, language)} <i>{t.days}</i></strong></div>
               </div>
               <div className="inspector-source"><span/> {t.confirmed}</div>
-              <button className="inspector-action" onClick={() => setView("science")}>{t.inspect}<ChevronRight size={16}/></button>
+              <button className="inspector-action" onClick={() => { setScienceVisited(true); setView("science"); }}>{t.inspect}<ChevronRight size={16}/></button>
             </div>
           </aside>
           <div className="system-dock">
@@ -243,7 +271,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
           <div className="workspace-header">
             <div className="workspace-breadcrumb"><button onClick={() => setView("explore")}>{t.explore}</button><ChevronRight size={14}/><span>{nav.find((n) => n.id === view)?.label}</span></div>
             <h1>{nav.find((n) => n.id === view)?.label}</h1>
-            <p>{view === "systems" ? t.allSystems : view === "science" ? t.scienceIntro : view === "tools" ? t.toolsIntro : view === "data" ? t.dataIntro : t.academyIntro}</p>
+            <p>{view === "systems" ? t.allSystems : view === "science" ? t.scienceIntro : view === "tools" ? t.toolsIntro : view === "data" ? t.dataIntro : view === "missions" ? (language === "pt" ? "Completa objetivos científicos reais enquanto exploras o arquivo de exoplanetas." : "Complete real science objectives as you explore the exoplanet archive.") : t.academyIntro}</p>
           </div>
           {view === "systems" && <div className="workspace-content"><StellarSystemDirectory planets={planets} language={language} onSelect={selectPlanet}/></div>}
           {view === "science" && <div className="workspace-content science-workspace">
@@ -261,6 +289,23 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
             <div className="data-provenance-note"><strong>{t.provenance}</strong><p>{t.dataIntro}</p></div>
             <ExoplanetEuExplorer language={language}/>
             <CatalogueCrosscheck language={language}/>
+          </div>}
+          {view === "missions" && <div className="workspace-content mission-board">
+            <div className="mission-board-summary">
+              <div><small>{language === "pt" ? "CAMPANHA DE EXPLORAÇÃO" : "EXPLORATION CAMPAIGN"}</small><strong>{completedMissions}/4</strong><span>{language === "pt" ? "objetivos concluídos" : "objectives completed"}</span></div>
+              <div className="mission-board-progress"><span style={{width: (completedMissions / 4 * 100) + "%"}}/></div>
+            </div>
+            {[
+              {done:missionChecks[0],number:"01",title:language === "pt" ? "Primeiro contacto" : "First contact",desc:language === "pt" ? "Entra num sistema estelar confirmado e inicia a tua expedição." : "Enter a confirmed star system and begin your expedition.",reward:120},
+              {done:missionChecks[1],number:"02",title:language === "pt" ? "Olhar científico" : "Scientific perspective",desc:language === "pt" ? "Abre o perfil científico de um mundo e consulta as medições publicadas." : "Open a world's scientific profile and inspect its published measurements.",reward:80},
+              {done:missionChecks[2],number:"03",title:language === "pt" ? "Uma família de mundos" : "A family of worlds",desc:language === "pt" ? "Explora um sistema com mais do que um planeta confirmado." : "Explore a system with more than one confirmed planet.",reward:80},
+              {done:missionChecks[3],number:"04",title:language === "pt" ? "Detetive planetário" : "Planet detective",desc:language === "pt" ? "Seleciona um planeta com método de deteção registado no catálogo." : "Select a planet with a detection method recorded in the catalogue.",reward:80},
+            ].map((mission) => <article key={mission.number} className={mission.done ? "mission-card is-complete" : "mission-card"}>
+              <span className="mission-number">{mission.done ? "✓" : mission.number}</span>
+              <div className="mission-card-copy"><small>{mission.done ? (language === "pt" ? "CONCLUÍDA" : "COMPLETED") : (language === "pt" ? "OBJETIVO" : "OBJECTIVE")}</small><h2>{mission.title}</h2><p>{mission.desc}</p></div>
+              <strong className="mission-reward">+{mission.reward} XP</strong>
+            </article>)}
+            <button className="mission-return" onClick={() => setView("explore")}><Orbit size={16}/>{language === "pt" ? "CONTINUAR A EXPLORAÇÃO" : "CONTINUE EXPLORING"}<ChevronRight size={16}/></button>
           </div>}
           {view === "academy" && <div className="workspace-content academy-workspace"><MissionControl planets={planets} selected={selected} language={language} onSelect={selectPlanet}/><ScienceAcademy language={language}/></div>}
         </section>

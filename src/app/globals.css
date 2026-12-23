@@ -1394,3 +1394,34 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   .galaxy-explorer::before,.galaxy-explorer::after { animation:none; }
   .expedition-xp-track span { transition:none; }
 }
+
+
+/* Science-led expedition mission board */
+.mission-board { max-width:900px; }
+.mission-board-summary { display:grid; grid-template-columns:180px 1fr; align-items:center; gap:28px; padding:22px; border:1px solid rgba(133,190,235,.16); border-radius:16px; background:linear-gradient(120deg,rgba(24,43,73,.55),rgba(12,18,34,.5)); }
+.mission-board-summary>div:first-child { display:grid; gap:5px; }
+.mission-board-summary small,.mission-card-copy small { color:#82a2c6; font-size:8px; font-weight:700; letter-spacing:.16em; }
+.mission-board-summary strong { color:#e7f5ff; font-size:32px; font-weight:500; line-height:1; }
+.mission-board-summary span { color:#91a5bf; font-size:10px; }
+.mission-board-progress { height:7px; overflow:hidden; border-radius:99px; background:rgba(145,174,211,.13); }
+.mission-board-progress span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#5b9fff,#80e4ee,#b5a2ff); transition:width .35s ease; }
+.mission-card { display:flex; align-items:center; gap:16px; min-width:0; padding:19px; border:1px solid rgba(133,168,210,.13); border-radius:14px; background:rgba(11,18,32,.58); transition:border-color .2s,background .2s; }
+.mission-card.is-complete { border-color:rgba(111,213,196,.28); background:linear-gradient(100deg,rgba(31,83,82,.2),rgba(11,18,32,.58)); }
+.mission-number { display:grid; place-items:center; width:38px; height:38px; flex:0 0 auto; border:1px solid rgba(130,190,235,.22); border-radius:11px; color:#b9e8ff; background:rgba(88,151,205,.1); font-size:11px; }
+.mission-card.is-complete .mission-number { color:#a5f2d9; border-color:rgba(111,213,196,.32); background:rgba(111,213,196,.1); }
+.mission-card-copy { min-width:0; flex:1; }
+.mission-card-copy h2 { margin:5px 0; color:#e8f3ff; font-size:16px; font-weight:500; }
+.mission-card-copy p { margin:0; color:#91a4bd; font-size:11px; line-height:1.55; }
+.mission-reward { flex:0 0 auto; color:#a8e8f5; font-size:10px; font-weight:600; }
+.mission-return { display:flex; align-items:center; justify-content:center; gap:12px; min-height:46px; padding:0 18px; border:1px solid rgba(117,216,239,.24); border-radius:10px; color:#c7edff; background:rgba(71,129,180,.12); font-size:9px; font-weight:700; letter-spacing:.1em; }
+.mission-return:hover { border-color:rgba(117,216,239,.5); background:rgba(71,129,180,.2); }
+@media(max-width:760px) {
+ .mission-board-summary { grid-template-columns:1fr; gap:15px; padding:17px; }
+ .mission-card { align-items:flex-start; gap:11px; padding:14px; }
+ .mission-number { width:32px; height:32px; border-radius:9px; }
+ .mission-card-copy h2 { font-size:14px; }
+ .mission-card-copy p { font-size:10px; }
+ .mission-reward { font-size:9px; }
+ .mission-return { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) { .mission-board-progress span { transition:none; } }
