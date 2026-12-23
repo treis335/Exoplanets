@@ -185,7 +185,6 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
  const camera = useThree(state => state.camera);
  const flight = useRef<{ planet: Exoplanet; from: THREE.Vector3; to: THREE.Vector3; target: THREE.Vector3; elapsed: number } | null>(null);
  const [isFlying, setIsFlying] = useState(false);
- const [approaching, setApproaching] = useState<typeof systems[number] | null>(null);
  const systems = useMemo(() => {
   const grouped = new Map<string, Exoplanet>();
   for (const planet of planets) {
@@ -210,6 +209,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
    return { planet, x: gx / norm * visualRadius, y: gy / norm * visualRadius, z: gz / norm * visualRadius, distance: d };
   });
  }, [planets]);
+ const [approaching, setApproaching] = useState<(typeof systems)[number] | null>(null);
  const [hovered, setHovered] = useState<number | null>(null);
  const geometry = useMemo(() => {
   const value = new THREE.BufferGeometry();
