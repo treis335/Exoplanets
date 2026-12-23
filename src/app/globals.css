@@ -1951,3 +1951,28 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .cockpit-flight-hud { left:10px; bottom:10px; max-width:calc(100% - 20px); padding:9px 11px; }
  .universe-scene-shell:fullscreen .cockpit-flight-hud { left:10px; bottom:10px; }
 }
+
+/* Educational planet visit panel: readable field notes with progressive scientific context. */
+.planet-orbit-profile { width:min(366px,calc(100% - 28px)); max-height:min(78svh,760px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(120,190,220,.35) transparent; }
+.planet-profile-kicker { margin-top:13px; }
+.planet-profile-host { margin-bottom:13px; }
+.planet-profile-stats { gap:7px; }
+.planet-profile-stats>div { padding:9px 10px; }
+.planet-profile-stats small { font-size:7px; letter-spacing:.1em; }
+.planet-profile-stats strong { font-size:13px; }
+.planet-profile-stats span { display:block; margin-top:4px; color:#8299b2; font-size:8px; line-height:1.35; }
+.planet-profile-discovery { display:grid; gap:4px; margin-top:10px; padding:10px; border:1px solid rgba(115,202,229,.13); border-radius:9px; background:rgba(74,145,180,.07); }
+.planet-profile-discovery small,.planet-profile-learning>strong { color:#80cce0; font-size:7px; font-weight:800; letter-spacing:.13em; }
+.planet-profile-discovery strong { color:#e0f2ff; font-size:10px; font-weight:600; overflow-wrap:anywhere; }
+.planet-profile-discovery span { color:#8ca5bd; font-size:8px; }
+.planet-profile-learning { margin-top:10px; padding:11px; border-left:2px solid rgba(105,220,239,.58); border-radius:0 8px 8px 0; background:rgba(72,152,181,.08); }
+.planet-profile-learning p { margin:6px 0 0; color:#a5bdd0; font-size:9px; line-height:1.55; }
+.planet-profile-note { margin-top:10px; }
+@media(max-width:760px) {
+ .planet-orbit-profile { top:58px; right:10px; width:min(310px,calc(100% - 20px)); max-height:calc(100svh - 150px); padding:12px; }
+ .planet-profile-stats { gap:6px; }
+ .planet-profile-stats>div { padding:7px; }
+ .planet-profile-stats strong { font-size:11px; }
+ .planet-profile-stats span { font-size:7px; }
+ .planet-profile-learning { padding:9px; }
+}
