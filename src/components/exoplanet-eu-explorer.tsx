@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ArrowUpRight, ChevronDown, Database, Orbit, Search, Star, Telescope } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Database, Search, Star, Telescope } from "lucide-react";
 
 type Language = "en" | "pt";
 type EuPlanet = {
@@ -36,7 +36,6 @@ type EuPlanet = {
   star_sp_type?: string;
   star_age?: number;
   star_teff?: number;
-  mass_sini?: number;
   raw?: Record<string, string>;
 };
 type ApiResponse = { planets: EuPlanet[]; total: number; catalogueTotal: number; hasMore: boolean; retrievedAt: string; error?: string };

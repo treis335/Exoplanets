@@ -37,7 +37,6 @@ type CsvPlanet = {
   star_sp_type?: string;
   star_age?: number;
   star_teff?: number;
-  mass_sini?: number;
   raw: Record<string, string>;
 };
 
@@ -115,7 +114,6 @@ function mapRows(csv: string): CsvPlanet[] {
     star_sp_type: get(record, "star_sp_type") || undefined,
     star_age: numeric(record, "star_age"),
     star_teff: numeric(record, "star_teff"),
-    mass_sini: numeric(record, "mass_sini"),
     raw: Object.fromEntries(header.map((key, position) => [key.trim(), record[position] ?? ""])),
   })).filter((planet) => planet.name);
 }
