@@ -61,8 +61,8 @@ const labels = {
   },
 };
 
-function metric(value: number | undefined, digits = 2) {
-  return typeof value === "number" && Number.isFinite(value) ? value.toLocaleString("en-US", { maximumFractionDigits: digits }) : "—";
+function metric(value: number | undefined, language: Language, digits = 2) {
+  return typeof value === "number" && Number.isFinite(value) ? value.toLocaleString(language === "pt" ? "pt-PT" : "en-US", { maximumFractionDigits: digits }) : "—";
 }
 
 export default function GalacticObservatory({ language, onLanguage, planets, selected, onSelect, loading, loadingMore, error, total }: {
@@ -152,7 +152,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
           <div className="galaxy-cosmos"><UniverseScene planet={selected} language={language} onSelect={selectPlanet}/></div>
           <div className="cosmos-vignette"/>
           <div className="explore-heading">
-            <div className="cosmic-eyebrow"><span/> {t.connected}</div>
+            <div className="cosmic-eyebrow"><span/> {error ? t.unavailable : loading ? t.connecting : t.connected}</div>
             <h1>{t.title}</h1>
             <p>{t.subtitle}</p>
           </div>
@@ -171,9 +171,9 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
             <h2>{selected?.pl_name ?? (language === "pt" ? "Escolhe um mundo" : "Select a world")}</h2>
             <p className="inspector-host">{selected?.hostname ?? t.missionText}</p>
             <div className="inspector-stats">
-              <div><small>{t.distance}</small><strong>{metric(selected?.sy_dist)} <i>{t.pc}</i></strong></div>
-              <div><small>{t.radius}</small><strong>{metric(selected?.pl_rade)} <i>R⊕</i></strong></div>
-              <div><small>{t.period}</small><strong>{metric(selected?.pl_orbper)} <i>{t.days}</i></strong></div>
+              <div><small>{t.distance}</small><strong>{metric(selected?.sy_dist, language)} <i>{t.pc}</i></strong></div>
+              <div><small>{t.radius}</small><strong>{metric(selected?.pl_rade, language)} <i>R⊕</i></strong></div>
+              <div><small>{t.period}</small><strong>{metric(selected?.pl_orbper, language)} <i>{t.days}</i></strong></div>
             </div>
             <div className="inspector-source"><span/> {t.confirmed}</div>
             <button className="inspector-action" onClick={() => setView("science")}>{t.inspect}<ChevronRight size={16}/></button>
