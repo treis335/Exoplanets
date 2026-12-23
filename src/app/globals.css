@@ -1271,3 +1271,126 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   .world-inspector.is-expanded .inspector-stats { gap:6px; }
   .world-inspector.is-expanded .inspector-stats strong { font-size:11px; }
 }
+
+
+/* Galactic expedition atmosphere and progression HUD */
+.galaxy-explorer::before {
+  content:"";
+  position:absolute;
+  z-index:1;
+  inset:-12%;
+  pointer-events:none;
+  opacity:.72;
+  background:
+    radial-gradient(ellipse at 68% 42%,rgba(62,105,190,.16),transparent 30%),
+    radial-gradient(ellipse at 76% 57%,rgba(128,78,194,.13),transparent 24%),
+    radial-gradient(ellipse at 49% 66%,rgba(42,151,190,.09),transparent 32%),
+    repeating-radial-gradient(circle at 69% 46%,transparent 0 74px,rgba(132,190,255,.055) 75px 76px,transparent 77px 128px);
+  animation:cosmic-drift 34s ease-in-out infinite alternate;
+}
+.galaxy-explorer::after {
+  content:"";
+  position:absolute;
+  z-index:1;
+  inset:0;
+  pointer-events:none;
+  opacity:.22;
+  background-image:
+    radial-gradient(1px 1px at 14% 28%,#d9f4ff 99%,transparent),
+    radial-gradient(1px 1px at 34% 72%,#b5caff 99%,transparent),
+    radial-gradient(1px 1px at 81% 18%,#fff 99%,transparent),
+    radial-gradient(2px 2px at 92% 63%,#9ceaff 99%,transparent),
+    radial-gradient(1px 1px at 61% 84%,#fff 99%,transparent);
+  background-size:230px 190px,310px 260px,270px 220px,360px 290px,190px 230px;
+  animation:cosmic-twinkle 8s steps(2,end) infinite;
+}
+@keyframes cosmic-drift { from { transform:translate3d(-1.5%,.5%,0) scale(1); } to { transform:translate3d(1.5%,-.5%,0) scale(1.045); } }
+@keyframes cosmic-twinkle { 0%,100% { opacity:.13; } 50% { opacity:.32; } }
+.expedition-hud {
+  position:absolute;
+  z-index:4;
+  top:34px;
+  right:clamp(22px,3vw,48px);
+  width:236px;
+  padding:15px;
+  border:1px solid rgba(139,190,245,.2);
+  border-radius:15px;
+  color:#dcecff;
+  background:linear-gradient(145deg,rgba(12,22,42,.78),rgba(8,12,26,.66));
+  box-shadow:0 16px 48px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.055),0 0 38px rgba(91,144,230,.055);
+  backdrop-filter:blur(18px);
+}
+.expedition-hud:before {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  border-radius:inherit;
+  background:linear-gradient(125deg,rgba(117,216,239,.08),transparent 38%,rgba(156,139,255,.055));
+}
+.expedition-hud-top { position:relative; display:flex; align-items:center; gap:10px; }
+.expedition-emblem {
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  flex:0 0 auto;
+  border:1px solid rgba(117,216,239,.35);
+  border-radius:11px;
+  color:#a5eaff;
+  background:radial-gradient(circle,rgba(117,216,239,.18),rgba(117,216,239,.035));
+  box-shadow:0 0 22px rgba(117,216,239,.1);
+}
+.expedition-hud-top>div { min-width:0; display:grid; gap:4px; }
+.expedition-hud-top small,.expedition-xp-line>span { color:#8196b7; font-size:7px; font-weight:700; letter-spacing:.16em; }
+.expedition-hud-top strong { overflow:hidden; color:#e4f2ff; font-size:10px; font-weight:600; letter-spacing:.08em; text-overflow:ellipsis; white-space:nowrap; }
+.expedition-level { margin-left:auto; flex:0 0 auto; padding:5px 7px; border:1px solid rgba(156,139,255,.24); border-radius:7px; color:#c7bbff; background:rgba(156,139,255,.08); font-size:8px; font-weight:700; letter-spacing:.08em; }
+.expedition-xp-line { position:relative; display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:16px; }
+.expedition-xp-line strong { color:#a8e8f5; font-size:10px; font-weight:600; font-variant-numeric:tabular-nums; }
+.expedition-xp-track { position:relative; height:5px; margin-top:8px; overflow:hidden; border-radius:99px; background:rgba(137,166,210,.13); }
+.expedition-xp-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#5b9fff,#80e4ee,#b5a2ff); box-shadow:0 0 14px rgba(117,216,239,.48); transition:width .5s ease; }
+.expedition-stats { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:13px; }
+.expedition-stats>div { min-width:0; display:grid; gap:4px; padding:9px; border:1px solid rgba(145,177,220,.1); border-radius:9px; background:rgba(7,13,26,.32); }
+.expedition-stats strong { color:#e5f4ff; font-size:17px; font-weight:500; line-height:1; font-variant-numeric:tabular-nums; }
+.expedition-stats small { color:#788eae; font-size:6px; line-height:1.45; letter-spacing:.1em; }
+.expedition-badges { position:relative; display:flex; align-items:center; gap:7px; margin-top:12px; }
+.expedition-badges span { width:27px; height:25px; display:flex; align-items:center; justify-content:center; gap:3px; border:1px solid rgba(140,164,201,.13); border-radius:7px; color:#657894; background:rgba(5,10,20,.36); font-size:7px; }
+.expedition-badges span.is-unlocked { color:#c6f3ff; border-color:rgba(117,216,239,.35); background:rgba(117,216,239,.09); box-shadow:0 0 15px rgba(117,216,239,.08); }
+.expedition-mission-action { position:relative; width:100%; min-height:32px; display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; padding:0 10px; border:1px solid rgba(117,216,239,.22); border-radius:8px; color:#bfeeff; background:linear-gradient(90deg,rgba(65,128,185,.15),rgba(112,92,177,.12)); font-size:7px; font-weight:700; letter-spacing:.1em; transition:border-color .2s,background .2s,transform .2s; }
+.expedition-mission-action:hover { transform:translateY(-1px); border-color:rgba(117,216,239,.5); background:linear-gradient(90deg,rgba(65,128,185,.25),rgba(112,92,177,.2)); }
+.expedition-mission-action svg { color:#9ce8f6; flex:0 0 auto; }
+@media (max-width:760px) {
+  .galaxy-explorer::before { opacity:.55; background-size:auto,auto,auto,auto; }
+  .expedition-hud {
+    top:212px;
+    right:12px;
+    width:clamp(142px,39vw,174px);
+    padding:10px;
+    border-radius:12px;
+  }
+  .expedition-emblem { width:27px; height:27px; border-radius:8px; }
+  .expedition-emblem svg { width:14px; height:14px; }
+  .expedition-hud-top { gap:7px; }
+  .expedition-hud-top small { font-size:6px; letter-spacing:.1em; }
+  .expedition-hud-top strong { font-size:8px; }
+  .expedition-level { padding:4px 5px; font-size:6px; }
+  .expedition-xp-line { margin-top:10px; }
+  .expedition-xp-line>span { font-size:6px; }
+  .expedition-xp-line strong { font-size:8px; }
+  .expedition-stats { gap:5px; margin-top:9px; }
+  .expedition-stats>div { padding:7px 6px; }
+  .expedition-stats strong { font-size:14px; }
+  .expedition-stats small { font-size:5px; }
+  .expedition-badges { gap:5px; margin-top:8px; }
+  .expedition-mission-action { min-height:27px; margin-top:8px; padding:0 7px; font-size:5.5px; }
+  .expedition-badges span { width:23px; height:21px; font-size:6px; }
+}
+@media (max-width:390px) {
+  .expedition-hud { top:207px; right:9px; width:137px; padding:8px; }
+  .expedition-hud-top strong { max-width:76px; }
+  .expedition-stats small { font-size:4.7px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .galaxy-explorer::before,.galaxy-explorer::after { animation:none; }
+  .expedition-xp-track span { transition:none; }
+}
