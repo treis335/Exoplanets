@@ -2774,3 +2774,78 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   .universe-scene-shell .surface-modal-backdrop { padding:24px!important; }
   .universe-scene-shell .surface-modal-card { max-width:min(560px,calc(100vw - 48px))!important; }
 }
+
+
+/* GAME-FIRST ENTRY: exploration is the application, not a landing page. */
+.galaxy-app:has(>.galaxy-explorer) .galaxy-topbar,
+.galaxy-app:has(>.galaxy-explorer) .galaxy-rail {
+  display:none !important;
+}
+.galaxy-app:has(>.galaxy-explorer) .galaxy-explorer {
+  inset:0 !important;
+  width:100vw;
+  height:100vh;
+  height:100dvh;
+}
+.galaxy-app:has(>.galaxy-explorer) .galaxy-cosmos,
+.galaxy-app:has(>.galaxy-explorer) .galaxy-cosmos>div,
+.galaxy-app:has(>.galaxy-explorer) .galaxy-cosmos canvas {
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+}
+.galaxy-app:has(>.galaxy-explorer) .explore-heading,
+.galaxy-app:has(>.galaxy-explorer) .flight-guide,
+.galaxy-app:has(>.galaxy-explorer) .explore-bottom-note,
+.galaxy-app:has(>.galaxy-explorer) .explore-hint {
+  display:none !important;
+}
+.galaxy-app:has(>.galaxy-explorer) .scene-tools-launcher {
+  top:max(16px,env(safe-area-inset-top));
+  left:50%;
+  transform:translateX(-50%);
+  z-index:140;
+}
+.galaxy-app:has(>.galaxy-explorer) .expedition-hud {
+  top:max(16px,env(safe-area-inset-top));
+  bottom:auto;
+  left:16px;
+  z-index:130;
+}
+.galaxy-app:has(>.galaxy-explorer) .world-inspector {
+  z-index:130;
+}
+@media(max-width:760px) {
+  .galaxy-app:has(>.galaxy-explorer) .galaxy-explorer {
+    inset:0 !important;
+    height:100dvh;
+    min-height:100dvh;
+  }
+  .galaxy-app:has(>.galaxy-explorer) .scene-tools-launcher {
+    top:max(10px,env(safe-area-inset-top));
+    left:50%;
+    right:auto;
+    width:max-content;
+    max-width:calc(100vw - 20px);
+    transform:translateX(-50%);
+  }
+  .galaxy-app:has(>.galaxy-explorer) .expedition-hud {
+    top:auto;
+    bottom:max(12px,env(safe-area-inset-bottom));
+    left:10px;
+    max-width:min(230px,calc(100vw - 20px));
+  }
+  .galaxy-app:has(>.galaxy-explorer) .world-inspector {
+    top:auto;
+    right:10px;
+    bottom:max(12px,env(safe-area-inset-bottom));
+    max-width:min(220px,calc(100vw - 20px));
+  }
+  .galaxy-app:has(>.galaxy-explorer) .galaxy-search-wrap {
+    top:58px;
+    left:10px;
+    right:10px;
+    width:auto;
+  }
+}
