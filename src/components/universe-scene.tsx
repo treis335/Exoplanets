@@ -263,20 +263,26 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint }: { onTe
  const telemetryClock = useRef(0);
  const keys = useRef(new Set<string>());
  const velocity = useRef(new THREE.Vector3());
+ const movement = useRef(new THREE.Vector3());
+ const forward = useRef(new THREE.Vector3());
+ const right = useRef(new THREE.Vector3());
+ const acceleration = useRef(new THREE.Vector3());
  useEffect(() => {
   const pressedKeys = keys.current;
   const currentVelocity = velocity.current;
   camera.position.set(0, 2.2, 24);
+  camera.rotation.set(0, 0, 0);
   camera.lookAt(0, 0, 0);
   const down = (event: KeyboardEvent) => {
-   if (["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","ShiftLeft","ShiftRight"].includes(event.code)) {
+   if (event.target instanceof HTMLElement && (/INPUT|TEXTAREA|SELECT/.test(event.target.tagName) || event.target.isContentEditable)) return;
+   if (["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","KeyZ","KeyC","Space","ShiftLeft","ShiftRight"].includes(event.code)) {
     event.preventDefault();
     pressedKeys.add(event.code);
    }
   };
   const up = (event: KeyboardEvent) => pressedKeys.delete(event.code);
   const clear = () => pressedKeys.clear();
-  window.addEventListener("keydown", down);
+  window.addEventListener("keydown", down, { passive: false });
   window.addEventListener("keyup", up);
   window.addEventListener("blur", clear);
   return () => {
@@ -290,33 +296,40 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint }: { onTe
  useFrame((_, rawDelta) => {
   const delta = Math.min(rawDelta, .05);
   const input = keys.current;
+
+  // Touch steering and pointer-lock look feed the same ship attitude.
   camera.rotation.order = "YXZ";
-  camera.rotation.y += lookStick.current.x * delta * 1.35;
-  camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - lookStick.current.y * delta * 1.1, -1.05, 1.05);
-  const forward = new THREE.Vector3();
-  camera.getWorldDirection(forward);
-  const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
-  const movement = new THREE.Vector3();
-  if (input.has("KeyW")) movement.add(forward);
-  if (input.has("KeyS")) movement.sub(forward);
-  if (input.has("KeyD")) movement.add(right);
-  if (input.has("KeyA")) movement.sub(right);
-  movement.addScaledVector(right, moveStick.current.x);
-  movement.addScaledVector(forward, -moveStick.current.y);
-  if (input.has("KeyE")) movement.y += 1;
-  if (input.has("KeyQ")) movement.y -= 1;
+  camera.rotation.y -= lookStick.current.x * delta * 1.45;
+  camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - lookStick.current.y * delta * 1.2, -1.12, 1.12);
+  camera.updateMatrixWorld();
+
+  forward.current.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+  right.current.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
+  movement.current.set(0, 0, 0);
+  if (input.has("KeyW")) movement.current.add(forward.current);
+  if (input.has("KeyS")) movement.current.sub(forward.current);
+  if (input.has("KeyD")) movement.current.add(right.current);
+  if (input.has("KeyA")) movement.current.sub(right.current);
+  movement.current.addScaledVector(right.current, moveStick.current.x);
+  movement.current.addScaledVector(forward.current, -moveStick.current.y);
+  if (input.has("KeyE")) movement.current.y += 1;
+  if (input.has("KeyQ")) movement.current.y -= 1;
 
   const boosting = input.has("ShiftLeft") || input.has("ShiftRight") || sprint.current;
-  const targetSpeed = boosting ? 5.2 : 2.1;
-  const targetVelocity = movement.lengthSq() > 0
-   ? movement.normalize().multiplyScalar(targetSpeed)
-   : new THREE.Vector3();
-  const response = movement.lengthSq() > 0 ? 1.15 : .62;
-  velocity.current.lerp(targetVelocity, 1 - Math.exp(-response * delta));
+  const braking = input.has("Space");
+  if (movement.current.lengthSq() > 1) movement.current.normalize();
+  const thrust = boosting ? 15 : 7.5;
+  acceleration.current.copy(movement.current).multiplyScalar(thrust);
+  velocity.current.addScaledVector(acceleration.current, delta);
+
+  // Space engages the retro-thrusters; releasing the controls preserves drift.
+  velocity.current.multiplyScalar(Math.exp(-(braking ? 5.8 : .105) * delta));
+  const maxSpeed = boosting ? 32 : 17;
+  if (velocity.current.length() > maxSpeed) velocity.current.setLength(maxSpeed);
   camera.position.addScaledVector(velocity.current, delta);
 
   telemetryClock.current += delta;
-  if (telemetryClock.current >= .2) {
+  if (telemetryClock.current >= .12) {
    telemetryClock.current = 0;
    onTelemetry({
     speed: velocity.current.length(),
@@ -325,8 +338,11 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint }: { onTe
    });
   }
 
-  const bank = input.has("KeyA") ? .035 : input.has("KeyD") ? -.035 : 0;
-  camera.rotation.z = THREE.MathUtils.damp(camera.rotation.z, bank, 3.8, delta);
+  // Banking follows lateral thrust and the look joystick, with manual roll on Z/C.
+  const lateral = THREE.MathUtils.clamp(movement.current.dot(right.current), -1, 1);
+  const manualRoll = (input.has("KeyC") ? 1 : 0) - (input.has("KeyZ") ? 1 : 0);
+  const bank = THREE.MathUtils.clamp(-lateral * .34 - lookStick.current.x * .12 + manualRoll * .28, -.48, .48);
+  camera.rotation.z = THREE.MathUtils.damp(camera.rotation.z, bank, 2.8, delta);
  });
  const cockpit = useRef<THREE.Group>(null);
  useEffect(() => {
@@ -364,7 +380,6 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint }: { onTe
   <pointLight position={[0,-.42,-.05]} color="#36cfff" intensity={.7} distance={2.8}/>
  </group></>;
 }
-
 
 function CinematicNebula() {
  const material=useRef<THREE.ShaderMaterial>(null);
