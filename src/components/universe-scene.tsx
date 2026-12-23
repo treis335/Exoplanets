@@ -88,10 +88,32 @@ function FresnelGlow({radius,color,intensity=1}:{radius:number;color:string;inte
   <shaderMaterial ref={material} vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uColor:{value:new THREE.Color(color)},uTime:{value:0},uIntensity:{value:intensity}}} transparent side={THREE.BackSide} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false}/>
  </mesh>;
 }
+
+function PlanetCloudLayer({radius,temperature}:{radius:number;temperature:number|undefined}){
+ const material=useRef<THREE.ShaderMaterial>(null);
+ useFrame(({clock})=>{if(material.current)material.current.uniforms.uTime.value=clock.elapsedTime});
+ const cool=typeof temperature==="number"&&temperature<220,hot=typeof temperature==="number"&&temperature>450;
+ const vertexShader=`varying vec2 vUv;varying vec3 vNormal;varying vec3 vViewPosition;void main(){vUv=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);vNormal=normalize(normalMatrix*normal);vViewPosition=-mvPosition.xyz;gl_Position=projectionMatrix*mvPosition;}`;
+ const fragmentShader=`
+ uniform float uTime;uniform vec3 uCloudColor;varying vec2 vUv;varying vec3 vNormal;varying vec3 vViewPosition;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);}
+ void main(){vec2 p=vUv*vec2(34.0,17.0);float n=noise(p+vec2(uTime*.018,0.0))*.55+noise(p*2.1-vec2(uTime*.032,0.0))*.3+noise(p*.48+vec2(0.0,uTime*.009))*.15;float bands=.5+.5*sin(vUv.y*105.0+sin(vUv.x*17.0+uTime*.08)*2.1);float clouds=smoothstep(.48,.78,n+bands*.11);float fresnel=pow(1.0-max(dot(normalize(vNormal),normalize(vViewPosition)),0.0),1.25);float alpha=clouds*(.16+fresnel*.12);gl_FragColor=vec4(uCloudColor,alpha);}
+ `;
+ const cloudColor=cool?"#c5e7f4":hot?"#f2b89e":"#dce8e7";
+ return <mesh scale={radius*1.018} renderOrder={1}><sphereGeometry args={[1,96,64]}/><shaderMaterial ref={material} vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uTime:{value:0},uCloudColor:{value:new THREE.Color(cloudColor)}}} transparent depthWrite={false} side={THREE.FrontSide}/></mesh>;
+}
+function PlanetRing({radius}:{radius:number}){
+ const material=useRef<THREE.ShaderMaterial>(null);
+ useFrame(({clock})=>{if(material.current)material.current.uniforms.uTime.value=clock.elapsedTime});
+ const vertexShader=`varying vec2 vUv;varying float vRadius;void main(){vUv=uv;vRadius=length(position.xy);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
+ const fragmentShader=`uniform float uTime;varying vec2 vUv;varying float vRadius;float hash(float n){return fract(sin(n)*43758.5453);}void main(){float band=sin(vRadius*175.0+sin(vRadius*29.0)*2.0+uTime*.012)*.5+.5;float gaps=smoothstep(.17,.48,band);float grain=hash(floor(vRadius*950.0));float alpha=(.2+gaps*.48)*(.72+grain*.28);vec3 ice=mix(vec3(.24,.34,.43),vec3(.78,.72,.61),smoothstep(.15,.88,band));gl_FragColor=vec4(ice,alpha);}`;
+ return <mesh rotation={[1.18,.18,.12]} scale={radius*1.48}><ringGeometry args={[1,1.34,192]}/><shaderMaterial ref={material} vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uTime:{value:0}}} transparent side={THREE.DoubleSide} depthWrite={false}/></mesh>;
+}
+
 function Planet({item,index,selected,orbits,onSelect}:{item:SystemPlanet;index:number;selected:boolean;orbits:boolean;onSelect:(position:THREE.Vector3)=>void}){
  const group=useRef<THREE.Group>(null);
  const mesh=useRef<THREE.Mesh>(null);
- const clouds=useRef<THREE.Mesh>(null);
  const known=typeof item.pl_rade==="number"&&item.pl_rade>0;
  const giant=known&&item.pl_rade!>=6;
  const r=known?THREE.MathUtils.clamp(.16+Math.log10(item.pl_rade!+1)*.19,.18,.76):.2;
@@ -104,7 +126,6 @@ function Planet({item,index,selected,orbits,onSelect}:{item:SystemPlanet;index:n
  useFrame((_,dt)=>{
   if(group.current)group.current.rotation.y+=dt*speed;
   if(mesh.current)mesh.current.rotation.y+=dt*.12;
-  if(clouds.current)clouds.current.rotation.y-=dt*.018;
  });
  const select=(event:{stopPropagation:()=>void})=>{
   event.stopPropagation();
@@ -126,14 +147,8 @@ function Planet({item,index,selected,orbits,onSelect}:{item:SystemPlanet;index:n
      <meshBasicMaterial color={tint} transparent opacity={.075} side={THREE.BackSide} depthWrite={false}/>
     </mesh>}
      {known&&<FresnelGlow radius={r} color={tint} intensity={1.15}/>}
-    {giant&&<mesh ref={clouds} scale={r*1.008}>
-     <sphereGeometry args={[1,48,36]}/>
-     <meshStandardMaterial color="#f4d8b7" transparent opacity={.095} roughness={1} depthWrite={false}/>
-    </mesh>}
-    {giant&&<mesh rotation={[1.18,.18,.12]}>
-     <torusGeometry args={[r*1.48,r*.2,5,96]}/>
-     <meshStandardMaterial color="#c7b49b" transparent opacity={.58} roughness={.9} side={THREE.DoubleSide}/>
-    </mesh>}
+    {known&&<PlanetCloudLayer radius={r} temperature={item.pl_eqt}/>}
+    {giant&&<PlanetRing radius={r}/>}
     <mesh onClick={select}>
      <sphereGeometry args={[Math.max(r*2.8,.68),20,20]}/>
      <meshBasicMaterial transparent opacity={0} depthWrite={false}/>
