@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls, Stars } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { Eye, EyeOff, Orbit, Pause, Play, Sparkles } from "lucide-react";
+import { Eye, EyeOff, Orbit, Pause, Play, Sparkles, X } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
 
 type Props = { planet: Exoplanet | null; planets: Exoplanet[]; language: "en" | "pt"; onSelect?: (planet: Exoplanet) => void };
@@ -111,18 +111,42 @@ function GalaxyMap({ planets, selected, onSelect, onTravelStart }: { planets: Ex
 }
 
 function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|null;language:"en"|"pt";system:SystemPlanet[];auto:boolean;orbits:boolean;onSelect?:(planet:Exoplanet)=>void}){
- const star=useRef<THREE.Mesh>(null);const texture=useMemo(()=>makeTexture(),[]);useEffect(()=>()=>texture?.dispose(),[texture]);
+ const star=useRef<THREE.Mesh>(null);
+ const camera=useThree(state=>state.camera);
+ const controls=useRef<any>(null);
+ const focusFlight=useRef<{from:THREE.Vector3;to:THREE.Vector3;target:THREE.Vector3;fromTarget:THREE.Vector3;elapsed:number}|null>(null);
+ const focusWorld=(item:SystemPlanet,index:number)=>{
+  const d=distance(item.pl_orbsmax,index);
+  const target=new THREE.Vector3(d+.35,-.15,0);
+  const direction=camera.position.clone().sub(target).normalize();
+  const radius=typeof item.pl_rade==="number"&&item.pl_rade>0?THREE.MathUtils.clamp(.13+Math.log10(item.pl_rade+1)*.14,.15,.48):.17;
+  const destination=target.clone().add(direction.multiplyScalar(Math.max(1.05,radius*4.8)));
+  focusFlight.current={from:camera.position.clone(),to:destination,target,fromTarget:controls.current?.target?.clone?.()??new THREE.Vector3(),elapsed:0};
+ };const texture=useMemo(()=>makeTexture(),[]);useEffect(()=>()=>texture?.dispose(),[texture]);
  const starRadius=planet?.st_rad&&planet.st_rad>0?THREE.MathUtils.clamp(.38+Math.log10(planet.st_rad+1)*.22,.4,.78):.58;
  const starColour=useMemo(()=>{const t=planet?.st_teff??5600;return t<3900?"#ff9b62":t<5200?"#ffd09a":t<6500?"#fff0ce":t<9000?"#d7e5ff":"#a9c8ff"},[planet?.st_teff]);
- useFrame((_,dt)=>{if(star.current)star.current.rotation.y+=dt*.025});
+ useFrame((_,dt)=>{
+  if(star.current)star.current.rotation.y+=dt*.025;
+  const flight=focusFlight.current;
+  if(flight){
+   flight.elapsed+=Math.min(dt,.05);
+   const p=THREE.MathUtils.clamp(flight.elapsed/1.65,0,1),e=p*p*(3-2*p);
+   camera.position.lerpVectors(flight.from,flight.to,e);
+   const currentTarget=flight.fromTarget.clone().lerp(flight.target,e);
+   if(controls.current){controls.current.target.copy(currentTarget);controls.current.update()}
+   else camera.lookAt(currentTarget);
+   if(p>=1)focusFlight.current=null;
+  }
+ });
  return <><ambientLight intensity={.18}/><Stars radius={100} depth={65} count={3200} factor={3.5} saturation={.3} fade speed={.16}/><pointLight position={[0,0,0]} intensity={125} distance={24} decay={2} color={starColour}/>
  <group position={[.35,-.15,0]}><mesh ref={star}><sphereGeometry args={[starRadius,72,72]}/><meshStandardMaterial color={starColour} emissive={starColour} emissiveIntensity={2.5} roughness={.28}/></mesh><mesh scale={starRadius*1.34}><sphereGeometry args={[1,48,48]}/><meshBasicMaterial color={starColour} transparent opacity={.11} side={THREE.BackSide}/></mesh><Html position={[0,starRadius+.34,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{planet?.hostname??(language==="pt"?"Região por mapear":"Uncharted region")}</span></Html>
- {system.map((item,i)=><Planet key={item.pl_name} item={item} index={i} texture={texture} selected={item.pl_name===planet?.pl_name} orbits={orbits} onSelect={()=>onSelect?.(item as Exoplanet)}/>)}</group>
- <OrbitControls enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.62} zoomSpeed={.78} autoRotate={auto} autoRotateSpeed={.48} minDistance={4} maxDistance={18} minPolarAngle={Math.PI/3.2} maxPolarAngle={Math.PI/1.65}/></>
+ {system.map((item,i)=><Planet key={item.pl_name} item={item} index={i} texture={texture} selected={item.pl_name===planet?.pl_name} orbits={orbits} onSelect={()=>{focusWorld(item,i);onSelect?.(item as Exoplanet)}}/>)}</group>
+ <OrbitControls ref={controls} enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.62} zoomSpeed={.78} autoRotate={auto} autoRotateSpeed={.48} minDistance={.65} maxDistance={18} minPolarAngle={Math.PI/3.2} maxPolarAngle={Math.PI/1.65}/></>
 }
 export default function UniverseScene({planet,planets,language,onSelect}:Props){
  const [mode,setMode]=useState<"galaxy"|"system">("galaxy");
  const [travelling,setTravelling]=useState(false);
+ const [focusedPlanet,setFocusedPlanet]=useState<Exoplanet|null>(null);
  const [system,setSystem]=useState<SystemPlanet[]>([]);const [auto,setAuto]=useState(true);const [orbits,setOrbits]=useState(true);const t=text[language];const latestPlanet=useRef(planet);
  useEffect(()=>{latestPlanet.current=planet},[planet]);
  useEffect(()=>{const current=latestPlanet.current;if(!current?.hostname){setSystem([]);return}const controller=new AbortController();const fallback=[current];setSystem(fallback);
@@ -147,6 +171,20 @@ export default function UniverseScene({planet,planets,language,onSelect}:Props){
     <div className="scene-dock-planets">{system.map(item => <button type="button" key={item.pl_name} className={item.pl_name === planet?.pl_name ? "is-active" : ""} onClick={() => { if (planet) onSelect?.(item as Exoplanet); }} disabled={!planet} title={typeof item.pl_rade === "number" && item.pl_rade > 0 ? `${item.pl_name} · ${item.pl_rade} R⊕` : `${item.pl_name} · ${t.noRadius}`} aria-pressed={item.pl_name === planet?.pl_name}><i style={{background:colour(item.pl_eqt,typeof item.pl_rade === "number" && item.pl_rade > 0)}}/><span>{item.pl_name}</span></button>)}</div>
     <p>{t.scale}</p>
    </div>}
+   {mode === "system" && focusedPlanet && <aside className="planet-orbit-profile" aria-live="polite">
+    <div className="planet-profile-top"><span><Sparkles size={13}/>{language==="pt"?"EXPLORAÇÃO ORBITAL":"ORBITAL EXPLORATION"}</span><button type="button" onClick={()=>setFocusedPlanet(null)} aria-label={language==="pt"?"Fechar perfil":"Close profile"}><X size={16}/></button></div>
+    <div className="planet-profile-kicker">{language==="pt"?"MUNDO SELECIONADO":"SELECTED WORLD"}</div>
+    <h3>{focusedPlanet.pl_name}</h3>
+    <p className="planet-profile-host">{focusedPlanet.hostname}</p>
+    <div className="planet-profile-stats">
+     <div><small>{language==="pt"?"RAIO":"RADIUS"}</small><strong>{typeof focusedPlanet.pl_rade==="number"?focusedPlanet.pl_rade.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:2})+" R⊕":"—"}</strong></div>
+     <div><small>{language==="pt"?"MASSA":"MASS"}</small><strong>{typeof focusedPlanet.pl_bmasse==="number"?focusedPlanet.pl_bmasse.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:2})+" M⊕":"—"}</strong></div>
+     <div><small>{language==="pt"?"PERÍODO ORBITAL":"ORBITAL PERIOD"}</small><strong>{typeof focusedPlanet.pl_orbper==="number"?focusedPlanet.pl_orbper.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:2})+(language==="pt"?" dias":" days"):"—"}</strong></div>
+     <div><small>{language==="pt"?"DISTÂNCIA ORBITAL":"ORBITAL DISTANCE"}</small><strong>{typeof focusedPlanet.pl_orbsmax==="number"?focusedPlanet.pl_orbsmax.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:3})+" AU":"—"}</strong></div>
+     <div><small>{language==="pt"?"TEMP. DE EQUILÍBRIO":"EQUILIBRIUM TEMP."}</small><strong>{typeof focusedPlanet.pl_eqt==="number"?Math.round(focusedPlanet.pl_eqt)+" K":"—"}</strong></div>
+    </div>
+    <p className="planet-profile-note">{language==="pt"?"Valores publicados no catálogo. A aparência 3D é uma visualização artística, não uma fotografia nem uma reconstrução da superfície.":"Published catalogue values. The 3D appearance is an artistic visualization, not a photograph or a reconstruction of the surface."}</p>
+   </aside>}
    {mode === "system" && <div className="scene-controls" role="group" aria-label={language === "pt" ? "Controlos da cena 3D" : "3D scene controls"}>
     <button type="button" onClick={() => setAuto(v => !v)} aria-pressed={auto}>{auto ? <Pause size={14}/> : <Play size={14}/>}<span>{auto ? t.pause : t.auto}</span></button>
     <button type="button" onClick={() => setOrbits(v => !v)} aria-pressed={orbits}>{orbits ? <Eye size={14}/> : <EyeOff size={14}/>}<span>{orbits ? t.orbits : t.hidden}</span></button>
