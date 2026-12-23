@@ -2480,3 +2480,16 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  }
  .universe-scene-shell.is-surface-exploration .touch-controls-surface .touch-stick { width:88px!important; height:88px!important; }
 }
+
+@media(max-width:760px) {
+ .universe-scene-shell:fullscreen.is-surface-exploration .planet-surface-hud,
+ .universe-scene-shell.is-pseudo-fullscreen.is-surface-exploration .planet-surface-hud {
+  display:grid!important;
+  pointer-events:auto!important;
+ }
+ .universe-scene-shell:fullscreen.is-surface-exploration .surface-return-orbit,
+ .universe-scene-shell.is-pseudo-fullscreen.is-surface-exploration .surface-return-orbit {
+  top:calc(10px + env(safe-area-inset-top))!important;
+  bottom:auto!important;
+ }
+}
