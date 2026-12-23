@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { ArrowLeftRight, Search, Database, AlertCircle } from "lucide-react";
 
 type Language = "en" | "pt";
