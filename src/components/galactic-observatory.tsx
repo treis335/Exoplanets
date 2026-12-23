@@ -203,7 +203,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
             <InterstellarLab planet={selected} language={language}/>
           </div>}
           {view === "data" && <div className="workspace-content data-workspace">
-            <div className="data-source-strip"><div><Database size={18}/><span><strong>{t.nasa}</strong><small>6,429 confirmed records · local snapshot</small></span></div><div><Globe2 size={18}/><span><strong>{t.eu}</strong><small>Independent catalogue · original values retained</small></span></div></div>
+            <div className="data-source-strip"><div><Database size={18}/><span><strong>{t.nasa}</strong><small>6,429 confirmed records · local snapshot</small></span></div><div><Globe size={18}/><span><strong>{t.eu}</strong><small>Independent catalogue · original values retained</small></span></div></div>
             <div className="data-provenance-note"><strong>{t.provenance}</strong><p>{t.dataIntro}</p></div>
             <ExoplanetEuExplorer language={language}/>
             <CatalogueCrosscheck language={language}/>
