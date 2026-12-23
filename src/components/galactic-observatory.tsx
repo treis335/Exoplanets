@@ -1,0 +1,216 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  Atom, BookOpen, ChevronRight, Database, Globe, Languages,
+  Orbit, Search, SlidersHorizontal, Sparkles, X,
+} from "lucide-react";
+import type { Exoplanet } from "@/lib/catalog/types";
+import StellarSystemDirectory from "@/components/stellar-system-directory";
+import ScienceAcademy from "@/components/science-academy";
+import MissionControl from "@/components/mission-control";
+import ScientificWorkbench from "@/components/scientific-workbench";
+import SystemAtlas from "@/components/system-atlas";
+import DiscoveryLab from "@/components/discovery-lab";
+import PlanetComparison from "@/components/planet-comparison";
+import InterstellarLab from "@/components/interstellar-lab";
+import ExoplanetEuExplorer from "@/components/exoplanet-eu-explorer";
+import CatalogueCrosscheck from "@/components/catalogue-crosscheck";
+
+const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
+type Language = "en" | "pt";
+type View = "explore" | "systems" | "science" | "tools" | "data" | "academy";
+
+const labels = {
+  en: {
+    explore:"Explore", systems:"Star systems", science:"Science", tools:"Tools", data:"Data vault", academy:"Academy",
+    connected:"ARCHIVE CONNECTED", connecting:"CONNECTING TO ARCHIVE", unavailable:"ARCHIVE UNAVAILABLE",
+    title:"The universe is yours to explore.", subtitle:"Choose a world. Enter its system. Follow the science.",
+    search:"Search 6,429 confirmed worlds…", selected:"SELECTED WORLD", host:"HOST STAR", distance:"DISTANCE",
+    radius:"RADIUS", period:"ORBITAL PERIOD", pc:"pc", days:"days", confirmed:"NASA CONFIRMED",
+    drag:"DRAG TO ROTATE · SCROLL TO TRAVEL", inspect:"Open scientific profile", worlds:"worlds in archive",
+    loading:"Loading the star map", loadingMore:"Mapping more worlds…", allSystems:"Browse all star systems",
+    mission:"YOUR NEXT DISCOVERY", missionText:"There are thousands of worlds waiting. Pick one and start exploring.",
+    searchResults:"SEARCH RESULTS", noResults:"No matching worlds found", clear:"Clear search",
+    scienceIntro:"Go beyond the image. Explore published measurements, methods, system architecture and scientific evidence.",
+    toolsIntro:"A compact mission toolkit for comparing worlds, testing discovery methods and understanding interstellar distances.",
+    dataIntro:"Explore independent scientific catalogues. Values remain attached to their source; differences are never silently merged.",
+    academyIntro:"Learn astronomy through short lessons, interactive questions and exploration missions.",
+    nasa:"NASA EXOPLANET ARCHIVE", eu:"EXOPLANET.EU", provenance:"SOURCE & PROVENANCE",
+    note:"Planet visuals are illustrative. Scientific values retain their published units and source context.",
+    back:"Back to universe", language:"Language", menu:"Navigation",
+  },
+  pt: {
+    explore:"Explorar", systems:"Sistemas", science:"Ciência", tools:"Ferramentas", data:"Dados", academy:"Academia",
+    connected:"ARQUIVO LIGADO", connecting:"A LIGAR AO ARQUIVO", unavailable:"ARQUIVO INDISPONÍVEL",
+    title:"O Universo está à tua espera.", subtitle:"Escolhe um mundo. Entra no seu sistema. Segue a ciência.",
+    search:"Pesquisar 6.429 mundos confirmados…", selected:"MUNDO SELECIONADO", host:"ESTRELA HOSPEDEIRA", distance:"DISTÂNCIA",
+    radius:"RAIO", period:"PERÍODO ORBITAL", pc:"pc", days:"dias", confirmed:"CONFIRMADO PELA NASA",
+    drag:"ARRASTA PARA RODAR · DESLIZA PARA VIAJAR", inspect:"Abrir perfil científico", worlds:"mundos no arquivo",
+    loading:"A carregar o mapa estelar", loadingMore:"A mapear mais mundos…", allSystems:"Explorar todos os sistemas",
+    mission:"A TUA PRÓXIMA DESCOBERTA", missionText:"Há milhares de mundos à tua espera. Escolhe um e começa a explorar.",
+    searchResults:"RESULTADOS DA PESQUISA", noResults:"Não foram encontrados mundos", clear:"Limpar pesquisa",
+    scienceIntro:"Vai além da imagem. Explora medições publicadas, métodos, arquitetura dos sistemas e evidência científica.",
+    toolsIntro:"Um conjunto de instrumentos para comparar mundos, testar métodos de descoberta e compreender distâncias interestelares.",
+    dataIntro:"Explora catálogos científicos independentes. Os valores mantêm a sua fonte; as diferenças nunca são fundidas silenciosamente.",
+    academyIntro:"Aprende astronomia com lições curtas, perguntas interativas e missões de exploração.",
+    nasa:"ARQUIVO DE EXOPLANETAS NASA", eu:"EXOPLANET.EU", provenance:"FONTE E PROVENIÊNCIA",
+    note:"As imagens dos planetas são ilustrativas. Os valores científicos mantêm as unidades e o contexto da publicação original.",
+    back:"Voltar ao Universo", language:"Idioma", menu:"Navegação",
+  },
+};
+
+function metric(value: number | undefined, digits = 2) {
+  return typeof value === "number" && Number.isFinite(value) ? value.toLocaleString("en-US", { maximumFractionDigits: digits }) : "—";
+}
+
+export default function GalacticObservatory({ language, onLanguage, planets, selected, onSelect, loading, loadingMore, error, total }: {
+  language: Language;
+  onLanguage: (language: Language) => void;
+  planets: Exoplanet[];
+  selected: Exoplanet | null;
+  onSelect: (planet: Exoplanet) => void;
+  loading: boolean;
+  loadingMore: boolean;
+  error: string;
+  total: number;
+}) {
+  const [view, setView] = useState<View>("explore");
+  const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const t = labels[language];
+
+  const results = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase();
+    if (!q) return [];
+    return planets.filter((p) => p.pl_name.toLocaleLowerCase().includes(q) || (p.hostname ?? "").toLocaleLowerCase().includes(q)).slice(0, 8);
+  }, [planets, query]);
+
+  const systemPlanets = useMemo(() => {
+    if (!selected?.hostname) return [];
+    return planets.filter((p) => p.hostname === selected.hostname).slice(0, 9);
+  }, [planets, selected]);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setView("explore");
+        setSearchOpen(true);
+        window.setTimeout(() => document.getElementById("galaxy-search")?.focus(), 0);
+      }
+      if (event.key === "Escape") { setSearchOpen(false); setQuery(""); }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const nav: { id: View; label: string; icon: typeof Orbit; hint: string }[] = [
+    { id:"explore", label:t.explore, icon:Globe, hint:"01" },
+    { id:"systems", label:t.systems, icon:Orbit, hint:"02" },
+    { id:"science", label:t.science, icon:Atom, hint:"03" },
+    { id:"tools", label:t.tools, icon:SlidersHorizontal, hint:"04" },
+    { id:"data", label:t.data, icon:Database, hint:"05" },
+    { id:"academy", label:t.academy, icon:BookOpen, hint:"06" },
+  ];
+
+  const selectPlanet = (planet: Exoplanet) => {
+    onSelect(planet);
+    setView("explore");
+    setSearchOpen(false);
+    setQuery("");
+  };
+
+  return (
+    <main className="galaxy-app">
+      <header className="galaxy-topbar">
+        <button className="galaxy-brand" onClick={() => setView("explore")} aria-label="Exoplanets home">
+          <span className="galaxy-brand-symbol"><Orbit size={19}/></span>
+          <span>EXO<span>PLANETS</span><small>THE GALACTIC OBSERVATORY</small></span>
+        </button>
+        <div className="galaxy-top-center"><span className={error ? "status-pip is-offline" : "status-pip"}/>{error ? t.unavailable : loading ? t.connecting : t.connected}</div>
+        <div className="galaxy-top-actions">
+          <span className="galaxy-world-count">{total.toLocaleString(language === "pt" ? "pt-PT" : "en-US")} {t.worlds}</span>
+          <div className="galaxy-language"><Languages size={15}/><button onClick={() => onLanguage("en")} aria-pressed={language === "en"}>EN</button><span>/</span><button onClick={() => onLanguage("pt")} aria-pressed={language === "pt"}>PT</button></div>
+        </div>
+      </header>
+
+      <aside className="galaxy-rail" aria-label={t.menu}>
+        <div className="rail-caption">{t.menu}</div>
+        {nav.map((item) => {
+          const Icon = item.icon;
+          return <button key={item.id} className={view === item.id ? "rail-link is-active" : "rail-link"} onClick={() => { setView(item.id); setSearchOpen(false); }} title={item.label}>
+            <Icon size={19}/><span>{item.label}</span><small>{item.hint}</small>
+          </button>;
+        })}
+        <div className="rail-bottom"><Sparkles size={16}/><span>EXPLORE<br/>BEYOND</span></div>
+      </aside>
+
+      {view === "explore" ? (
+        <section className="galaxy-explorer">
+          <div className="galaxy-cosmos"><UniverseScene planet={selected} language={language} onSelect={selectPlanet}/></div>
+          <div className="cosmos-vignette"/>
+          <div className="explore-heading">
+            <div className="cosmic-eyebrow"><span/> {t.connected}</div>
+            <h1>{t.title}</h1>
+            <p>{t.subtitle}</p>
+          </div>
+          <div className="galaxy-search-wrap">
+            <Search size={17}/>
+            <input id="galaxy-search" value={query} onFocus={() => setSearchOpen(true)} onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }} placeholder={t.search}/>
+            <kbd>⌘ K</kbd>
+            {searchOpen && query.trim() && <div className="galaxy-search-results">
+              <div className="search-results-heading">{t.searchResults}<button onClick={() => {setQuery("");setSearchOpen(false);}}><X size={14}/></button></div>
+              {results.length ? results.map((planet) => <button key={planet.pl_name} onClick={() => selectPlanet(planet)}><span className="search-world-icon"><Orbit size={15}/></span><span><strong>{planet.pl_name}</strong><small>{planet.hostname ?? "Unknown host"} · {planet.discoverymethod ?? "Discovery method not listed"}</small></span><ChevronRight size={15}/></button>) : <p>{t.noResults}</p>}
+            </div>}
+          </div>
+          <div className="explore-hint"><Orbit size={14}/>{t.drag}</div>
+          <aside className="world-inspector">
+            <div className="inspector-top"><span>{t.selected}</span><span className="inspector-index">EXO / 001</span></div>
+            <h2>{selected?.pl_name ?? (language === "pt" ? "Escolhe um mundo" : "Select a world")}</h2>
+            <p className="inspector-host">{selected?.hostname ?? t.missionText}</p>
+            <div className="inspector-stats">
+              <div><small>{t.distance}</small><strong>{metric(selected?.sy_dist)} <i>{t.pc}</i></strong></div>
+              <div><small>{t.radius}</small><strong>{metric(selected?.pl_rade)} <i>R⊕</i></strong></div>
+              <div><small>{t.period}</small><strong>{metric(selected?.pl_orbper)} <i>{t.days}</i></strong></div>
+            </div>
+            <div className="inspector-source"><span/> {t.confirmed}</div>
+            <button className="inspector-action" onClick={() => setView("science")}>{t.inspect}<ChevronRight size={16}/></button>
+          </aside>
+          <div className="system-dock">
+            <div className="dock-heading"><span>{selected?.hostname ?? (language === "pt" ? "SISTEMA SELECIONADO" : "SELECTED SYSTEM")}</span><small>{systemPlanets.length} {language === "pt" ? "mundos" : "worlds"}</small></div>
+            <div className="dock-worlds">{systemPlanets.map((planet) => <button key={planet.pl_name} className={selected?.pl_name === planet.pl_name ? "dock-world is-selected" : "dock-world"} onClick={() => selectPlanet(planet)}><span/><strong>{planet.pl_name}</strong></button>)}</div>
+          </div>
+          <div className="explore-bottom-note">{loading ? t.loading : error ? error : loadingMore ? t.loadingMore : t.note}</div>
+        </section>
+      ) : (
+        <section className="galaxy-workspace">
+          <div className="workspace-header">
+            <div className="workspace-breadcrumb"><button onClick={() => setView("explore")}>{t.explore}</button><ChevronRight size={14}/><span>{nav.find((n) => n.id === view)?.label}</span></div>
+            <h1>{nav.find((n) => n.id === view)?.label}</h1>
+            <p>{view === "systems" ? t.allSystems : view === "science" ? t.scienceIntro : view === "tools" ? t.toolsIntro : view === "data" ? t.dataIntro : t.academyIntro}</p>
+          </div>
+          {view === "systems" && <div className="workspace-content"><StellarSystemDirectory planets={planets} language={language} onSelect={selectPlanet}/></div>}
+          {view === "science" && <div className="workspace-content science-workspace">
+            <div className="selected-world-banner"><div><small>{t.selected}</small><h2>{selected?.pl_name ?? "—"}</h2><p>{selected?.hostname ?? "—"}</p></div><button onClick={() => setView("explore")}>{t.back}<ChevronRight size={15}/></button></div>
+            <ScientificWorkbench language={language}/>
+            {selected && <SystemAtlas planet={selected} language={language} onSelect={selectPlanet}/>}
+          </div>}
+          {view === "tools" && <div className="workspace-content tools-workspace">
+            <DiscoveryLab language={language}/>
+            <PlanetComparison planets={planets} language={language} initialPlanet={selected?.pl_name}/>
+            <InterstellarLab planet={selected} language={language}/>
+          </div>}
+          {view === "data" && <div className="workspace-content data-workspace">
+            <div className="data-source-strip"><div><Database size={18}/><span><strong>{t.nasa}</strong><small>6,429 confirmed records · local snapshot</small></span></div><div><Globe2 size={18}/><span><strong>{t.eu}</strong><small>Independent catalogue · original values retained</small></span></div></div>
+            <div className="data-provenance-note"><strong>{t.provenance}</strong><p>{t.dataIntro}</p></div>
+            <ExoplanetEuExplorer language={language}/>
+            <CatalogueCrosscheck language={language}/>
+          </div>}
+          {view === "academy" && <div className="workspace-content academy-workspace"><MissionControl planets={planets} selected={selected} language={language} onSelect={selectPlanet}/><ScienceAcademy language={language}/></div>}
+        </section>
+      )}
+    </main>
+  );
+}
