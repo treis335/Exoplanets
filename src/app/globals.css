@@ -1976,3 +1976,19 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .planet-profile-stats span { font-size:7px; }
  .planet-profile-learning { padding:9px; }
 }
+/* Procedural landing zone: a first-person walkable terrain sandbox. */
+.planet-surface-hud { position:absolute; z-index:12; top:18px; left:18px; display:grid; gap:7px; width:min(340px,calc(100% - 36px)); padding:15px; border:1px solid rgba(137,211,235,.22); border-radius:12px; color:#dceeff; background:linear-gradient(135deg,rgba(7,19,32,.88),rgba(9,17,29,.68)); backdrop-filter:blur(16px); pointer-events:auto; }
+.planet-surface-hud>span { color:#80dff1; font-size:8px; font-weight:800; letter-spacing:.15em; }
+.planet-surface-hud>strong { font-size:19px; letter-spacing:-.03em; }
+.planet-surface-hud>small { color:#9cb4c9; font-size:9px; line-height:1.5; }
+.planet-surface-hud>button,.planet-surface-launch { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; margin-top:5px; padding:0 12px; border:1px solid rgba(112,215,240,.3); border-radius:8px; color:#dff8ff; background:rgba(56,148,183,.15); font-size:9px; font-weight:800; letter-spacing:.06em; cursor:pointer; }
+.planet-surface-hud>button:hover,.planet-surface-launch:hover { background:rgba(56,168,204,.26); }
+.planet-surface-launch { width:100%; justify-content:flex-start; margin:11px 0 2px; min-height:42px; }
+.planet-surface-launch strong { margin-left:auto; color:#82e5f7; font-size:16px; }
+@media(max-width:760px) {
+ .planet-surface-hud { top:10px; left:10px; width:min(300px,calc(100% - 20px)); padding:11px; }
+ .planet-surface-hud>strong { font-size:16px; }
+ .planet-surface-hud>button { min-height:36px; }
+}
+
+.planet-surface-controls { padding-top:2px; color:#b5d3e6 !important; font-size:8px !important; letter-spacing:.025em; }
