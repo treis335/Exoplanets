@@ -1549,9 +1549,9 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 .travel-core strong { letter-spacing:.19em; }
 .space-travel-overlay { background:radial-gradient(ellipse at 50% 48%,rgba(28,92,145,.13),transparent 48%),rgba(3,7,17,.34); }
 @media(max-width:760px) {
- .odyssey-status { top:9px; left:12px; min-height:27px; gap:6px; padding:0 8px; }
+ .odyssey-status { top:9px; right:12px; left:auto; min-height:27px; gap:6px; padding:0 8px; }
  .odyssey-status-name { font-size:7px; }
- .odyssey-status-detail { font-size:5px; letter-spacing:.07em; }
+ .odyssey-status-detail { display:none; }
  .odyssey-status-divider { height:10px; }
  .travel-progress { width:150px; }
 }
