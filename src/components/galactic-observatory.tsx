@@ -80,10 +80,10 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   const [moreOpen, setMoreOpen] = useState(false);
   const moreWrapRef = useRef<HTMLDivElement>(null);
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
-  const [hudExpanded, setHudExpanded] = useState(false);
+  const [activeOverlay, setActiveOverlay] = useState<"none" | "expedition" | "search" | "world" | "systems">("none");
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [inspectorExpanded, setInspectorExpanded] = useState(false);
+
   const [visitedHosts, setVisitedHosts] = useState<string[]>([]);
   const [progressReady, setProgressReady] = useState(false);
   const [scienceVisited, setScienceVisited] = useState(false);
@@ -304,6 +304,12 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
         <section className="galaxy-explorer">
           <div className="galaxy-cosmos"><UniverseScene planet={selected} planets={planets} visitedHosts={visitedHosts} language={language} onSelect={selectPlanet}/></div>
           <div className="cosmos-vignette"/>
+          <div className="scene-tools-launcher" role="group" aria-label={language === "pt" ? "Painéis da exploração" : "Exploration panels"}>
+            <button type="button" className={activeOverlay === "search" ? "is-active" : ""} onClick={() => setActiveOverlay(activeOverlay === "search" ? "none" : "search")} aria-expanded={activeOverlay === "search"}><Search size={15}/><span>{language === "pt" ? "Pesquisar" : "Search"}</span></button>
+            <button type="button" className={activeOverlay === "world" ? "is-active" : ""} onClick={() => setActiveOverlay(activeOverlay === "world" ? "none" : "world")} aria-expanded={activeOverlay === "world"}><Orbit size={15}/><span>{language === "pt" ? "Mundo" : "World"}</span></button>
+            <button type="button" className={activeOverlay === "systems" ? "is-active" : ""} onClick={() => setActiveOverlay(activeOverlay === "systems" ? "none" : "systems")} aria-expanded={activeOverlay === "systems"}><Sparkles size={15}/><span>{language === "pt" ? "Sistema" : "System"}</span></button>
+            <button type="button" className={activeOverlay === "expedition" ? "is-active" : ""} onClick={() => setActiveOverlay(activeOverlay === "expedition" ? "none" : "expedition")} aria-expanded={activeOverlay === "expedition"}><Target size={15}/><span>{language === "pt" ? "Expedição" : "Expedition"}</span></button>
+          </div>
           <div className="explore-heading">
             <div className="cosmic-eyebrow"><span/> {error ? t.unavailable : loading ? t.connecting : t.connected}</div>
             <h1>{t.title}</h1>
@@ -321,13 +327,13 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
               <div style={{color:"#7899bb",fontSize:7,fontWeight:800,letterSpacing:".15em",marginBottom:6}}>{language === "pt" ? (flightGuideStep===3?"ROTA CONCLUÍDA":`PASSO ${flightGuideStep+1} DE 3`) : (flightGuideStep===3?"ROUTE COMPLETE":`STEP ${flightGuideStep+1} OF 3`)}</div>
               <strong style={{display:"block",fontSize:15,fontWeight:600,letterSpacing:".01em",marginBottom:5}}>{flightGuideStep===0?(language==="pt"?"Encontra o teu primeiro mundo":"Find your first world"):flightGuideStep===1?(language==="pt"?"Analisa o planeta":"Scan the planet"):flightGuideStep===2?(language==="pt"?"Descobre a ciência":"Unlock the science"):(language==="pt"?"Estás pronto para explorar!":"You're ready to explore!")}</strong>
               <p style={{margin:"0 0 13px",color:"#9bb0c9",fontSize:10,lineHeight:1.55}}>{flightGuideStep===0?(language==="pt"?"Seleciona uma estrela ou planeta no mapa 3D. A ODYSSEY leva-te até ao sistema.":"Select a star or planet in the 3D map. ODYSSEY will take you into its system."):flightGuideStep===1?(language==="pt"?"Abre o painel do mundo e inicia uma análise aos parâmetros que o catálogo científico realmente contém.":"Open the world panel and scan the parameters that the scientific catalogue actually contains."):flightGuideStep===2?(language==="pt"?"Abre o perfil científico para explorar medições publicadas, métodos de deteção e evidência.":"Open the scientific profile to explore published measurements, detection methods and evidence."):(language==="pt"?"Primeira sequência concluída. Continua a viajar, descobrir sistemas e construir o teu Codex.":"First-contact sequence complete. Keep travelling, discovering systems and building your Codex.")}</p>
-              {flightGuideStep===1 ? <button type="button" onClick={()=>setInspectorExpanded(true)} style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%",minHeight:36,padding:"0 11px",border:"1px solid rgba(117,216,239,.32)",borderRadius:8,color:"#d9f7ff",background:"rgba(65,128,185,.18)",fontSize:8,fontWeight:800,letterSpacing:".1em"}}>{language==="pt"?"MOSTRAR ANALISADOR":"SHOW SCANNER"}<ScanLine size={14}/></button> : flightGuideStep===2 ? <button type="button" onClick={()=>{setScienceVisited(true);setView("science");}} style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%",minHeight:36,padding:"0 11px",border:"1px solid rgba(117,216,239,.32)",borderRadius:8,color:"#d9f7ff",background:"rgba(65,128,185,.18)",fontSize:8,fontWeight:800,letterSpacing:".1em"}}>{language==="pt"?"ABRIR PERFIL CIENTÍFICO":"OPEN SCIENTIFIC PROFILE"}<ChevronRight size={14}/></button> : flightGuideStep===0 ? <div style={{color:"#8cb2d1",fontSize:8,fontWeight:700,letterSpacing:".08em"}}>{language==="pt"?"USA O RATO OU TOCA NO ECRÃ PARA ESCOLHER":"CLICK OR TAP THE MAP TO SELECT"}</div> : <button type="button" onClick={()=>{setFlightGuideOpen(false);try{window.localStorage.setItem("exo-flight-guide-v1","closed");}catch{}}} style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%",minHeight:36,padding:"0 11px",border:"1px solid rgba(124,230,197,.3)",borderRadius:8,color:"#baf5df",background:"rgba(40,143,119,.14)",fontSize:8,fontWeight:800,letterSpacing:".1em"}}>{language==="pt"?"CONTINUAR A EXPLORAR":"CONTINUE EXPLORING"}<Sparkles size={14}/></button>}
+              {flightGuideStep===1 ? <button type="button" onClick={()=>setActiveOverlay("world")} style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%",minHeight:36,padding:"0 11px",border:"1px solid rgba(117,216,239,.32)",borderRadius:8,color:"#d9f7ff",background:"rgba(65,128,185,.18)",fontSize:8,fontWeight:800,letterSpacing:".1em"}}>{language==="pt"?"MOSTRAR ANALISADOR":"SHOW SCANNER"}<ScanLine size={14}/></button> : flightGuideStep===2 ? <button type="button" onClick={()=>{setScienceVisited(true);setView("science");}} style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%",minHeight:36,padding:"0 11px",border:"1px solid rgba(117,216,239,.32)",borderRadius:8,color:"#d9f7ff",background:"rgba(65,128,185,.18)",fontSize:8,fontWeight:800,letterSpacing:".1em"}}>{language==="pt"?"ABRIR PERFIL CIENTÍFICO":"OPEN SCIENTIFIC PROFILE"}<ChevronRight size={14}/></button> : flightGuideStep===0 ? <div style={{color:"#8cb2d1",fontSize:8,fontWeight:700,letterSpacing:".08em"}}>{language==="pt"?"USA O RATO OU TOCA NO ECRÃ PARA ESCOLHER":"CLICK OR TAP THE MAP TO SELECT"}</div> : <button type="button" onClick={()=>{setFlightGuideOpen(false);try{window.localStorage.setItem("exo-flight-guide-v1","closed");}catch{}}} style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%",minHeight:36,padding:"0 11px",border:"1px solid rgba(124,230,197,.3)",borderRadius:8,color:"#baf5df",background:"rgba(40,143,119,.14)",fontSize:8,fontWeight:800,letterSpacing:".1em"}}>{language==="pt"?"CONTINUAR A EXPLORAR":"CONTINUE EXPLORING"}<Sparkles size={14}/></button>}
             </aside>
           ) : (
             <button type="button" onClick={()=>{setFlightGuideOpen(true);try{window.localStorage.removeItem("exo-flight-guide-v1");}catch{}}} style={{position:"absolute",zIndex:12,left:"clamp(18px,4vw,64px)",bottom:76,display:"flex",alignItems:"center",gap:8,minHeight:35,padding:"0 12px",border:"1px solid rgba(126,205,238,.25)",borderRadius:9,color:"#b9d8f1",background:"rgba(7,13,27,.78)",boxShadow:"0 8px 28px rgba(0,0,0,.2)",backdropFilter:"blur(14px)",fontSize:8,fontWeight:800,letterSpacing:".12em"}}><Orbit size={14}/>{language==="pt"?"GUIA DE VOO":"FLIGHT GUIDE"}<ChevronRight size={13}/></button>
           ))}
-          <aside className={hudExpanded ? "expedition-hud is-expanded" : "expedition-hud"} aria-label={language === "pt" ? "Progresso da expedição" : "Expedition progress"}>
-            <button type="button" className="expedition-hud-toggle" onClick={() => setHudExpanded((expanded) => !expanded)} aria-expanded={hudExpanded}>
+          <aside className={activeOverlay === "expedition" ? "expedition-hud is-expanded" : "expedition-hud"} aria-label={language === "pt" ? "Progresso da expedição" : "Expedition progress"}>
+            <button type="button" className="expedition-hud-toggle" onClick={() => setActiveOverlay((current) => current === "expedition" ? "none" : "expedition")} aria-expanded={activeOverlay === "expedition"}>
               <span className="expedition-emblem"><Orbit size={17}/></span>
               <span className="expedition-hud-identity"><small>{language === "pt" ? "A TUA EXPEDIÇÃO" : "YOUR EXPEDITION"}</small><strong>{expeditionRank}</strong></span>
               <span className="expedition-level">{language === "pt" ? "NÍVEL" : "LVL"} {expeditionLevel}</span>
@@ -343,12 +349,12 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
             <div className="expedition-badges" aria-label={language === "pt" ? "Insígnias desbloqueadas" : "Unlocked badges"}>
               {[1,5,10].map((milestone) => <span key={milestone} className={visitedHosts.length >= milestone ? "is-unlocked" : ""} title={language === "pt" ? milestone + " sistemas visitados" : milestone + " systems visited"}><Sparkles size={12}/>{milestone}</span>)}
             </div>
-            <button type="button" className="expedition-mission-action" onClick={() => { setView("missions"); setHudExpanded(false); }}>
+            <button type="button" className="expedition-mission-action" onClick={() => { setView("missions"); setActiveOverlay("none"); }}>
               <span>{language === "pt" ? "VER PRÓXIMAS MISSÕES" : "VIEW NEXT MISSIONS"}</span><ChevronRight size={13}/>
             </button>
             </div>
           </aside>
-          <div className="galaxy-search-wrap">
+          {activeOverlay === "search" && <div className="galaxy-search-wrap">
             <Search size={17}/>
             <input id="galaxy-search" value={query} onFocus={() => setSearchOpen(true)} onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }} placeholder={t.search}/>
             <kbd>⌘ K</kbd>
@@ -356,15 +362,15 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
               <div className="search-results-heading">{t.searchResults}<button onClick={() => {setQuery("");setSearchOpen(false);}}><X size={14}/></button></div>
               {results.length ? results.map((planet) => <button key={planet.pl_name} onClick={() => selectPlanet(planet)}><span className="search-world-icon"><Orbit size={15}/></span><span><strong>{planet.pl_name}</strong><small>{planet.hostname ?? "Unknown host"} · {planet.discoverymethod ?? "Discovery method not listed"}</small></span><ChevronRight size={15}/></button>) : <p>{t.noResults}</p>}
             </div>}
-          </div>
+          </div>}
           <div className="explore-hint"><Orbit size={14}/>{t.drag}</div>
-          <aside className={inspectorExpanded ? "world-inspector is-expanded" : "world-inspector is-collapsed"}>
+          <aside className={activeOverlay === "world" ? "world-inspector is-expanded" : "world-inspector is-collapsed"}>
             <button
               className="inspector-top"
               type="button"
-              aria-expanded={inspectorExpanded}
+              aria-expanded={activeOverlay === "world"}
               aria-label={inspectorExpanded ? (language === "pt" ? "Recolher detalhes do mundo" : "Collapse world details") : (language === "pt" ? "Expandir detalhes do mundo" : "Expand world details")}
-              onClick={() => setInspectorExpanded((value) => !value)}
+              onClick={() => setActiveOverlay((current) => current === "world" ? "none" : "world")}
             >
               <span>{t.selected}</span><span className="inspector-index">EXO / 001</span><ChevronDown className="inspector-toggle-icon" size={16}/>
             </button>
@@ -397,10 +403,10 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
               <button className="inspector-action" onClick={() => { setScienceVisited(true); setView("science"); }} disabled={!selected}>{t.inspect}<ChevronRight size={16}/></button>
             </div>
           </aside>
-          <div className="system-dock">
+          {activeOverlay === "systems" && <div className="system-dock">
             <div className="dock-heading"><span>{selected?.hostname ?? (language === "pt" ? "SISTEMA SELECIONADO" : "SELECTED SYSTEM")}</span><small>{systemPlanets.length} {language === "pt" ? "mundos" : "worlds"}</small></div>
             <div className="dock-worlds">{systemPlanets.map((planet) => <button key={planet.pl_name} className={selected?.pl_name === planet.pl_name ? "dock-world is-selected" : "dock-world"} onClick={() => selectPlanet(planet)}><span/><strong>{planet.pl_name}</strong></button>)}</div>
-          </div>
+          </div>}
           <div className="explore-bottom-note">{loading ? t.loading : error ? error : loadingMore ? t.loadingMore : t.note}</div>
         </section>
       ) : (
