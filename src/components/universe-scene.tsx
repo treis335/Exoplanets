@@ -984,7 +984,7 @@ function PolyHavenSurfaceAssets({ seed }: { seed: number }) {
    return { asset, position: surfacePoint(x, z, seed, 0.02), rotation: surfaceFrame(x, z), scale: THREE.MathUtils.lerp(range[0], range[1], random()) * (asset.role === "large-boulder" ? 0.8 : 0.55), key: asset.id || String(index) };
   });
  }, [assets, seed]);
- return <>{placements.map((item) => <PolyHavenAssetModel key={item.key} asset={item.asset} position={item.position} rotation={item.rotation} scale={item.scale}/>)}</>;
+ return <><Html fullscreen>{placements.length > 0 && <div aria-label="3D asset attribution" style={{ position: "fixed", left: 14, bottom: 12, zIndex: 5, padding: "5px 9px", borderRadius: 8, background: "rgba(5,12,22,.58)", color: "rgba(220,237,248,.72)", fontSize: 10, letterSpacing: ".04em", pointerEvents: "none" }}>3D assets: Poly Haven · CC0</div>}</Html>{placements.map((item) => <PolyHavenAssetModel key={item.key} asset={item.asset} position={item.position} rotation={item.rotation} scale={item.scale}/>)}</>;
 }
 
 function PlanetSurface({planet,moveStick,lookStick,sprint,jetpack,language,onBoardShip}:{planet:Exoplanet;moveStick:MutableRefObject<StickInput>;lookStick:MutableRefObject<StickInput>;sprint:MutableRefObject<boolean>;jetpack:MutableRefObject<boolean>;language:"en"|"pt";onBoardShip:()=>void}){
