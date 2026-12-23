@@ -133,7 +133,24 @@ function FirstPersonFlight() {
    camera.position.addScaledVector(movement.normalize(), Math.min(delta, .05) * 7.5 * boost);
   }
  });
- return <PointerLockControls />;
+ const cockpit = useRef<THREE.Group>(null);
+ useEffect(() => {
+  const frame = cockpit.current;
+  if (!frame) return;
+  camera.add(frame);
+  return () => { camera.remove(frame); };
+ }, [camera]);
+ return <><PointerLockControls /><group ref={cockpit} position={[0,-1.2,-2.15]}>
+  <mesh position={[0,-.13,0]}><boxGeometry args={[3.5,.56,.3]}/><meshStandardMaterial color="#111d2d" metalness={.82} roughness={.3}/></mesh>
+  <mesh position={[0,.19,-.08]}><boxGeometry args={[1.35,.27,.08]}/><meshStandardMaterial color="#203a50" metalness={.72} roughness={.24} emissive="#123b55" emissiveIntensity={.5}/></mesh>
+  <mesh position={[0,.19,-.025]}><boxGeometry args={[.92,.025,.018]}/><meshBasicMaterial color="#69e4ff"/></mesh>
+  <mesh position={[-1.58,.65,-.05]} rotation={[0,0,-.16]}><boxGeometry args={[.1,1.9,.13]}/><meshStandardMaterial color="#18283b" metalness={.78} roughness={.28}/></mesh>
+  <mesh position={[1.58,.65,-.05]} rotation={[0,0,.16]}><boxGeometry args={[.1,1.9,.13]}/><meshStandardMaterial color="#18283b" metalness={.78} roughness={.28}/></mesh>
+  <mesh position={[0,1.58,-.05]}><boxGeometry args={[3.18,.1,.13]}/><meshStandardMaterial color="#18283b" metalness={.78} roughness={.28}/></mesh>
+  <mesh position={[-1.51,.1,.02]}><boxGeometry args={[.018,1.1,.018]}/><meshBasicMaterial color="#55c9ef"/></mesh>
+  <mesh position={[1.51,.1,.02]}><boxGeometry args={[.018,1.1,.018]}/><meshBasicMaterial color="#55c9ef"/></mesh>
+  <mesh position={[0,-.13,.17]}><boxGeometry args={[1.9,.018,.012]}/><meshBasicMaterial color="#5bd9f5"/></mesh>
+ </group></>;
 }
 
 function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, onDestinationSelect, flightMode }: { planets: Exoplanet[]; selected: Exoplanet | null; visitedHosts: string[]; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void; onDestinationSelect?: (planet: Exoplanet, travel: () => void) => void; flightMode: boolean }) {
