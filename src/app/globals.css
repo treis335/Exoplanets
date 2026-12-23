@@ -2744,3 +2744,13 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
     z-index:200!important;
   }
 }
+
+
+/* The floating Search / World / System / Expedition launcher must not cover
+   planetary surface controls or the fullscreen / return-to-orbit actions. */
+@media(max-width:760px) {
+  .galaxy-app:has(.universe-scene-shell.is-surface-exploration) .scene-tools-launcher {
+    display:none!important;
+    pointer-events:none!important;
+  }
+}
