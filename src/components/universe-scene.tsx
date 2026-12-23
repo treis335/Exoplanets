@@ -408,7 +408,7 @@ function surfaceHeight(x:number,z:number,seed=0){
  return broad+ ridges + mountain - craterA*2.6 - craterB*1.7;
 }
 function PlanetSurface({planet,moveStick,lookStick}:{planet:Exoplanet;moveStick:MutableRefObject<StickInput>;lookStick:MutableRefObject<StickInput>}){
- const camera=useThree(state=>state.camera),keys=useRef(new Set<string>()),astronaut=useRef<THREE.Group>(null);
+ const camera=useThree(state=>state.camera),keys=useRef(new Set<string>()),astronaut=useRef<THREE.Group>(null),yaw=useRef(0),pitch=useRef(0);
  const leftLeg=useRef<THREE.Group>(null),rightLeg=useRef<THREE.Group>(null),leftArm=useRef<THREE.Group>(null),rightArm=useRef<THREE.Group>(null);
  const seed=useMemo(()=>Array.from(planet.pl_name).reduce((v,ch)=>(v*31+ch.charCodeAt(0))%1000003,17),[planet.pl_name]);
  const palette=useMemo(()=>typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?["#203b55","#6d9db3","#b6d2d5","#e4eced"]:typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?["#332b36","#65505a","#a36a4c","#d9a36e"]:["#263d45","#64715f","#9b8872","#d0c7b4"],[planet.pl_eqt]);
