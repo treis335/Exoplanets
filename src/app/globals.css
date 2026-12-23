@@ -2539,7 +2539,6 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .touch-stick::after { content:""; top:50%; left:13%; right:13%; width:auto; height:1px; }
  .touch-stick-label {
   position:absolute;
-  position:absolute;
   top:calc(100% + 7px);
   left:50%;
   transform:translateX(-50%);
