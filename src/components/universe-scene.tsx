@@ -83,14 +83,14 @@ function Planet({item,index,selected,orbits,onSelect}:{item:SystemPlanet;index:n
  };
  return <>
   {orbits&&<mesh rotation={[Math.PI/2.35,0,0]}>
-   <torusGeometry args={[d,selected?.016:.007,8,180]}/>
-   <meshBasicMaterial color={selected?"#c4efff":"#83cfe8"} transparent opacity={item.pl_orbsmax?(selected?.72:.28):.1}/>
+   <torusGeometry args={[d,selected ? .016 : .007,8,180]}/>
+   <meshBasicMaterial color={selected?"#c4efff":"#83cfe8"} transparent opacity={item.pl_orbsmax?(selected ? .72 : .28):.1}/>
   </mesh>}
   <group ref={group}>
    <group position={[d,0,0]}>
     <mesh ref={mesh} onClick={select} onPointerOver={e=>{e.stopPropagation();document.body.style.cursor="pointer"}} onPointerOut={()=>{document.body.style.cursor="auto"}}>
      <sphereGeometry args={[r,64,48]}/>
-     <meshStandardMaterial map={texture??undefined} color={tint} roughness={giant?.58:.88} metalness:.02}/>
+     <meshStandardMaterial map={texture??undefined} color={tint} roughness={giant ? .58 : .88} metalness={0.02}}/>
     </mesh>
     {known&&<mesh scale={r*1.075}>
      <sphereGeometry args={[1,48,36]}/>
@@ -112,7 +112,7 @@ function Planet({item,index,selected,orbits,onSelect}:{item:SystemPlanet;index:n
      <sphereGeometry args={[1,40,40]}/>
      <meshBasicMaterial color="#91dfff" transparent opacity={.13} side={THREE.BackSide}/>
     </mesh>}
-    <Html position={[0,r+(giant?.34:.22),0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}>
+    <Html position={[0,r+(giant ? .34 : .22),0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}>
      <span className={selected?"space-label space-label-selected":"space-label"}>{item.pl_name}</span>
     </Html>
    </group>
