@@ -1990,3 +1990,5 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .planet-surface-hud>strong { font-size:16px; }
  .planet-surface-hud>button { min-height:36px; }
 }
+
+.planet-surface-controls { padding-top:2px; color:#b5d3e6 !important; font-size:8px !important; letter-spacing:.025em; }
