@@ -210,6 +210,7 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick }: { onTelemetry:
 function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, onDestinationSelect, flightMode, navigation }: { planets: Exoplanet[]; selected: Exoplanet | null; visitedHosts: string[]; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void; onDestinationSelect?: (planet: Exoplanet, travel: () => void) => void; flightMode: boolean; navigation: MutableRefObject<StickInput> }) {
  const camera = useThree(state => state.camera);
  const gl = useThree(state => state.gl);
+ const controls = useRef<OrbitControlsImpl | null>(null);
  const dragOrigin = useRef<{x:number;y:number}|null>(null);
  const draggedMap = useRef(false);
  const flight = useRef<{ planet: Exoplanet; from: THREE.Vector3; to: THREE.Vector3; target: THREE.Vector3; elapsed: number } | null>(null);
@@ -284,6 +285,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
  const galaxyRef = useRef<THREE.Group>(null);
  useFrame((_, delta) => { if (galaxyRef.current) galaxyRef.current.rotation.y += delta * 0.004; });
  const selectedSystem = systems.find(s => s.planet.hostname === selected?.hostname);
+ useFrame((_, delta) => { const input=navigation.current,control=controls.current;if(!control||flight.current)return;if(Math.abs(input.x)>.015)control.rotateLeft(input.x*delta*1.25);if(input.y<-.015)control.dollyIn(1+(-input.y)*delta*1.7);else if(input.y>.015)control.dollyOut(1+input.y*delta*1.7);if(Math.abs(input.x)>.015||Math.abs(input.y)>.015)control.update(); });
  const beginTravel = (entry: typeof systems[number]) => {
   if (flight.current) return;
   const target = new THREE.Vector3(entry.x, entry.y, entry.z);
