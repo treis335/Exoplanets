@@ -1,1 +1,223 @@
-[]
+[
+  {
+    "id": "rock_07",
+    "name": "Rock 07",
+    "role": "surface-rock",
+    "note": "Irregular natural rock formation for planetary terrain.",
+    "model": "/assets/polyhaven/rock_07/rock_07_2k.gltf",
+    "scale": [
+      0.7,
+      1.8
+    ],
+    "source": "https://polyhaven.com/a/rock_07",
+    "sourceName": "Poly Haven",
+    "authors": [
+      "Jenelle van Heerden"
+    ],
+    "license": "CC0 1.0",
+    "files": [
+      {
+        "filename": "rock_07_2k.gltf",
+        "bytes": 2979,
+        "md5": "903924785f3c43703b77ffd692897814"
+      },
+      {
+        "filename": "rock_07.bin",
+        "bytes": 468936,
+        "md5": "817b2cfd1626cb06f18a825f87f58ec3"
+      },
+      {
+        "filename": "rock_07_arm_2k.jpg",
+        "bytes": 829879,
+        "md5": "b61dd56e72420bd1e08cc8f63c5e7e0e"
+      },
+      {
+        "filename": "rock_07_diff_2k.jpg",
+        "bytes": 2227207,
+        "md5": "21dec6e230e78a4a3758a93f1963e6a1"
+      },
+      {
+        "filename": "rock_07_nor_gl_2k.jpg",
+        "bytes": 2781907,
+        "md5": "a0842c476bfbb004d6e1a1f479f4512c"
+      }
+    ]
+  },
+  {
+    "id": "rock_09",
+    "name": "Rock 09",
+    "role": "surface-rock",
+    "note": "Secondary rock variation for surface scatter.",
+    "model": "/assets/polyhaven/rock_09/rock_09_2k.gltf",
+    "scale": [
+      0.6,
+      1.5
+    ],
+    "source": "https://polyhaven.com/a/rock_09",
+    "sourceName": "Poly Haven",
+    "authors": [
+      "Jenelle van Heerden"
+    ],
+    "license": "CC0 1.0",
+    "files": [
+      {
+        "filename": "rock_09_2k.gltf",
+        "bytes": 2745,
+        "md5": "8b5710ab01c1e4425b898757e5cdbcf2"
+      },
+      {
+        "filename": "rock_09_nor_gl_2k.jpg",
+        "bytes": 2565303,
+        "md5": "3af48ac431dd3a8ea323772a51553f63"
+      },
+      {
+        "filename": "rock_09_diff_2k.jpg",
+        "bytes": 2102702,
+        "md5": "7e40809bf4257cc23795d18b349fbfe9"
+      },
+      {
+        "filename": "rock_09.bin",
+        "bytes": 286592,
+        "md5": "6f2f71c9ca594566c1a3b29da27293a1"
+      },
+      {
+        "filename": "rock_09_arm_2k.jpg",
+        "bytes": 863180,
+        "md5": "4c994d22563b80849454e86bd4dfb6e4"
+      }
+    ]
+  },
+  {
+    "id": "boulder_01",
+    "name": "Boulder 01",
+    "role": "large-boulder",
+    "note": "Large landmark boulder for planetary exploration.",
+    "model": "/assets/polyhaven/boulder_01/boulder_01_2k.gltf",
+    "scale": [
+      1.8,
+      4.5
+    ],
+    "source": "https://polyhaven.com/a/boulder_01",
+    "sourceName": "Poly Haven",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "files": [
+      {
+        "filename": "boulder_01_2k.gltf",
+        "bytes": 2773,
+        "md5": "3ef4b3c88c898e12b096eeb40f1edbb9"
+      },
+      {
+        "filename": "boulder_01_nor_gl_2k.jpg",
+        "bytes": 4649207,
+        "md5": "73ee1783fca7605fd454f0af3e5b85fa"
+      },
+      {
+        "filename": "boulder_01_diff_2k.jpg",
+        "bytes": 3672483,
+        "md5": "63571077317c9a2d1db95894e0268a07"
+      },
+      {
+        "filename": "boulder_01.bin",
+        "bytes": 2938808,
+        "md5": "27a19fa031d8b4c3a09261f19c444dc5"
+      },
+      {
+        "filename": "boulder_01_arm_2k.jpg",
+        "bytes": 2273068,
+        "md5": "94c796dfd73f72b11e557cb2c05ff51e"
+      }
+    ]
+  },
+  {
+    "id": "rock_moss_set_02",
+    "name": "Rock Moss Set 02",
+    "role": "surface-rock-set",
+    "note": "Rock cluster for temperate and alien biomes.",
+    "model": "/assets/polyhaven/rock_moss_set_02/rock_moss_set_02_2k.gltf",
+    "scale": [
+      0.4,
+      1.2
+    ],
+    "source": "https://polyhaven.com/a/rock_moss_set_02",
+    "sourceName": "Poly Haven",
+    "authors": [
+      "Kless Gyzen"
+    ],
+    "license": "CC0 1.0",
+    "files": [
+      {
+        "filename": "rock_moss_set_02_2k.gltf",
+        "bytes": 11608,
+        "md5": "6161594df6870389d65b7d95fa6461b0"
+      },
+      {
+        "filename": "rock_moss_set_02_diff_2k.jpg",
+        "bytes": 750955,
+        "md5": "338ebc76d5472e04b93c603dccc10bdc"
+      },
+      {
+        "filename": "rock_moss_set_02.bin",
+        "bytes": 1316572,
+        "md5": "a63878339f14feceab7347cc28110eaa"
+      },
+      {
+        "filename": "rock_moss_set_02_nor_gl_2k.jpg",
+        "bytes": 1000512,
+        "md5": "18014eba605072a91ac27b2ba0ebc77a"
+      },
+      {
+        "filename": "rock_moss_set_02_rough_2k.jpg",
+        "bytes": 501755,
+        "md5": "802ec244c86d10888efad97737adc938"
+      }
+    ]
+  },
+  {
+    "id": "root_cluster_01",
+    "name": "Root Cluster 01",
+    "role": "alien-flora-prop",
+    "note": "Organic root cluster for biome dressing.",
+    "model": "/assets/polyhaven/root_cluster_01/root_cluster_01_2k.gltf",
+    "scale": [
+      0.7,
+      1.6
+    ],
+    "source": "https://polyhaven.com/a/root_cluster_01",
+    "sourceName": "Poly Haven",
+    "authors": [
+      "Jenelle van Heerden",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "files": [
+      {
+        "filename": "root_cluster_01_2k.gltf",
+        "bytes": 2827,
+        "md5": "cfed27a4c46c61ebd124494fe4eaede1"
+      },
+      {
+        "filename": "root_cluster_01_nor_gl_2k.jpg",
+        "bytes": 5418365,
+        "md5": "9251fc177b386568e4782afe03b408ed"
+      },
+      {
+        "filename": "root_cluster_01_arm_2k.jpg",
+        "bytes": 3297801,
+        "md5": "e7d5c143f9a1c968c6e86c91eae38869"
+      },
+      {
+        "filename": "root_cluster_01_diff_2k.jpg",
+        "bytes": 3014259,
+        "md5": "6115a68677c10ee6867f85f60f69b009"
+      },
+      {
+        "filename": "root_cluster_01.bin",
+        "bytes": 6464764,
+        "md5": "0e64cb42ea471829b95151e08888d8e1"
+      }
+    ]
+  }
+]
