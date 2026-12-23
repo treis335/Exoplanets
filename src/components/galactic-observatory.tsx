@@ -277,8 +277,8 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
             <Icon size={19}/><span>{item.label}</span>
           </button>;
         })}
-        <div className="rail-more-wrap">
-          <button type="button" className={secondaryNav.some((item) => item.id === view) ? "rail-link rail-more is-active" : "rail-link rail-more"} onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen}>
+        <div className="rail-more-wrap" ref={moreWrapRef}>
+          <button ref={moreTriggerRef} type="button" className={secondaryNav.some((item) => item.id === view) ? "rail-link rail-more is-active" : "rail-link rail-more"} onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-controls="galaxy-more-menu" aria-haspopup="menu">
             <SlidersHorizontal size={19}/><span>{language === "pt" ? "Mais" : "More"}</span><ChevronDown size={12}/>
           </button>
           {moreOpen && <div id="galaxy-more-menu" className="rail-more-menu" role="menu" aria-label={language === "pt" ? "Mais secções" : "More sections"}>{secondaryNav.map((item) => { const Icon = item.icon; return <button type="button" role="menuitem" key={item.id} className={view === item.id ? "is-active" : ""} onClick={() => { setView(item.id); setMoreOpen(false); setSearchOpen(false); }}><Icon size={17}/><span>{item.label}</span>{view === item.id && <span className="rail-menu-current">{language === "pt" ? "ATUAL" : "CURRENT"}</span>}</button>; })}</div>}
