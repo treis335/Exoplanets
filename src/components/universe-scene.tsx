@@ -277,8 +277,8 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint, viewMode
    camera.position.copy(shipPosition.current);
    camera.quaternion.copy(quaternion.current);
   }else{
-   camera.position.copy(shipPosition.current).addScaledVector(forward.current,-9).add(new THREE.Vector3(0,3.1,0));
-   camera.lookAt(shipPosition.current.clone().addScaledVector(forward.current,2.2));
+   camera.position.copy(shipPosition.current).addScaledVector(forward.current,-2.15).add(new THREE.Vector3(0,.72,0));
+   camera.lookAt(shipPosition.current.clone().addScaledVector(forward.current,.38));
    camera.rotateZ(shipRotation.current.z*.55);
   }
   if(flameLeft.current&&flameRight.current){
@@ -294,7 +294,7 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint, viewMode
  });
  return <>
   <PointerLockControls />
-  <group ref={shipModel} visible={viewMode==="chase"}>
+  <group ref={shipModel} visible={viewMode==="chase"} scale={0.12}>
    {/* Exterior hull: layered alloy fuselage, swept wings, canopy and engine nacelles. */}
    <mesh rotation={[Math.PI/2,0,0]} castShadow receiveShadow><cylinderGeometry args={[.43,.31,3.25,12,1]}/><meshStandardMaterial color="#aebfce" metalness={.82} roughness={.28}/></mesh>
    <mesh position={[0,0,-1.82]} rotation={[-Math.PI/2,0,0]} castShadow><coneGeometry args={[.42,1.35,12]}/><meshStandardMaterial color="#dce8f1" metalness={.72} roughness={.24}/></mesh>
