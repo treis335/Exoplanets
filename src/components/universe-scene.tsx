@@ -14,7 +14,7 @@ const text = {
  en:{galaxy:"Star map",systemMode:"System",galaxyMode:"Galaxy",mapped:"mapped systems",projection:"3D galactic projection · distances compressed for visibility",system:"Planetary system",reference:"Deep-space view",referenceNote:"Catalogue unavailable · showing an uncharted deep-space view instead of sample planets",worlds:"worlds",auto:"Auto orbit",pause:"Pause",orbits:"Orbit paths",hidden:"Paths hidden",drag:"Drag · Zoom · Select",scale:"Orbital spacing is logarithmic; missing distances and orbital animation are illustrative. Temperature tint is a visual cue, not observed surface colour.",noRadius:"Radius unavailable",reset:"Reset view",mapControls:"Drag to explore · scroll to zoom · click a star to select",destination:"Destination selected",travel:"Travel to system",cockpit:"Enter cockpit",exitCockpit:"Exit cockpit",flightHint:"WASD gentle flight · Q/E rise and descend · Shift careful acceleration · move mouse to look",lockHint:"Click the view to capture mouse · Esc to release"},
  pt:{galaxy:"Mapa estelar",systemMode:"Sistema",galaxyMode:"Galáxia",mapped:"sistemas mapeados",projection:"Projeção galáctica 3D · distâncias comprimidas para visualização",system:"Sistema planetário",reference:"Vista do espaço profundo",referenceNote:"Catálogo indisponível · a mostrar uma região espacial por mapear, sem planetas de exemplo",worlds:"mundos",auto:"Órbita automática",pause:"Pausar",orbits:"Órbitas",hidden:"Órbitas ocultas",drag:"Arrasta · Amplia · Seleciona",scale:"O espaçamento orbital usa escala logarítmica; distâncias em falta e animação são ilustrativas. A cor sugere temperatura, não é uma cor observada da superfície.",noRadius:"Raio indisponível",reset:"Recentrar vista",mapControls:"Arrasta · amplia · clica numa estrela para selecionar",destination:"Destino selecionado",travel:"Viajar para o sistema",cockpit:"Entrar no cockpit",exitCockpit:"Sair do cockpit",flightHint:"WASD voo suave · Q/E subir e descer · Shift acelerar com cuidado · rato para olhar",lockHint:"Clica na vista para capturar o rato · Esc para libertar"}
 };
-function makePlanetTexture(item:SystemPlanet){
+function makePlanetTexture(item:Pick<SystemPlanet,"pl_name"|"pl_eqt"|"pl_rade">){
  const canvas=document.createElement("canvas");
  canvas.width=768;canvas.height=384;
  const ctx=canvas.getContext("2d");
@@ -70,7 +70,8 @@ function Planet({item,index,selected,orbits,onSelect}:{item:SystemPlanet;index:n
  const speed=item.pl_orbper&&item.pl_orbper>0?THREE.MathUtils.clamp(1.15/Math.sqrt(item.pl_orbper),.025,.42):.075+index*.012;
  const d=distance(item.pl_orbsmax,index);
  const tint=colour(item.pl_eqt,known);
- const texture=useMemo(()=>makePlanetTexture(item),[item.pl_name,item.pl_eqt,item.pl_rade]);
+ const {pl_name,pl_eqt,pl_rade}=item;
+ const texture=useMemo(()=>makePlanetTexture({pl_name,pl_eqt,pl_rade}),[pl_name,pl_eqt,pl_rade]);
  useEffect(()=>()=>texture?.dispose(),[texture]);
  useFrame((_,dt)=>{
   if(group.current)group.current.rotation.y+=dt*speed;
@@ -560,7 +561,7 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
  });
  return <><ambientLight intensity={.18}/><Stars radius={100} depth={65} count={3200} factor={3.5} saturation={.3} fade speed={.16}/><pointLight position={[0,0,0]} intensity={125} distance={24} decay={2} color={starColour}/>
  <group position={[.35,-.15,0]}><mesh ref={star}><sphereGeometry args={[starRadius,72,72]}/><meshStandardMaterial color={starColour} emissive={starColour} emissiveIntensity={2.5} roughness={.28}/></mesh><mesh scale={starRadius*1.34}><sphereGeometry args={[1,48,48]}/><meshBasicMaterial color={starColour} transparent opacity={.11} side={THREE.BackSide}/></mesh><Html position={[0,starRadius+.34,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{planet?.hostname??(language==="pt"?"Região por mapear":"Uncharted region")}</span></Html>
- {system.map((item,i)=><Planet key={item.pl_name} item={item} index={i} texture={texture} selected={item.pl_name===planet?.pl_name} orbits={orbits} onSelect={(position)=>{focusWorld(item,position);onSelect?.(item as Exoplanet)}}/>)}</group>
+ {system.map((item,i)=><Planet key={item.pl_name} item={item} index={i} selected={item.pl_name===planet?.pl_name} orbits={orbits} onSelect={(position)=>{focusWorld(item,position);onSelect?.(item as Exoplanet)}}/>)}</group>
  <OrbitControls ref={controls} enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.62} zoomSpeed={.78} autoRotate={auto} autoRotateSpeed={.48} minDistance={.65} maxDistance={18} minPolarAngle={Math.PI/3.2} maxPolarAngle={Math.PI/1.65}/></>
 }
 
