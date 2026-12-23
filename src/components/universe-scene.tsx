@@ -365,6 +365,72 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint }: { onTe
  </group></>;
 }
 
+
+function CinematicNebula() {
+ const material=useRef<THREE.ShaderMaterial>(null);
+ useFrame(({clock})=>{if(material.current)material.current.uniforms.uTime.value=clock.elapsedTime});
+ const vertexShader=`
+ varying vec2 vUv;
+ void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
+ `;
+ const fragmentShader=`
+ uniform float uTime;
+ varying vec2 vUv;
+ float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float noise(vec3 x){
+  vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+ }
+ float fbm(vec3 p){float v=0.0,a=.52;for(int i=0;i<5;i++){v+=noise(p)*a;p*=2.03;a*=.5;}return v;}
+ void main(){
+  vec2 uv=vUv;
+  vec3 p=vec3(uv.x*7.0,uv.y*4.2,uTime*.012);
+  float warp=fbm(p+vec3(0.0,0.0,.4));
+  float cloud=fbm(p+vec3(warp*1.8,-warp*1.2,0.0));
+  float wisps=smoothstep(.43,.82,cloud)*smoothstep(.15,.72,fbm(p*1.7+4.0));
+  float veil=smoothstep(.42,.88,fbm(p*.48+vec3(3.0,1.0,0.0)))*.32;
+  float alpha=clamp(wisps*.72+veil,0.0,.52);
+  vec3 deep=vec3(.035,.075,.19);
+  vec3 violet=vec3(.28,.16,.53);
+  vec3 cyan=vec3(.08,.39,.52);
+  vec3 colour=mix(deep,violet,smoothstep(.42,.78,cloud));
+  colour=mix(colour,cyan,smoothstep(.62,.91,fbm(p*1.35+8.0))*.72);
+  gl_FragColor=vec4(colour,alpha);
+ }
+ `;
+ return <mesh scale={[68,48,68]} renderOrder={-2}>
+  <sphereGeometry args={[1,64,48]}/>
+  <shaderMaterial ref={material} vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uTime:{value:0}}} side={THREE.BackSide} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false}/>
+ </mesh>;
+}
+
+function GalaxyStarfield({geometry}:{geometry:THREE.BufferGeometry}) {
+ const stars=useMemo(()=>{
+  const source=geometry.getAttribute("position") as THREE.BufferAttribute;
+  const count=source.count;
+  const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,6),new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),count);
+  const transform=new THREE.Object3D();
+  const tint=new THREE.Color();
+  for(let i=0;i<count;i++){
+   transform.position.fromBufferAttribute(source,i);
+   const seed=(i*16807%2147483647)/2147483647;
+   const radius=.012+seed*.035;
+   transform.scale.setScalar(radius);
+   transform.updateMatrix();
+   mesh.setMatrixAt(i,transform.matrix);
+   tint.setHSL(.54+seed*.22,.28+seed*.45,.68+seed*.3);
+   mesh.setColorAt(i,tint);
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  mesh.computeBoundingSphere();
+  return mesh;
+ },[geometry]);
+ useEffect(()=>()=>{stars.geometry.dispose();(stars.material as THREE.Material).dispose()},[stars]);
+ return <primitive object={stars}/>;
+}
+
 function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTravelStart, onDestinationSelect, flightMode, navigation }: { planets: Exoplanet[]; selected: Exoplanet | null; visitedHosts: string[]; language: "en" | "pt"; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void; onDestinationSelect?: (planet: Exoplanet, travel: () => void) => void; flightMode: boolean; navigation: MutableRefObject<StickInput> }) {
  const camera = useThree(state => state.camera);
  const gl = useThree(state => state.gl);
@@ -552,8 +618,9 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
  });
  return <>
   <Html fullscreen><div className="mobile-system-picker"><small>{language==="pt"?"ESCOLHE UM SISTEMA":"CHOOSE A STAR SYSTEM"}</small><div>{systems.slice().sort((a,b)=>a.distance-b.distance).slice(0,10).map(entry=><button type="button" key={entry.planet.hostname} onClick={()=>beginTravel(entry)}>{entry.planet.hostname}</button>)}</div></div></Html>
-  <ambientLight intensity={.75}/>
-  <Stars radius={85} depth={55} count={isFlying ? 2800 : 1900} factor={isFlying ? 3.4 : 3} saturation={.25} fade speed={isFlying ? .85 : .12}/>
+  <ambientLight intensity={.48}/>
+  <CinematicNebula/>
+  <Stars radius={105} depth={55} count={isFlying ? 2800 : 1900} factor={isFlying ? 3.4 : 3} saturation={.25} fade speed={isFlying ? .85 : .12}/>
   {isFlying && <WarpField/>}
   {approaching && <group position={[approaching.x, approaching.y, approaching.z]}>
    <mesh><sphereGeometry args={[.68,64,64]}/><meshStandardMaterial color={colour(approaching.planet.pl_eqt,true)} emissive={colour(approaching.planet.pl_eqt,true)} emissiveIntensity={.22} roughness={.82}/></mesh>
@@ -562,7 +629,7 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
    <pointLight color="#8fdfff" intensity={2.2} distance={8}/>
   </group>}
   <group ref={galaxyRef} rotation={[-0.34, 0.08, 0]}>
-   <points geometry={spiralGeometry}><pointsMaterial color="#8daeff" size={0.075} sizeAttenuation transparent opacity={0.72} depthWrite={false}/></points>
+   <GalaxyStarfield geometry={spiralGeometry}/>
    <mesh><sphereGeometry args={[1.15, 32, 32]}/><meshBasicMaterial color="#b6a5ff" transparent opacity={0.075}/></mesh>
    <mesh scale={1.8}><sphereGeometry args={[1.15, 32, 32]}/><meshBasicMaterial color="#7dcfff" transparent opacity={0.035} side={THREE.BackSide}/></mesh>
   </group>
