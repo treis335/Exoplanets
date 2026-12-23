@@ -92,8 +92,11 @@ function WarpField() {
  return <lineSegments geometry={geometry}><lineBasicMaterial color="#a6eaff" transparent opacity={.56} depthWrite={false}/></lineSegments>;
 }
 
-function FirstPersonFlight() {
+type FlightTelemetry = { speed: number; verticalSpeed: number; boosting: boolean };
+
+function FirstPersonFlight({ onTelemetry }: { onTelemetry: (telemetry: FlightTelemetry) => void }) {
  const camera = useThree(state => state.camera);
+ const telemetryClock = useRef(0);
  const keys = useRef(new Set<string>());
  const velocity = useRef(new THREE.Vector3());
  useEffect(() => {
@@ -140,6 +143,16 @@ function FirstPersonFlight() {
   const response = movement.lengthSq() > 0 ? 1.15 : .62;
   velocity.current.lerp(targetVelocity, 1 - Math.exp(-response * delta));
   camera.position.addScaledVector(velocity.current, delta);
+
+  telemetryClock.current += delta;
+  if (telemetryClock.current >= .2) {
+   telemetryClock.current = 0;
+   onTelemetry({
+    speed: velocity.current.length(),
+    verticalSpeed: velocity.current.y,
+    boosting,
+   });
+  }
 
   const bank = input.has("KeyA") ? .035 : input.has("KeyD") ? -.035 : 0;
   camera.rotation.z = THREE.MathUtils.damp(camera.rotation.z, bank, 3.8, delta);
@@ -383,6 +396,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  const [renderDpr,setRenderDpr]=useState(1.1);
  const [travelling,setTravelling]=useState(false);
  const [flightMode,setFlightMode]=useState(false);
+ const [flightTelemetry,setFlightTelemetry]=useState<FlightTelemetry>({speed:0,verticalSpeed:0,boosting:false});
  const shellRef=useRef<HTMLDivElement>(null);
   const [destination,setDestination]=useState<{planet:Exoplanet;travel:()=>void}|null>(null);
  const [bridgeOpen,setBridgeOpen]=useState(false);
@@ -402,12 +416,12 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
     {mode === "galaxy"
      ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} flightMode={flightMode} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
      : mode === "system" ? <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/> : null}
-    {mode === "galaxy" && flightMode && <FirstPersonFlight/>}
+    {mode === "galaxy" && flightMode && <FirstPersonFlight onTelemetry={setFlightTelemetry}/>}
     {mode === "surface" && focusedPlanet && <PlanetSurface planet={focusedPlanet}/>}
    </Canvas>
    {mode === "surface" && focusedPlanet && <><aside className="planet-surface-hud"><span>{language==="pt"?"ODYSSEY / EXPLORAÇÃO À SUPERFÍCIE":"ODYSSEY / SURFACE EXPLORATION"}</span><strong>{focusedPlanet.pl_name}</strong><small>{language==="pt"?"Exploração procedural artística · superfície não observada":"Artistic procedural exploration · unobserved surface"}</small><small className="planet-surface-controls">{language==="pt"?"WASD mover · rato olhar · Shift correr":"WASD mover · rato olhar · Shift correr"}</small></aside><button type="button" className="surface-return-orbit" onClick={()=>{if(document.pointerLockElement)document.exitPointerLock();setMode("system");setSceneRevision(value=>value+1)}}><Orbit size={16}/><span>{language==="pt"?"REGRESSAR À ÓRBITA":"RETURN TO ORBIT"}</span><kbd>ESC</kbd></button><div className="surface-avatar-hud"><span className="surface-avatar-dot"/><span>{language==="pt"?"MODO ASTRONAUTA · 3.ª PESSOA":"ASTRONAUT MODE · 3RD PERSON"}</span></div></>}
    {mode === "galaxy" && !flightMode && !travelling && <button type="button" className="cockpit-enter-button" onClick={enterCockpit}><Maximize2 size={14}/>{t.cockpit}</button>}
-   {mode === "galaxy" && (flightMode || travelling) && <><div className="odyssey-cockpit-overlay" aria-hidden="true"><div className="cockpit-canopy-top"/><div className="cockpit-canopy-left"/><div className="cockpit-canopy-right"/><div className="cockpit-dashboard"><div className="cockpit-screen cockpit-screen-left"><small>TACTICAL SCAN</small><i/><i/><div className="cockpit-radar"><b/></div><em>SECTOR 04 · LIVE</em></div><div className="cockpit-screen cockpit-screen-main"><small>FLIGHT NAVIGATION</small><i/><b/><i/><em>ODYSSEY · NAV READY</em></div><div className="cockpit-screen cockpit-screen-right"><small>SHIP SYSTEMS</small><i/><i/><div className="cockpit-system-readouts"><span>O₂ <b>98%</b></span><span>CORE <b>100%</b></span></div><em>ALL SYSTEMS NOMINAL</em></div><div className="cockpit-flight-stick"><i/></div><div className="cockpit-dashboard-light"/></div></div><div className="cockpit-reticle" aria-hidden="true"><i/><b/></div><div className="cockpit-flight-hud"><span>ODYSSEY / {flightMode ? "MANUAL FLIGHT" : "AUTOPILOT"}</span><strong>{flightMode ? t.flightHint : (language === "pt" ? "A nave está a aproximar-se do mundo selecionado" : "The ship is approaching the selected world")}</strong><small>{flightMode ? t.lockHint : (language === "pt" ? "Aproximação automática · mantém a vista no planeta" : "Autopilot approach · keep your eyes on the planet")}</small></div>{flightMode && <button type="button" className="cockpit-exit-button" onClick={exitCockpit}><X size={14}/>{t.exitCockpit}</button>}</>}
+   {mode === "galaxy" && (flightMode || travelling) && <><div className="odyssey-cockpit-overlay" aria-hidden="true"><div className="cockpit-canopy-top"/><div className="cockpit-canopy-left"/><div className="cockpit-canopy-right"/><div className="cockpit-dashboard"><div className="cockpit-screen cockpit-screen-left"><small>TACTICAL SCAN</small><i/><i/><div className="cockpit-radar"><b/></div><em>SECTOR 04 · LIVE</em></div><div className="cockpit-screen cockpit-screen-main"><small>FLIGHT NAVIGATION</small><i/><b/><i/><em>ODYSSEY · NAV READY</em></div><div className="cockpit-screen cockpit-screen-right"><small>SHIP SYSTEMS</small><i/><i/><div className="cockpit-system-readouts"><span>VELOCITY <b>{flightTelemetry.speed.toFixed(1)} u/s</b></span><span>VERTICAL <b>{flightTelemetry.verticalSpeed >= 0 ? "+" : ""}{flightTelemetry.verticalSpeed.toFixed(1)}</b></span><span>THRUST <b>{flightTelemetry.boosting ? "BOOST" : "CRUISE"}</b></span></div><em>ALL SYSTEMS NOMINAL</em></div><div className="cockpit-flight-stick"><i/></div><div className="cockpit-dashboard-light"/></div></div><div className="cockpit-reticle" aria-hidden="true"><i/><b/></div><div className="cockpit-flight-hud"><span>ODYSSEY / {flightMode ? "MANUAL FLIGHT" : "AUTOPILOT"}</span><strong>{flightMode ? t.flightHint : (language === "pt" ? "A nave está a aproximar-se do mundo selecionado" : "The ship is approaching the selected world")}</strong><small>{flightMode ? t.lockHint : (language === "pt" ? "Aproximação automática · mantém a vista no planeta" : "Autopilot approach · keep your eyes on the planet")}</small></div>{flightMode && <button type="button" className="cockpit-exit-button" onClick={exitCockpit}><X size={14}/>{t.exitCockpit}</button>}</>}
    {mode === "galaxy" && destination && !travelling && !flightMode && <aside className="galaxy-destination-card" aria-live="polite"><div className="galaxy-destination-copy"><small>{t.destination}</small><strong>{destination.planet.hostname}</strong><span>{typeof destination.planet.sy_dist === "number" ? (destination.planet.sy_dist * 3.26156).toLocaleString(language === "pt" ? "pt-PT" : "en-US",{maximumFractionDigits:1}) + " ly" : (language === "pt" ? "Distância indisponível" : "Distance unavailable")}</span></div><button type="button" onClick={destination.travel}><Sparkles size={14}/>{t.travel}</button><button type="button" className="galaxy-destination-close" onClick={() => { setDestination(null); }} aria-label={language === "pt" ? "Cancelar destino" : "Clear destination"}><X size={15}/></button></aside>}
    {travelling && <div className="planet-approach-status" role="status" aria-live="polite"><span/><strong>{language === "pt" ? "APROXIMAÇÃO PLANETÁRIA" : "PLANETARY APPROACH"}</strong><small>{language === "pt" ? "Aproximação visual contínua" : "Continuous visual approach"}</small></div>}
    {mode !== "surface" && <button type="button" className={bridgeOpen ? "odyssey-bridge-trigger is-active" : "odyssey-bridge-trigger"} onClick={() => setBridgeOpen(value => !value)} aria-expanded={bridgeOpen} aria-controls="odyssey-bridge-panel"><Sparkles size={13}/><span>{language === "pt" ? "PONTE DE COMANDO" : "MISSION BRIDGE"}</span><i/></button>}
