@@ -285,7 +285,21 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
  const galaxyRef = useRef<THREE.Group>(null);
  useFrame((_, delta) => { if (galaxyRef.current) galaxyRef.current.rotation.y += delta * 0.004; });
  const selectedSystem = systems.find(s => s.planet.hostname === selected?.hostname);
- useFrame((_, delta) => { const input=navigation.current,control=controls.current;if(!control||flight.current)return;if(Math.abs(input.x)>.015)control.rotateLeft(input.x*delta*1.25);if(input.y<-.015)control.dollyIn(1+(-input.y)*delta*1.7);else if(input.y>.015)control.dollyOut(1+input.y*delta*1.7);if(Math.abs(input.x)>.015||Math.abs(input.y)>.015)control.update(); });
+ useFrame((_, delta) => {
+   const input = navigation.current;
+   const control = controls.current;
+   if (!control || flight.current) return;
+   if (Math.abs(input.x) <= .015 && Math.abs(input.y) <= .015) return;
+   const offset = camera.position.clone().sub(control.target);
+   const spherical = new THREE.Spherical().setFromVector3(offset);
+   spherical.theta -= input.x * delta * 1.25;
+   if (input.y < -.015) spherical.radius *= 1 - Math.min(.08, (-input.y) * delta * 1.7);
+   else if (input.y > .015) spherical.radius *= 1 + Math.min(.08, input.y * delta * 1.7);
+   spherical.radius = THREE.MathUtils.clamp(spherical.radius, 4, 58);
+   camera.position.copy(control.target).add(new THREE.Vector3().setFromSpherical(spherical));
+   camera.lookAt(control.target);
+   control.update();
+  });
  const beginTravel = (entry: typeof systems[number]) => {
   if (flight.current) return;
   const target = new THREE.Vector3(entry.x, entry.y, entry.z);
