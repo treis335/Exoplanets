@@ -196,6 +196,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
     <button type="button" className={mode === "system" ? "is-active" : ""} onClick={() => setMode("system")} aria-pressed={mode === "system"}><Orbit size={13}/>{t.systemMode}</button>
    </div>
    {mode === "galaxy" && <div className="scene-fallback-note galaxy-map-note"><Sparkles size={13}/><span>{planets.length ? new Set(planets.filter(p => p.hostname && typeof p.ra === "number" && typeof p.dec === "number" && typeof p.sy_dist === "number").map(p => p.hostname)).size.toLocaleString(language === "pt" ? "pt-PT" : "en-US") + " " + t.mapped : t.referenceNote}<br/>{t.projection}</span></div>}
+   {mode === "galaxy" && <div className="galaxy-progress-legend"><span><i className="is-visited"/> {language === "pt" ? "Visitados" : "Visited"}</span><span><i/> {language === "pt" ? "Por explorar" : "Unexplored"}</span></div>}
    {mode === "system" && !planet && <div className="scene-fallback-note"><Sparkles size={13}/><span>{t.referenceNote}</span></div>}
    {mode === "system" && <div className="scene-system-dock">
     <div className="scene-dock-heading"><span><Sparkles size={12}/>{planet ? t.system : t.reference}</span><small>{system.length} {t.worlds}</small></div>
