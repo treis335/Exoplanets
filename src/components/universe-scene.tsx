@@ -910,6 +910,42 @@ function SurfaceWorldEnvironment({seed,temperature}:{seed:number;temperature:num
  return <><mesh geometry={world.skyGeometry} material={world.skyMaterial} frustumCulled={false}/><primitive object={world.ridges}/><primitive object={world.trunks}/><primitive object={world.crowns}/><primitive object={world.pods}/><points geometry={world.dustGeometry} material={world.dustMaterial} frustumCulled={false}/></>;
 }
 
+function FaunaCreature({position,rotation,scale,tint,glow,index}:{position:THREE.Vector3;rotation:THREE.Quaternion;scale:number;tint:string;glow:string;index:number}){
+ const body=useRef<THREE.Group>(null);
+ useFrame(({clock})=>{if(body.current){body.current.position.y=.12+Math.sin(clock.elapsedTime*1.7+index)*.055;body.current.rotation.y=Math.sin(clock.elapsedTime*.55+index)*.12}});
+ return <group position={position} quaternion={rotation} scale={scale}>
+  <group ref={body}>
+   <mesh position={[0,.58,0]} scale={[.42,.28,.7]} castShadow><sphereGeometry args={[1,24,18]}/><meshPhysicalMaterial color={tint} roughness={.34} metalness={.2} clearcoat={.7}/></mesh>
+   <mesh position={[0,.61,-.58]} scale={[.29,.24,.3]} castShadow><sphereGeometry args={[1,22,16]}/><meshPhysicalMaterial color={tint} roughness={.28} metalness={.18}/></mesh>
+   <mesh position={[0,.68,-.78]}><sphereGeometry args={[.12,16,12]}/><meshBasicMaterial color={glow}/></mesh>
+   {[-1,1].map(side=><group key={side}>
+    <mesh position={[side*.2,.75,-.82]}><sphereGeometry args={[.065,14,10]}/><meshBasicMaterial color={glow}/></mesh>
+    <mesh position={[side*.32,.56,-.52]} rotation={[0,0,side*.4]}><capsuleGeometry args={[.035,.35,4,8]}/><meshStandardMaterial color={tint} roughness={.4}/></mesh>
+    {[0,1,2].map(leg=><group key={leg} position={[side*.28,.43,.34-leg*.31]} rotation={[0,0,side*(.72+leg*.09)]}>
+     <mesh position={[side*.22,-.13,0]} rotation={[0,0,-side*.75]}><capsuleGeometry args={[.055,.34,4,8]}/><meshStandardMaterial color={tint} roughness={.48}/></mesh>
+     <mesh position={[side*.39,-.27,-.015]} rotation={[0,0,-side*.28]}><capsuleGeometry args={[.035,.25,4,8]}/><meshStandardMaterial color={tint} roughness={.5}/></mesh>
+    </group>)}
+   </group>)}
+   <mesh position={[0,.86,.06]} scale={[.2,.12,.34]}><sphereGeometry args={[1,18,12]}/><meshStandardMaterial color={glow} emissive={glow} emissiveIntensity={.55} roughness={.3}/></mesh>
+   {[-.14,0,.14].map(x=><mesh key={x} position={[x,.96,.08]}><sphereGeometry args={[.045,10,8]}/><meshBasicMaterial color="#eaffff"/></mesh>)}
+  </group>
+ </group>;
+}
+function AlienFauna({seed,temperature}:{seed:number;temperature:number|null|undefined}){
+ const creatures=useMemo(()=>{
+  let state=(seed*104729+15485863)%2147483647;
+  const random=()=>{state=(state*16807)%2147483647;return(state-1)/2147483646};
+  return Array.from({length:11},(_,index)=>{
+   const angle=random()*Math.PI*2,distance=18+random()*77,x=Math.cos(angle)*distance,z=-12+Math.sin(angle)*distance;
+   const point=surfacePoint(x,z,seed,.16+random()*.12);
+   return {index,position:point,rotation:surfaceFrame(x,z),scale:.62+random()*.58};
+  });
+ },[seed]);
+ const cold=typeof temperature==="number"&&temperature<220,hot=typeof temperature==="number"&&temperature>450;
+ const tint=cold?"#86aebc":hot?"#9b6556":"#668e78",glow=cold?"#9ceaff":hot?"#ffb16e":"#9cf2c8";
+ return <>{creatures.map(creature=><FaunaCreature key={creature.index} {...creature} tint={tint} glow={glow}/>)}</>;
+}
+
 function PlanetSurface({planet,moveStick,lookStick,sprint,jetpack,language,onBoardShip}:{planet:Exoplanet;moveStick:MutableRefObject<StickInput>;lookStick:MutableRefObject<StickInput>;sprint:MutableRefObject<boolean>;jetpack:MutableRefObject<boolean>;language:"en"|"pt";onBoardShip:()=>void}){
  const camera=useThree(state=>state.camera),canvas=useThree(state=>state.gl.domElement),keys=useRef(new Set<string>()),astronaut=useRef<THREE.Group>(null),yaw=useRef(0),pitch=useRef(0),lookPointer=useRef<number|null>(null),lastPointer=useRef({x:0,y:0});
  const [nearbyObject,setNearbyObject]=useState<string|null>(null),[openedObject,setOpenedObject]=useState<string|null>(null),[recoveredItems,setRecoveredItems]=useState<string[]>([]),[nearbyShip,setNearbyShip]=useState(false),[jetpackFuel,setJetpackFuel]=useState(100);
@@ -956,7 +992,7 @@ wasJetpackActive.current=jetpackActive;const altitude=Math.max(0,p.position.leng
 const coords=(()=>{const lat=Math.asin(THREE.MathUtils.clamp(radial.y,-1,1)),lon=Math.atan2(radial.x,radial.z);return{x:lon*SURFACE_RADIUS*Math.max(.2,Math.cos(lat)),z:lat*SURFACE_RADIUS}})();p.quaternion.copy(surfaceFrame(coords.x,coords.z));p.rotateY(-yaw.current);
 const gait=moving?Math.sin(Date.now()*.012*(isSprinting?1.5:1))*.58:0;if(leftLeg.current)leftLeg.current.rotation.x=gait;if(rightLeg.current)rightLeg.current.rotation.x=-gait;if(leftArm.current)leftArm.current.rotation.x=-gait*.72;if(rightArm.current)rightArm.current.rotation.x=gait*.72;
 const desired=p.position.clone().addScaledVector(radial,3.05).addScaledVector(forward,-7.2);camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.up.copy(radial);camera.lookAt(p.position.clone().addScaledVector(radial,1.35).addScaledVector(view,5))}});
- return <><Html fullscreen><div className="jetpack-status-hud" aria-label={language==="pt"?"Combustível do jetpack":"Jetpack fuel"}><span>JETPACK</span><strong>{Math.round(jetpackFuel)}%</strong><i><b style={{width:`${jetpackFuel}%`}}/></i></div></Html><color attach="background" args={["#070d18"]}/><fog attach="fog" args={["#0b1725",48,205]}/><ambientLight intensity={.24} color="#a8c6e8"/><hemisphereLight args={["#b9d9f3","#302d2b",.48]}/><directionalLight position={[-110,82,-145]} intensity={3.1} color="#fff0d6" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-near={1} shadow-camera-far={260} shadow-camera-left={-125} shadow-camera-right={125} shadow-camera-top={125} shadow-camera-bottom={-125} shadow-bias={-.00012}/><mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color={typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?"#b6e4ff":typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?"#ff9b72":"#ffd8a1"}/></mesh><Stars radius={190} depth={90} count={3000} factor={4} saturation={.25} fade speed={.12}/><SurfaceWorldEnvironment seed={seed} temperature={planet.pl_eqt}/><mesh geometry={geometry} receiveShadow castShadow material={surfaceMaterial}/><PlanetAtmosphere temperature={planet.pl_eqt}/><SurfaceGeology seed={seed}/>{rocks.map((rock,i)=><mesh key={i} position={surfacePoint(rock.x,rock.z,seed,rock.scale*.42).toArray()} quaternion={surfaceFrame(rock.x,rock.z).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.1,rock.rotation,.12)))} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}
+ return <><Html fullscreen><div className="jetpack-status-hud" aria-label={language==="pt"?"Combustível do jetpack":"Jetpack fuel"}><span>JETPACK</span><strong>{Math.round(jetpackFuel)}%</strong><i><b style={{width:`${jetpackFuel}%`}}/></i></div></Html><color attach="background" args={["#070d18"]}/><fog attach="fog" args={["#0b1725",48,205]}/><ambientLight intensity={.24} color="#a8c6e8"/><hemisphereLight args={["#b9d9f3","#302d2b",.48]}/><directionalLight position={[-110,82,-145]} intensity={3.1} color="#fff0d6" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-near={1} shadow-camera-far={260} shadow-camera-left={-125} shadow-camera-right={125} shadow-camera-top={125} shadow-camera-bottom={-125} shadow-bias={-.00012}/><mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color={typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?"#b6e4ff":typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?"#ff9b72":"#ffd8a1"}/></mesh><Stars radius={190} depth={90} count={3000} factor={4} saturation={.25} fade speed={.12}/><SurfaceWorldEnvironment seed={seed} temperature={planet.pl_eqt}/><AlienFauna seed={seed} temperature={planet.pl_eqt}/><mesh geometry={geometry} receiveShadow castShadow material={surfaceMaterial}/><PlanetAtmosphere temperature={planet.pl_eqt}/><SurfaceGeology seed={seed}/>{rocks.map((rock,i)=><mesh key={i} position={surfacePoint(rock.x,rock.z,seed,rock.scale*.42).toArray()} quaternion={surfaceFrame(rock.x,rock.z).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.1,rock.rotation,.12)))} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}
  {surfaceObjects.map(item=><group key={item.id} position={surfacePoint(item.x,item.z,seed).toArray()} quaternion={surfaceFrame(item.x,item.z)}>
   {item.kind==="placard"&&<><mesh position={[0,1.35,0]}><cylinderGeometry args={[.09,.12,2.7,10]}/><meshStandardMaterial color="#8798a7" metalness={.75} roughness={.35}/></mesh><mesh position={[0,2.35,0]}><boxGeometry args={[2.2,1.35,.16]}/><meshStandardMaterial color="#182e43" metalness={.48} roughness={.38}/></mesh><mesh position={[0,2.35,.095]}><boxGeometry args={[1.92,1.08,.025]}/><meshBasicMaterial color="#2a7894"/></mesh><mesh position={[0,2.65,.12]}><boxGeometry args={[1.25,.045,.02]}/><meshBasicMaterial color="#a8efff"/></mesh>{[-.12,-.34,-.56].map(y=><mesh key={y} position={[-.18,2.35+y,.12]}><boxGeometry args={[1.35,.025,.02]}/><meshBasicMaterial color="#8ac4d6"/></mesh>)}</>}
   {item.kind==="probe"&&<><mesh position={[0,.85,0]}><cylinderGeometry args={[.34,.42,1.35,12]}/><meshStandardMaterial color="#b5c7d4" metalness={.8} roughness={.28}/></mesh><mesh position={[0,1.58,0]}><sphereGeometry args={[.25,16,12]}/><meshStandardMaterial color="#59c8e8" metalness={.55} roughness={.18} emissive="#126080" emissiveIntensity={.5}/></mesh><mesh position={[0,2.15,0]}><cylinderGeometry args={[.025,.025,1.1,8]}/><meshStandardMaterial color="#9ab4c7" metalness={.8}/></mesh><mesh position={[-.8,.85,0]}><boxGeometry args={[.85,.08,.42]}/><meshStandardMaterial color="#4d7895" metalness={.6}/></mesh><mesh position={[.8,.85,0]}><boxGeometry args={[.85,.08,.42]}/><meshStandardMaterial color="#4d7895" metalness={.6}/></mesh></>}
@@ -988,7 +1024,58 @@ const desired=p.position.clone().addScaledVector(radial,3.05).addScaledVector(fo
   <pointLight position={[0,.4,1.5]} color="#62dfff" intensity={1.8} distance={5}/>
   <mesh position={[-1.96,.28,-.05]}><boxGeometry args={[.08,.12,.08]}/><meshBasicMaterial color="#65e6ff"/></mesh><mesh position={[1.96,.28,-.05]}><boxGeometry args={[.08,.12,.08]}/><meshBasicMaterial color="#65e6ff"/></mesh>
   </group>
- <group ref={astronaut} position={surfacePoint(-16,14,seed,.05).toArray()} quaternion={surfaceFrame(-16,14)}><mesh position={[0,1.08,0]}><capsuleGeometry args={[.34,.66,5,12]}/><meshStandardMaterial color="#dce8ee" metalness={.22} roughness={.48}/></mesh><mesh position={[0,2.02,0]}><sphereGeometry args={[.34,28,20]}/><meshStandardMaterial color="#edf4f7" metalness={.18} roughness={.28}/></mesh><mesh position={[0,2.02,-.255]} scale={[.245,.19,.105]}><sphereGeometry args={[1,24,16]}/><meshPhysicalMaterial color="#173b52" metalness={.72} roughness={.12} clearcoat={1} emissive="#1c7193" emissiveIntensity={.18}/></mesh><mesh position={[0,1.1,.37]}><boxGeometry args={[.48,.65,.25]}/><meshStandardMaterial color="#647d91" metalness={.55} roughness={.52}/></mesh><group ref={leftArm} position={[-.43,1.42,0]}><mesh position={[0,-.28,0]}><capsuleGeometry args={[.105,.48,4,8]}/><meshStandardMaterial color="#cbd9e1" roughness={.58}/></mesh></group><group ref={rightArm} position={[.43,1.42,0]}><mesh position={[0,-.28,0]}><capsuleGeometry args={[.105,.48,4,8]}/><meshStandardMaterial color="#cbd9e1" roughness={.58}/></mesh></group><group ref={leftLeg} position={[-.19,.67,0]}><mesh position={[0,-.28,0]}><capsuleGeometry args={[.13,.48,4,8]}/><meshStandardMaterial color="#aebfca" roughness={.62}/></mesh><mesh position={[0,-.57,-.08]}><boxGeometry args={[.25,.13,.4]}/><meshStandardMaterial color="#273b4d" metalness={.42}/></mesh></group><group ref={rightLeg} position={[.19,.67,0]}><mesh position={[0,-.28,0]}><capsuleGeometry args={[.13,.48,4,8]}/><meshStandardMaterial color="#aebfca" roughness={.62}/></mesh><mesh position={[0,-.57,-.08]}><boxGeometry args={[.25,.13,.4]}/><meshStandardMaterial color="#273b4d" metalness={.42}/></mesh></group></group></>
+ <group ref={astronaut} position={surfacePoint(-16,14,seed,.05).toArray()} quaternion={surfaceFrame(-16,14)}>
+  <mesh position={[0,1.08,0]} castShadow><capsuleGeometry args={[.34,.66,8,16]}/><meshPhysicalMaterial color="#dce8ee" metalness={.24} roughness={.42} clearcoat={.38}/></mesh>
+  <mesh position={[0,1.08,-.015]} scale={[.345,.42,.31]}><sphereGeometry args={[1,24,18]}/><meshStandardMaterial color="#edf3f5" roughness={.55}/></mesh>
+  <mesh position={[0,2.02,0]} castShadow><sphereGeometry args={[.37,40,28]}/><meshPhysicalMaterial color="#e6edf0" metalness={.24} roughness={.24} clearcoat={1}/></mesh>
+  <mesh position={[0,2.02,-.29]} scale={[.275,.205,.105]}><sphereGeometry args={[1,32,20]}/><meshPhysicalMaterial color="#082b43" metalness={.82} roughness={.09} clearcoat={1} emissive="#12678a" emissiveIntensity={.22}/></mesh>
+  <mesh position={[0,2.02,-.382]} scale={[.19,.018,.012]}><sphereGeometry args={[1,20,12]}/><meshBasicMaterial color="#8beaff"/></mesh>
+  <mesh position={[0,1.72,0]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[.36,.055,12,40]}/><meshStandardMaterial color="#6e8494" metalness={.72} roughness={.28}/></mesh>
+  <mesh position={[0,1.48,.39]} castShadow><boxGeometry args={[.62,.68,.34]}/><meshPhysicalMaterial color="#536d80" metalness={.62} roughness={.4}/></mesh>
+  <mesh position={[0,1.52,-.205]}><boxGeometry args={[.34,.29,.045]}/><meshStandardMaterial color="#142f43" metalness={.68} roughness={.28}/></mesh>
+  <mesh position={[0,1.55,-.234]}><boxGeometry args={[.25,.18,.012]}/><meshBasicMaterial color="#164d63"/></mesh>
+  <mesh position={[-.075,1.58,-.245]}><boxGeometry args={[.035,.105,.012]}/><meshBasicMaterial color="#77eaff"/></mesh>
+  <mesh position={[.015,1.58,-.245]}><boxGeometry args={[.035,.07,.012]}/><meshBasicMaterial color="#9ce9d2"/></mesh>
+  <mesh position={[.1,1.58,-.245]}><boxGeometry args={[.035,.13,.012]}/><meshBasicMaterial color="#e6c68a"/></mesh>
+  <mesh position={[0,1.27,-.23]}><boxGeometry args={[.28,.055,.025]}/><meshStandardMaterial color="#9eb4c1" metalness={.8}/></mesh>
+  <mesh position={[-.47,1.55,0]}><sphereGeometry args={[.19,20,16]}/><meshStandardMaterial color="#aebfc8" metalness={.55} roughness={.38}/></mesh>
+  <mesh position={[.47,1.55,0]}><sphereGeometry args={[.19,20,16]}/><meshStandardMaterial color="#aebfc8" metalness={.55} roughness={.38}/></mesh>
+  <group ref={leftArm} position={[-.48,1.43,0]}>
+   <mesh position={[0,-.27,0]} castShadow><capsuleGeometry args={[.115,.46,6,12]}/><meshPhysicalMaterial color="#d4e0e5" roughness={.48}/></mesh>
+   <mesh position={[0,-.53,-.01]}><cylinderGeometry args={[.13,.12,.12,16]}/><meshStandardMaterial color="#607e91" metalness={.62}/></mesh>
+   <mesh position={[0,-.68,-.015]}><sphereGeometry args={[.14,18,14]}/><meshStandardMaterial color="#243b4d" metalness={.45}/></mesh>
+   {[-.075,0,.075].map(x=><mesh key={x} position={[x,-.76,-.07]}><capsuleGeometry args={[.027,.1,3,6]}/><meshStandardMaterial color="#b9cbd3" roughness={.55}/></mesh>)}
+  </group>
+  <group ref={rightArm} position={[.48,1.43,0]}>
+   <mesh position={[0,-.27,0]} castShadow><capsuleGeometry args={[.115,.46,6,12]}/><meshPhysicalMaterial color="#d4e0e5" roughness={.48}/></mesh>
+   <mesh position={[0,-.53,-.01]}><cylinderGeometry args={[.13,.12,.12,16]}/><meshStandardMaterial color="#607e91" metalness={.62}/></mesh>
+   <mesh position={[0,-.68,-.015]}><sphereGeometry args={[.14,18,14]}/><meshStandardMaterial color="#243b4d" metalness={.45}/></mesh>
+   {[-.075,0,.075].map(x=><mesh key={x} position={[x,-.76,-.07]}><capsuleGeometry args={[.027,.1,3,6]}/><meshStandardMaterial color="#b9cbd3" roughness={.55}/></mesh>)}
+  </group>
+  <group ref={leftLeg} position={[-.19,.67,0]}>
+   <mesh position={[0,-.28,0]} castShadow><capsuleGeometry args={[.14,.48,6,12]}/><meshPhysicalMaterial color="#b8c8d0" roughness={.58}/></mesh>
+   <mesh position={[0,-.54,0]}><cylinderGeometry args={[.145,.14,.12,16]}/><meshStandardMaterial color="#71899a" metalness={.52}/></mesh>
+   <mesh position={[0,-.64,-.08]} castShadow><boxGeometry args={[.28,.16,.43]}/><meshStandardMaterial color="#263d50" metalness={.48} roughness={.5}/></mesh>
+   <mesh position={[0,-.725,-.08]}><boxGeometry args={[.27,.035,.4]}/><meshStandardMaterial color="#101d2a" roughness={.9}/></mesh>
+  </group>
+  <group ref={rightLeg} position={[.19,.67,0]}>
+   <mesh position={[0,-.28,0]} castShadow><capsuleGeometry args={[.14,.48,6,12]}/><meshPhysicalMaterial color="#b8c8d0" roughness={.58}/></mesh>
+   <mesh position={[0,-.54,0]}><cylinderGeometry args={[.145,.14,.12,16]}/><meshStandardMaterial color="#71899a" metalness={.52}/></mesh>
+   <mesh position={[0,-.64,-.08]} castShadow><boxGeometry args={[.28,.16,.43]}/><meshStandardMaterial color="#263d50" metalness={.48} roughness={.5}/></mesh>
+   <mesh position={[0,-.725,-.08]}><boxGeometry args={[.27,.035,.4]}/><meshStandardMaterial color="#101d2a" roughness={.9}/></mesh>
+  </group>
+  <mesh position={[0,1.22,.55]} castShadow><boxGeometry args={[.72,.92,.3]}/><meshPhysicalMaterial color="#344e63" metalness={.68} roughness={.46}/></mesh>
+  <mesh position={[0,1.68,.56]}><boxGeometry args={[.54,.12,.32]}/><meshStandardMaterial color="#8095a1" metalness={.72}/></mesh>
+  <mesh position={[-.24,1.25,.72]}><boxGeometry args={[.12,.62,.08]}/><meshStandardMaterial color="#9eafba" metalness={.72}/></mesh>
+  <mesh position={[.24,1.25,.72]}><boxGeometry args={[.12,.62,.08]}/><meshStandardMaterial color="#9eafba" metalness={.72}/></mesh>
+  <mesh position={[0,1.02,.715]}><boxGeometry args={[.3,.25,.045]}/><meshStandardMaterial color="#182c3d" metalness={.7}/></mesh>
+  <mesh position={[0,2.39,.02]}><cylinderGeometry args={[.025,.035,.24,10]}/><meshStandardMaterial color="#8197a7" metalness={.7}/></mesh>
+  <mesh position={[0,2.52,.02]}><sphereGeometry args={[.065,12,10]}/><meshBasicMaterial color="#75eaff"/></mesh>
+  {[-.57,.57].map(x=><group key={x}><mesh position={[x,1.82,0]}><sphereGeometry args={[.075,16,12]}/><meshBasicMaterial color="#78eaff"/></mesh><pointLight position={[x,1.82,0]} color="#62dfff" intensity={.24} distance={1.8}/></group>)}
+  <mesh position={[0,.36,1.05]}><cylinderGeometry args={[.25,.31,.2,16]}/><meshStandardMaterial color="#344e68" metalness={.8}/></mesh>
+  <mesh position={[0,.36,1.2]}><sphereGeometry args={[.2,16,12]}/><meshBasicMaterial color="#65dfff"/></mesh>
+  <pointLight position={[0,.4,1.5]} color="#62dfff" intensity={1.8} distance={5}/>
+ </group></>
 }
 export default function UniverseScene({planet,planets,visitedHosts,language,onSelect}:Props){
  const [mode,setMode]=useState<"galaxy"|"system"|"surface">("galaxy");
