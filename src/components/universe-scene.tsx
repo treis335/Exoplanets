@@ -345,56 +345,17 @@ function surfaceHeight(x:number,z:number,seed=0){
  return broad+ ridges + mountain - craterA*2.6 - craterB*1.7;
 }
 function PlanetSurface({planet}:{planet:Exoplanet}){
- const camera=useThree(state=>state.camera);
- const seed=useMemo(()=>Array.from(planet.pl_name).reduce((value,char)=>(value*31+char.charCodeAt(0))%1000003,17),[planet.pl_name]);
+ const camera=useThree(state=>state.camera),keys=useRef(new Set<string>()),astronaut=useRef<THREE.Group>(null);
+ const leftLeg=useRef<THREE.Group>(null),rightLeg=useRef<THREE.Group>(null),leftArm=useRef<THREE.Group>(null),rightArm=useRef<THREE.Group>(null);
+ const seed=useMemo(()=>Array.from(planet.pl_name).reduce((v,ch)=>(v*31+ch.charCodeAt(0))%1000003,17),[planet.pl_name]);
  const palette=useMemo(()=>typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?["#203b55","#6d9db3","#b6d2d5","#e4eced"]:typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?["#332b36","#65505a","#a36a4c","#d9a36e"]:["#263d45","#64715f","#9b8872","#d0c7b4"],[planet.pl_eqt]);
- const keys=useRef(new Set<string>());
- const geometry=useMemo(()=>{
-  const value=new THREE.PlaneGeometry(220,220,220,220);
-  const positions=value.attributes.position as THREE.BufferAttribute;
-  const colours:number[]=[];
-  const [lowHex,midHex,highHex,peakHex]=palette;
-  const low=new THREE.Color(lowHex),mid=new THREE.Color(midHex),high=new THREE.Color(highHex),peak=new THREE.Color(peakHex);
-  for(let i=0;i<positions.count;i++){
-   const x=positions.getX(i),z=-positions.getY(i),h=surfaceHeight(x,z,seed);
-   positions.setZ(i,h);
-   const colour=h<-.4?low.clone().lerp(mid,THREE.MathUtils.clamp((h+2)/2,0,1)):h<2?mid.clone().lerp(high,(h+.4)/2.4):high.clone().lerp(peak,THREE.MathUtils.clamp((h-2)/4,0,1));
-   colours.push(colour.r,colour.g,colour.b);
-  }
-  value.setAttribute("color",new THREE.Float32BufferAttribute(colours,3));
-  value.rotateX(-Math.PI/2);value.computeVertexNormals();return value;
- },[palette,seed]);
+ const geometry=useMemo(()=>{const value=new THREE.PlaneGeometry(220,220,180,180),p=value.attributes.position as THREE.BufferAttribute,colours:number[]=[];const [a,b,c,d]=palette,low=new THREE.Color(a),mid=new THREE.Color(b),high=new THREE.Color(c),peak=new THREE.Color(d);for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i),h=surfaceHeight(x,z,seed);p.setZ(i,h);const col=h<-.4?low.clone().lerp(mid,THREE.MathUtils.clamp((h+2)/2,0,1)):h<2?mid.clone().lerp(high,(h+.4)/2.4):high.clone().lerp(peak,THREE.MathUtils.clamp((h-2)/4,0,1));colours.push(col.r,col.g,col.b)}value.setAttribute("color",new THREE.Float32BufferAttribute(colours,3));value.rotateX(-Math.PI/2);value.computeVertexNormals();return value},[palette,seed]);
  useEffect(()=>()=>geometry.dispose(),[geometry]);
- const rocks=useMemo(()=>Array.from({length:95},(_,i)=>{
-  const a=i*2.3999632297,r=7+(i%17)*4.1,x=Math.cos(a)*r,z=-12-Math.sin(a)*r*1.25;
-  return {x,z,y:surfaceHeight(x,z,seed),scale:.35+(i%5)*.24,rotation:i*.71};
- }),[seed]);
- useEffect(()=>{
-  camera.position.set(0,surfaceHeight(0,14,seed)+1.72,14);camera.rotation.set(-.04,0,0);
-  const down=(e:KeyboardEvent)=>{if(["KeyW","KeyA","KeyS","KeyD","ShiftLeft","ShiftRight"].includes(e.code)){e.preventDefault();keys.current.add(e.code)}};
-  const up=(e:KeyboardEvent)=>keys.current.delete(e.code),clear=()=>keys.current.clear();
-  window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("blur",clear);
-  return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("blur",clear);keys.current.clear()};
- },[camera,seed]);
- useFrame((_,rawDelta)=>{
-  const dt=Math.min(rawDelta,.05),input=keys.current,forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();
-  const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize(),move=new THREE.Vector3();
-  if(input.has("KeyW"))move.add(forward);if(input.has("KeyS"))move.sub(forward);if(input.has("KeyD"))move.add(right);if(input.has("KeyA"))move.sub(right);
-  if(move.lengthSq()){move.normalize().multiplyScalar((input.has("ShiftLeft")||input.has("ShiftRight")?13:5.2)*dt);camera.position.add(move)}
-  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-96,96);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-142,68);
-  const floor=surfaceHeight(camera.position.x,camera.position.z,seed)+1.72;
-  camera.position.y=THREE.MathUtils.damp(camera.position.y,floor,10,dt);
- });
- return <><color attach="background" args={["#111d2a"]}/><fog attach="fog" args={["#111d2a",34,158]}/>
-  <ambientLight intensity={.48}/><directionalLight position={[-24,32,-35]} intensity={2.2} color="#ffe1b5"/>
-  <mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color={typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?"#b6e4ff":typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?"#ff9b72":"#ffd8a1"}/></mesh>
-  <Stars radius={190} depth={90} count={4200} factor={4} saturation={.25} fade speed={.12}/>
-  <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={.96} metalness={.03}/></mesh>
-  {rocks.map((rock,i)=><mesh key={i} position={[rock.x,rock.y+rock.scale*.42,rock.z]} rotation={[.1,rock.rotation,.12]} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}
-  <PointerLockControls/>
- </>;
+ const rocks=useMemo(()=>Array.from({length:78},(_,i)=>{const a=i*2.3999632297,r=7+(i%17)*4.1,x=Math.cos(a)*r,z=-12-Math.sin(a)*r*1.25;return{x,z,y:surfaceHeight(x,z,seed),scale:.35+(i%5)*.24,rotation:i*.71}}),[seed]);
+ useEffect(()=>{camera.position.set(0,surfaceHeight(0,14,seed)+4.8,21);camera.lookAt(0,surfaceHeight(0,14,seed)+1.2,14);const down=(e:KeyboardEvent)=>{if(["KeyW","KeyA","KeyS","KeyD","ShiftLeft","ShiftRight"].includes(e.code)){e.preventDefault();keys.current.add(e.code)}};const up=(e:KeyboardEvent)=>keys.current.delete(e.code),clear=()=>keys.current.clear();window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("blur",clear);return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("blur",clear);keys.current.clear()}},[camera,seed]);
+ useFrame((_,rawDelta)=>{const dt=Math.min(rawDelta,.05),input=keys.current,view=new THREE.Vector3();camera.getWorldDirection(view);const forward=new THREE.Vector3(view.x,0,view.z).normalize(),right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize(),move=new THREE.Vector3();if(input.has("KeyW"))move.add(forward);if(input.has("KeyS"))move.sub(forward);if(input.has("KeyD"))move.add(right);if(input.has("KeyA"))move.sub(right);const moving=move.lengthSq()>0,sprint=input.has("ShiftLeft")||input.has("ShiftRight");if(moving){move.normalize().multiplyScalar((sprint?7:3.6)*dt);astronaut.current?.position.add(move);if(astronaut.current)astronaut.current.rotation.y=Math.atan2(-forward.x,-forward.z)}if(astronaut.current){const p=astronaut.current;p.position.x=THREE.MathUtils.clamp(p.position.x,-96,96);p.position.z=THREE.MathUtils.clamp(p.position.z,-142,68);p.position.y=surfaceHeight(p.position.x,p.position.z,seed);const gait=moving?Math.sin(Date.now()*.012*(sprint?1.5:1))*.58:0;if(leftLeg.current)leftLeg.current.rotation.x=gait;if(rightLeg.current)rightLeg.current.rotation.x=-gait;if(leftArm.current)leftArm.current.rotation.x=-gait*.72;if(rightArm.current)rightArm.current.rotation.x=gait*.72;const desired=p.position.clone().add(forward.clone().multiplyScalar(-7.2)).add(new THREE.Vector3(0,3.05,0));camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.lookAt(p.position.clone().add(new THREE.Vector3(0,1.35,0)).add(view.multiplyScalar(5)))}});
+ return <><color attach="background" args={["#111d2a"]}/><fog attach="fog" args={["#111d2a",34,158]}/><ambientLight intensity={.48}/><directionalLight position={[-24,32,-35]} intensity={2.2} color="#ffe1b5"/><mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color={typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?"#b6e4ff":typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?"#ff9b72":"#ffd8a1"}/></mesh><Stars radius={190} depth={90} count={3000} factor={4} saturation={.25} fade speed={.12}/><mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={.96} metalness={.03}/></mesh>{rocks.map((rock,i)=><mesh key={i} position={[rock.x,rock.y+rock.scale*.42,rock.z]} rotation={[.1,rock.rotation,.12]} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}<group ref={astronaut} position={[0,surfaceHeight(0,14,seed),14]}><mesh position={[0,1.08,0]}><capsuleGeometry args={[.34,.66,5,12]}/><meshStandardMaterial color="#dce8ee" metalness={.22} roughness={.48}/></mesh><mesh position={[0,2.02,0]}><sphereGeometry args={[.34,28,20]}/><meshStandardMaterial color="#edf4f7" metalness={.18} roughness={.28}/></mesh><mesh position={[0,2.02,-.255]} scale={[.245,.19,.105]}><sphereGeometry args={[1,24,16]}/><meshPhysicalMaterial color="#173b52" metalness={.72} roughness={.12} clearcoat={1} emissive="#1c7193" emissiveIntensity={.18}/></mesh><mesh position={[0,1.1,.37]}><boxGeometry args={[.48,.65,.25]}/><meshStandardMaterial color="#647d91" metalness={.55} roughness={.52}/></mesh><group ref={leftArm} position={[-.43,1.42,0]}><mesh position={[0,-.28,0]}><capsuleGeometry args={[.105,.48,4,8]}/><meshStandardMaterial color="#cbd9e1" roughness={.58}/></mesh></group><group ref={rightArm} position={[.43,1.42,0]}><mesh position={[0,-.28,0]}><capsuleGeometry args={[.105,.48,4,8]}/><meshStandardMaterial color="#cbd9e1" roughness={.58}/></mesh></group><group ref={leftLeg} position={[-.19,.67,0]}><mesh position={[0,-.28,0]}><capsuleGeometry args={[.13,.48,4,8]}/><meshStandardMaterial color="#aebfca" roughness={.62}/></mesh><mesh position={[0,-.57,-.08]}><boxGeometry args={[.25,.13,.4]}/><meshStandardMaterial color="#273b4d" metalness={.42}/></mesh></group><group ref={rightLeg} position={[.19,.67,0]}><mesh position={[0,-.28,0]}><capsuleGeometry args={[.13,.48,4,8]}/><meshStandardMaterial color="#aebfca" roughness={.62}/></mesh><mesh position={[0,-.57,-.08]}><boxGeometry args={[.25,.13,.4]}/><meshStandardMaterial color="#273b4d" metalness={.42}/></mesh></group></group><PointerLockControls/></>
 }
-
 export default function UniverseScene({planet,planets,visitedHosts,language,onSelect}:Props){
  const [mode,setMode]=useState<"galaxy"|"system"|"surface">("galaxy");
  const [sceneRevision,setSceneRevision]=useState(0);
@@ -414,7 +375,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  fetch(`/api/system?host=${encodeURIComponent(current.hostname)}`,{signal:controller.signal}).then(async r=>{if(!r.ok)throw new Error("System lookup failed");return r.json()}).then((data:{planets?:SystemPlanet[]})=>{if(Array.isArray(data.planets)&&data.planets.length)setSystem(data.planets)}).catch((e:unknown)=>{if(e instanceof Error&&e.name!=="AbortError")setSystem(fallback)});
  return()=>controller.abort()},[planet?.hostname]);
  return (
-  <div className="universe-scene-shell" ref={shellRef}>
+  <div className={`universe-scene-shell${mode === "surface" ? " is-surface-exploration" : ""}`} ref={shellRef}>
    <Canvas key={`${mode}-${sceneRevision}`} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : mode === "system" ? { position: [0, 3.2, 10.5], fov: 39 } : { position: [0, 2.2, 14], fov: 68 }} dpr={renderDpr} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
     <PerformanceMonitor flipflops={2} onDecline={() => setRenderDpr(1)} onIncline={() => setRenderDpr(1.2)} onFallback={() => setRenderDpr(1)}/>
     {mode === "galaxy"
@@ -423,7 +384,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
     {mode === "galaxy" && flightMode && <FirstPersonFlight/>}
     {mode === "surface" && focusedPlanet && <PlanetSurface planet={focusedPlanet}/>}
    </Canvas>
-   {mode === "surface" && focusedPlanet && <aside className="planet-surface-hud"><span>{language==="pt"?"ODYSSEY / EXPLORAÇÃO À SUPERFÍCIE":"ODYSSEY / SURFACE EXPLORATION"}</span><strong>{focusedPlanet.pl_name}</strong><small>{language==="pt"?"Terreno procedural artístico · não representa uma superfície observada":"Procedural artistic terrain · not an observed surface"}</small><small className="planet-surface-controls">{language==="pt"?"WASD mover · rato olhar · Shift correr · Esc libertar":"WASD move · mouse look · Shift sprint · Esc release"}</small><button type="button" onClick={()=>setMode("system")}><Orbit size={14}/>{language==="pt"?"Regressar à órbita":"Return to orbit"}</button></aside>}
+   {mode === "surface" && focusedPlanet && <><aside className="planet-surface-hud"><span>{language==="pt"?"ODYSSEY / EXPLORAÇÃO À SUPERFÍCIE":"ODYSSEY / SURFACE EXPLORATION"}</span><strong>{focusedPlanet.pl_name}</strong><small>{language==="pt"?"Exploração procedural artística · superfície não observada":"Artistic procedural exploration · unobserved surface"}</small><small className="planet-surface-controls">{language==="pt"?"WASD mover · rato olhar · Shift correr":"WASD mover · rato olhar · Shift correr"}</small></aside><button type="button" className="surface-return-orbit" onClick={()=>{if(document.pointerLockElement)document.exitPointerLock();setMode("system");setSceneRevision(value=>value+1)}}><Orbit size={16}/><span>{language==="pt"?"REGRESSAR À ÓRBITA":"RETURN TO ORBIT"}</span><kbd>ESC</kbd></button><div className="surface-avatar-hud"><span className="surface-avatar-dot"/><span>{language==="pt"?"MODO ASTRONAUTA · 3.ª PESSOA":"ASTRONAUT MODE · 3RD PERSON"}</span></div></>}
    {mode === "galaxy" && !flightMode && !travelling && <button type="button" className="cockpit-enter-button" onClick={enterCockpit}><Maximize2 size={14}/>{t.cockpit}</button>}
    {mode === "galaxy" && (flightMode || travelling) && <><div className="odyssey-cockpit-overlay" aria-hidden="true"><div className="cockpit-canopy-top"/><div className="cockpit-canopy-left"/><div className="cockpit-canopy-right"/><div className="cockpit-dashboard"><div className="cockpit-screen cockpit-screen-left"><i/><i/><i/></div><div className="cockpit-screen cockpit-screen-main"><i/><b/><i/></div><div className="cockpit-screen cockpit-screen-right"><i/><i/><i/></div><div className="cockpit-flight-stick"><i/></div><div className="cockpit-dashboard-light"/></div></div><div className="cockpit-reticle" aria-hidden="true"><i/><b/></div><div className="cockpit-flight-hud"><span>ODYSSEY / {flightMode ? "MANUAL FLIGHT" : "AUTOPILOT"}</span><strong>{flightMode ? t.flightHint : (language === "pt" ? "A nave está a aproximar-se do mundo selecionado" : "The ship is approaching the selected world")}</strong><small>{flightMode ? t.lockHint : (language === "pt" ? "Aproximação automática · mantém a vista no planeta" : "Autopilot approach · keep your eyes on the planet")}</small></div>{flightMode && <button type="button" className="cockpit-exit-button" onClick={exitCockpit}><X size={14}/>{t.exitCockpit}</button>}</>}
    {mode === "galaxy" && destination && !travelling && !flightMode && <aside className="galaxy-destination-card" aria-live="polite"><div className="galaxy-destination-copy"><small>{t.destination}</small><strong>{destination.planet.hostname}</strong><span>{typeof destination.planet.sy_dist === "number" ? (destination.planet.sy_dist * 3.26156).toLocaleString(language === "pt" ? "pt-PT" : "en-US",{maximumFractionDigits:1}) + " ly" : (language === "pt" ? "Distância indisponível" : "Distance unavailable")}</span></div><button type="button" onClick={destination.travel}><Sparkles size={14}/>{t.travel}</button><button type="button" className="galaxy-destination-close" onClick={() => { setDestination(null); }} aria-label={language === "pt" ? "Cancelar destino" : "Clear destination"}><X size={15}/></button></aside>}
