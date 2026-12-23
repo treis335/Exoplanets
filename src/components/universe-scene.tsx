@@ -155,19 +155,19 @@ export default function UniverseScene({planet,planets,language,onSelect}:Props){
   <div className="universe-scene-shell">
    <Canvas key={mode} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : { position: [0, 3.2, 10.5], fov: 39 }} dpr={[1,1.5]} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
     {mode === "galaxy"
-     ? <GalaxyMap planets={planets} selected={planet} onTravelStart={() => setTravelling(true)} onSelect={(next) => { onSelect?.(next); setTravelling(false); setMode("system"); }}/>
+     ? <GalaxyMap planets={planets} selected={planet} onTravelStart={() => setTravelling(true)} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
      : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/>}
    </Canvas>
    {travelling && <div className="space-travel-overlay" role="status" aria-live="polite"><div className="travel-warp-lines"/><div className="travel-core"><span className="travel-orbit"><i/></span><Sparkles size={20}/><strong>{language === "pt" ? "A viajar pelo espaço" : "Travelling through space"}</strong><small>{language === "pt" ? "A aproximar da estrela selecionada" : "Approaching selected star"}</small></div></div>}
    <div className="scene-mode-switch" role="group" aria-label={language === "pt" ? "Modo de exploração" : "Exploration mode"}>
-    <button type="button" className={mode === "galaxy" ? "is-active" : ""} onClick={() => setMode("galaxy")} aria-pressed={mode === "galaxy"}><Sparkles size={13}/>{t.galaxyMode}</button>
+    <button type="button" className={mode === "galaxy" ? "is-active" : ""} onClick={() => {setFocusedPlanet(null);setMode("galaxy")}} aria-pressed={mode === "galaxy"}><Sparkles size={13}/>{t.galaxyMode}</button>
     <button type="button" className={mode === "system" ? "is-active" : ""} onClick={() => setMode("system")} aria-pressed={mode === "system"}><Orbit size={13}/>{t.systemMode}</button>
    </div>
    {mode === "galaxy" && <div className="scene-fallback-note galaxy-map-note"><Sparkles size={13}/><span>{planets.length ? new Set(planets.filter(p => p.hostname && typeof p.ra === "number" && typeof p.dec === "number" && typeof p.sy_dist === "number").map(p => p.hostname)).size.toLocaleString(language === "pt" ? "pt-PT" : "en-US") + " " + t.mapped : t.referenceNote}<br/>{t.projection}</span></div>}
    {mode === "system" && !planet && <div className="scene-fallback-note"><Sparkles size={13}/><span>{t.referenceNote}</span></div>}
    {mode === "system" && <div className="scene-system-dock">
     <div className="scene-dock-heading"><span><Sparkles size={12}/>{planet ? t.system : t.reference}</span><small>{system.length} {t.worlds}</small></div>
-    <div className="scene-dock-planets">{system.map(item => <button type="button" key={item.pl_name} className={item.pl_name === planet?.pl_name ? "is-active" : ""} onClick={() => { if (planet) onSelect?.(item as Exoplanet); }} disabled={!planet} title={typeof item.pl_rade === "number" && item.pl_rade > 0 ? `${item.pl_name} · ${item.pl_rade} R⊕` : `${item.pl_name} · ${t.noRadius}`} aria-pressed={item.pl_name === planet?.pl_name}><i style={{background:colour(item.pl_eqt,typeof item.pl_rade === "number" && item.pl_rade > 0)}}/><span>{item.pl_name}</span></button>)}</div>
+    <div className="scene-dock-planets">{system.map(item => <button type="button" key={item.pl_name} className={item.pl_name === planet?.pl_name ? "is-active" : ""} onClick={() => { if (planet) { const complete=planets.find(entry=>entry.pl_name===item.pl_name)??item as Exoplanet; onSelect?.(complete); setFocusedPlanet(complete); } }} disabled={!planet} title={typeof item.pl_rade === "number" && item.pl_rade > 0 ? `${item.pl_name} · ${item.pl_rade} R⊕` : `${item.pl_name} · ${t.noRadius}`} aria-pressed={item.pl_name === planet?.pl_name}><i style={{background:colour(item.pl_eqt,typeof item.pl_rade === "number" && item.pl_rade > 0)}}/><span>{item.pl_name}</span></button>)}</div>
     <p>{t.scale}</p>
    </div>}
    {mode === "system" && focusedPlanet && <aside className="planet-orbit-profile" aria-live="polite">
