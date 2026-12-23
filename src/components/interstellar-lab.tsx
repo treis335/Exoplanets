@@ -14,12 +14,12 @@ const copy = {
     kicker: "Across the stars", title: "How far is another star?",
     intro: "Turn the measured distance to this planet’s host star into a journey you can understand. Choose a travel speed and compare the scale.",
     target: "Your destination", distance: "Distance from Earth", lightTime: "Journey time",
-    choose: "Imagine travelling at…", light: "Speed of light", fast: "10% light speed", voyager: "Voyager 1 speed",
+    choose: "Imagine travelling at…", light: "Speed of light", fast: "10% light speed", voyagerSpeed: "Voyager 1 speed",
     years: "years", days: "days", hours: "hours", unavailable: "Distance is not available in the selected archive record.",
     explanation: "Even light needs time to cross interstellar space. The light we observe from this system began its journey years ago.",
     caveat: "A scale experiment, not a mission forecast. Speeds are idealised constants: 10% of light speed is hypothetical; Voyager 1 is represented by approximately 17 km/s; aircraft by approximately 900 km/h. Acceleration, deceleration, navigation, shielding and propulsion constraints are not modelled.",
     distanceUnit: "light-years", speed: "Travel speed", comparison: "Same distance, very different journeys",
-    plane: "Commercial aircraft", voyager: "Voyager 1", fraction: "Hypothetical 0.1c",
+    plane: "Commercial aircraft", voyagerName: "Voyager 1", fraction: "Hypothetical 0.1c",
     source: "Distance: NASA Exoplanet Archive · sy_dist (parsecs). Conversion: 1 pc ≈ 3.26156 light-years.",
     select: "Select a planet in the catalogue to begin."
   },
@@ -27,12 +27,12 @@ const copy = {
     kicker: "Entre as estrelas", title: "A que distância fica outra estrela?",
     intro: "Transforma a distância medida até à estrela deste planeta numa viagem que possas compreender. Escolhe uma velocidade e compara as escalas.",
     target: "Destino", distance: "Distância à Terra", lightTime: "Tempo de viagem",
-    choose: "Imagina viajar a…", light: "Velocidade da luz", fast: "10% da velocidade da luz", voyager: "Velocidade da Voyager 1",
+    choose: "Imagina viajar a…", light: "Velocidade da luz", fast: "10% da velocidade da luz", voyagerSpeed: "Velocidade da Voyager 1",
     years: "anos", days: "dias", hours: "horas", unavailable: "A distância não está disponível no registo selecionado do arquivo.",
     explanation: "Até a luz precisa de tempo para atravessar o espaço interestelar. A luz que observamos deste sistema começou a viagem há vários anos.",
     caveat: "Experiência de escala, não uma previsão de missão. As velocidades são constantes idealizadas: 10% da velocidade da luz é hipotético; a Voyager 1 é representada por aproximadamente 17 km/s; um avião comercial por aproximadamente 900 km/h. Não são modeladas a aceleração, desaceleração, navegação, proteção ou limitações de propulsão.",
     distanceUnit: "anos-luz", speed: "Velocidade de viagem", comparison: "A mesma distância, viagens muito diferentes",
-    plane: "Avião comercial", voyager: "Voyager 1", fraction: "Hipotético 0,1c",
+    plane: "Avião comercial", voyagerName: "Voyager 1", fraction: "Hipotético 0,1c",
     source: "Distância: NASA Exoplanet Archive · sy_dist (parsecs). Conversão: 1 pc ≈ 3,26156 anos-luz.",
     select: "Seleciona um planeta no catálogo para começar."
   }
@@ -68,11 +68,11 @@ export default function InterstellarLab({ planet, language }: Props) {
   const options: { id: TravelMode; label: string; icon: typeof Rocket }[] = [
     { id: "light", label: t.light, icon: Lightbulb },
     { id: "fast", label: t.fast, icon: Rocket },
-    { id: "voyager", label: t.voyager, icon: Gauge },
+    { id: "voyager", label: t.voyagerSpeed, icon: Gauge },
   ];
   const comparisons = [
     { id: "plane", label: t.plane, speed: 900 / 3600 },
-    { id: "voyager", label: t.voyager, speed: 17 },
+    { id: "voyager", label: t.voyagerName, speed: 17 },
     { id: "fraction", label: t.fraction, speed: LIGHT_SPEED_KM_S * 0.1 },
   ];
   return (

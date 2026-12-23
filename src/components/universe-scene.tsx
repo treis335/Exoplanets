@@ -169,7 +169,7 @@ export default function UniverseScene({ planet, language }: Props) {
         if (error instanceof Error && error.name !== "AbortError") setSystem(fallback);
       });
     return () => controller.abort();
-  }, [planet?.pl_name, planet?.hostname]);
+  }, [planet]);
 
   return (
     <div className="universe-scene-shell">
