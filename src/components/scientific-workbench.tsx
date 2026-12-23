@@ -140,7 +140,7 @@ export default function ScientificWorkbench({ language }: { language: Language }
 
   const update = (key: keyof Filters, value: string) => setFilters((current) => ({ ...current, [key]: value }));
   const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void load(filters); };
-  const exportRows = data?.planets ?? [];
+  const exportRows = useMemo(() => data?.planets ?? [], [data?.planets]);
   const methodCounts = useMemo(() => {
     const counts = new Map<string, number>();
     exportRows.forEach((planet) => { const key = planet.discoverymethod || "Unknown"; counts.set(key, (counts.get(key) ?? 0) + 1); });
