@@ -90,7 +90,7 @@ function Planet({item,index,selected,orbits,onSelect}:{item:SystemPlanet;index:n
    <group position={[d,0,0]}>
     <mesh ref={mesh} onClick={select} onPointerOver={e=>{e.stopPropagation();document.body.style.cursor="pointer"}} onPointerOut={()=>{document.body.style.cursor="auto"}}>
      <sphereGeometry args={[r,64,48]}/>
-     <meshStandardMaterial map={texture??undefined} color={tint} roughness={giant ? .58 : .88} metalness={0.02}}/>
+     <meshStandardMaterial map={texture??undefined} color={tint} roughness={giant ? .58 : .88} metalness={0.02}/>
     </mesh>
     {known&&<mesh scale={r*1.075}>
      <sphereGeometry args={[1,48,36]}/>
@@ -539,7 +539,7 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
  const focusWorld=(item:SystemPlanet,worldPosition:THREE.Vector3)=>{
   const target=worldPosition;
   const direction=camera.position.clone().sub(target).normalize();
-  const radius=typeof item.pl_rade==="number"&&item.pl_rade>0?THREE.MathUtils.clamp(.13+Math.log10(item.pl_rade+1)*.14,.15,.48):.17;
+  const radius=typeof item.pl_rade==="number"&&item.pl_rade>0?THREE.MathUtils.clamp(.16+Math.log10(item.pl_rade+1)*.19,.18,.76):.2;
   const destination=target.clone().add(direction.multiplyScalar(Math.max(1.05,radius*4.8)));
   focusFlight.current={from:camera.position.clone(),to:destination,target,fromTarget:controls.current?.target?.clone?.()??new THREE.Vector3(),elapsed:0};
  };
