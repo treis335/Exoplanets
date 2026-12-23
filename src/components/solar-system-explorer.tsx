@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { ArrowUpRight, Orbit, Ruler, Scale, Timer } from "lucide-react";
 
 type Language = "en" | "pt";
@@ -40,6 +40,7 @@ export default function SolarSystemExplorer({ language }: { language: Language }
   const [selectedId, setSelectedId] = useState("earth");
   const selected = worlds.find((world) => world.id === selectedId) ?? worlds[2];
   const format = (number: number, digits = 2) => number.toLocaleString(language === "pt" ? "pt-PT" : "en-US", { maximumFractionDigits: digits });
+  const kindLabel = (kind: string) => language === "pt" ? ({ "Terrestrial planet": "Planeta rochoso", "Gas giant": "Gigante gasoso", "Ice giant": "Gigante de gelo" }[kind] ?? kind) : kind;
   return (
     <section className="solar-explorer" id="solar-system" aria-labelledby="solar-title">
       <div className="solar-heading">
@@ -51,16 +52,16 @@ export default function SolarSystemExplorer({ language }: { language: Language }
         <div className="solar-planet-list" aria-label={t.planets}>
           {worlds.map((world,index) => (
             <button type="button" key={world.id} className={selectedId === world.id ? "solar-planet-choice is-active" : "solar-planet-choice"} onClick={() => setSelectedId(world.id)} aria-pressed={selectedId === world.id}>
-              <span className="solar-planet-dot" style={{"--planet-colour":world.colour} as CSSProperties}>{index+1}</span>
+              <span className="solar-planet-dot" style={{backgroundColor:world.colour}}>{index+1}</span>
               <span>{world.name}</span>
-              <small>{world.kind}</small>
+              <small>{kindLabel(world.kind)}</small>
             </button>
           ))}
         </div>
         <article className="solar-detail">
           <div className="solar-detail-visual">
-            <div className="solar-orb" style={{"--planet-colour":selected.colour,"--planet-scale":String(Math.max(.45,Math.min(1.4,selected.radius/6371)))} as CSSProperties}/>
-            <div className="solar-detail-title"><span>{t.select}</span><h3>{selected.name}</h3><small>{selected.kind}</small></div>
+            <div className="solar-orb" style={{background:`radial-gradient(circle at 32% 28%,rgba(255,255,255,.7),${selected.colour} 34%,#121a2b 100%)`,boxShadow:`inset -16px -12px 24px rgba(0,0,0,.42),0 0 42px ${selected.colour}55`,transform:`scale(${Math.max(.45,Math.min(1.4,selected.radius/6371))})`}}/>
+            <div className="solar-detail-title"><span>{t.select}</span><h3>{selected.name}</h3><small>{kindLabel(selected.kind)}</small></div>
           </div>
           <div className="solar-metrics">
             <div><Ruler size={16}/><span>{t.radius}</span><strong>{format(selected.radius,1)} km</strong></div>
