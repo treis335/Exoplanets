@@ -1,6 +1,6 @@
 # 3D asset library
 
-All third-party assets must be imported as local files under `public/assets/` and accompanied by an entry in `public/assets/credits.json`.
+All third-party assets must be imported as local files under `public/assets/` and accompanied by an entry in `public/assets/polyhaven/catalog.json`.
 
 ## Approved sources
 
