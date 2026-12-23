@@ -2267,7 +2267,7 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   .galaxy-app:has(.universe-scene-shell:fullscreen) .explore-heading,
   .galaxy-app:has(.universe-scene-shell:fullscreen) .flight-guide,
   .galaxy-explorer:has(.universe-scene-shell:fullscreen) {
-    display:none!important;
+    display:block!important;
   }
   .galaxy-app:has(.universe-scene-shell:fullscreen) .galaxy-explorer {
     inset:0!important;
@@ -2290,4 +2290,32 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
     width:100vw!important;
     height:100dvh!important;
   }
+}
+
+
+/* Keep the playable scene free of floating information panels and launchers. */
+.universe-scene-shell .scene-tools-launcher,
+.universe-scene-shell .odyssey-bridge-trigger,
+.universe-scene-shell .odyssey-bridge-panel,
+.universe-scene-shell .scene-fallback-note,
+.universe-scene-shell .galaxy-map-note,
+.universe-scene-shell .galaxy-controls-hint,
+.universe-scene-shell .galaxy-progress-legend,
+.universe-scene-shell .odyssey-status,
+.universe-scene-shell .galaxy-destination-card,
+.universe-scene-shell .planet-surface-hud,
+.universe-scene-shell .surface-avatar-hud {
+  display:none!important;
+}
+.galaxy-explorer > aside,
+.galaxy-explorer > button[style] {
+  display:none!important;
+}
+.galaxy-explorer .expedition-hud,
+.galaxy-explorer .galaxy-search-wrap,
+.galaxy-explorer .world-inspector,
+.galaxy-explorer .system-dock,
+.galaxy-explorer .explore-hint,
+.galaxy-explorer .explore-bottom-note {
+  display:none!important;
 }
