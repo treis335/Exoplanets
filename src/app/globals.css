@@ -2321,3 +2321,51 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 .galaxy-explorer .explore-bottom-note {
   display:none!important;
 }
+
+
+/* Navigation is reduced to two contextual actions; no cards or control panels over the 3D scene. */
+.universe-scene-shell .scene-mode-switch,
+.universe-scene-shell .scene-system-dock,
+.universe-scene-shell .planet-orbit-profile,
+.universe-scene-shell .scene-controls {
+  display:none!important;
+}
+.universe-scene-shell .scene-back-galaxy,
+.universe-scene-shell .planet-surface-launch {
+  position:absolute!important;
+  z-index:46!important;
+  right:16px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  width:auto!important;
+  min-width:0!important;
+  min-height:40px!important;
+  margin:0!important;
+  padding:0 13px!important;
+  border:1px solid rgba(135,218,245,.36)!important;
+  border-radius:11px!important;
+  color:#e4f8ff!important;
+  background:rgba(5,18,32,.78)!important;
+  box-shadow:0 8px 26px rgba(0,0,0,.24)!important;
+  backdrop-filter:blur(12px);
+  font-size:8px!important;
+  font-weight:850!important;
+  letter-spacing:.08em!important;
+  cursor:pointer;
+}
+.universe-scene-shell .scene-back-galaxy { bottom:16px!important; }
+.universe-scene-shell .planet-surface-launch { bottom:64px!important; }
+.universe-scene-shell .planet-surface-launch strong { margin-left:3px!important; }
+@media(max-width:760px) {
+  .universe-scene-shell .scene-back-galaxy,
+  .universe-scene-shell .planet-surface-launch {
+    right:12px!important;
+    min-height:38px!important;
+    padding-inline:11px!important;
+    font-size:7px!important;
+  }
+  .universe-scene-shell .scene-back-galaxy { bottom:calc(12px + env(safe-area-inset-bottom))!important; }
+  .universe-scene-shell .planet-surface-launch { bottom:calc(58px + env(safe-area-inset-bottom))!important; }
+}
