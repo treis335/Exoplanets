@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowLeftRight, Search, Database, AlertCircle } from "lucide-react";
+import { ArrowLeftRight, Search, AlertCircle } from "lucide-react";
 
 type Language = "en" | "pt";
 type NasaPlanet = {
