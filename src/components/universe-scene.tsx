@@ -509,7 +509,7 @@ if(Math.abs(lookStick.current.x)+Math.abs(lookStick.current.y)>.001){yaw.current
   <mesh position={[1.28,.22,.12]} rotation={[0,0,.04]}><boxGeometry args={[1.65,.13,.92]}/><meshStandardMaterial color="#637b94" metalness={.82} roughness={.3}/></mesh>
   {[-1,1].map(side=><group key={side} position={[side*.48,-.05,.72]}><mesh rotation={[0,0,-side*.12]}><cylinderGeometry args={[.035,.045,.58,10]}/><meshStandardMaterial color="#8197aa" metalness={.8}/></mesh><mesh position={[0,-.32,0]}><sphereGeometry args={[.12,12,10]}/><meshStandardMaterial color="#263b50" metalness={.5}/></mesh></group>)}
   <mesh position={[0,.36,1.05]}><cylinderGeometry args={[.25,.31,.2,16]}/><meshStandardMaterial color="#344e68" metalness={.8}/></mesh>
-  <mesh position={[0,.36,1.2]}><sphereGeometry args={[.2,16,12]}/><meshBasicMaterial color="#65dfff" emissive="#65dfff" emissiveIntensity={1.4}/></mesh>
+  <mesh position={[0,.36,1.2]}><sphereGeometry args={[.2,16,12]}/><meshBasicMaterial color="#65dfff"/></mesh>
   <pointLight position={[0,.4,1.5]} color="#62dfff" intensity={1.8} distance={5}/>
   <mesh position={[-1.96,.28,-.05]}><boxGeometry args={[.08,.12,.08]}/><meshBasicMaterial color="#65e6ff"/></mesh><mesh position={[1.96,.28,-.05]}><boxGeometry args={[.08,.12,.08]}/><meshBasicMaterial color="#65e6ff"/></mesh>
   </group>
