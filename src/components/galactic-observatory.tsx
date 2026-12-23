@@ -86,6 +86,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   const [multiSystemVisited, setMultiSystemVisited] = useState(false);
   const [methodDiscovered, setMethodDiscovered] = useState(false);
   const [discoveredPlanets, setDiscoveredPlanets] = useState<string[]>([]);
+  const [codexReady, setCodexReady] = useState(false);
   const [codexFilter, setCodexFilter] = useState<"all" | "discovered">("discovered");
   const t = labels[language];
   const missionChecks = [visitedHosts.length > 0, scienceVisited, multiSystemVisited, methodDiscovered];
@@ -120,11 +121,13 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
         if (Array.isArray(parsed)) setDiscoveredPlanets(parsed.filter((value): value is string => typeof value === "string").slice(0, 1000));
       }
     } catch { /* Start with an empty discovery collection. */ }
+    setCodexReady(true);
   }, []);
 
   useEffect(() => {
+    if (!codexReady) return;
     try { window.localStorage.setItem("exo-discovery-codex-v1", JSON.stringify(discoveredPlanets)); } catch { /* Keep discoveries in memory. */ }
-  }, [discoveredPlanets]);
+  }, [discoveredPlanets, codexReady]);
 
   useEffect(() => {
     try {
