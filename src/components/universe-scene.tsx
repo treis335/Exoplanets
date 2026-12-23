@@ -14,25 +14,110 @@ const text = {
  en:{galaxy:"Star map",systemMode:"System",galaxyMode:"Galaxy",mapped:"mapped systems",projection:"3D galactic projection · distances compressed for visibility",system:"Planetary system",reference:"Deep-space view",referenceNote:"Catalogue unavailable · showing an uncharted deep-space view instead of sample planets",worlds:"worlds",auto:"Auto orbit",pause:"Pause",orbits:"Orbit paths",hidden:"Paths hidden",drag:"Drag · Zoom · Select",scale:"Orbital spacing is logarithmic; missing distances and orbital animation are illustrative. Temperature tint is a visual cue, not observed surface colour.",noRadius:"Radius unavailable",reset:"Reset view",mapControls:"Drag to explore · scroll to zoom · click a star to select",destination:"Destination selected",travel:"Travel to system",cockpit:"Enter cockpit",exitCockpit:"Exit cockpit",flightHint:"WASD gentle flight · Q/E rise and descend · Shift careful acceleration · move mouse to look",lockHint:"Click the view to capture mouse · Esc to release"},
  pt:{galaxy:"Mapa estelar",systemMode:"Sistema",galaxyMode:"Galáxia",mapped:"sistemas mapeados",projection:"Projeção galáctica 3D · distâncias comprimidas para visualização",system:"Sistema planetário",reference:"Vista do espaço profundo",referenceNote:"Catálogo indisponível · a mostrar uma região espacial por mapear, sem planetas de exemplo",worlds:"mundos",auto:"Órbita automática",pause:"Pausar",orbits:"Órbitas",hidden:"Órbitas ocultas",drag:"Arrasta · Amplia · Seleciona",scale:"O espaçamento orbital usa escala logarítmica; distâncias em falta e animação são ilustrativas. A cor sugere temperatura, não é uma cor observada da superfície.",noRadius:"Raio indisponível",reset:"Recentrar vista",mapControls:"Arrasta · amplia · clica numa estrela para selecionar",destination:"Destino selecionado",travel:"Viajar para o sistema",cockpit:"Entrar no cockpit",exitCockpit:"Sair do cockpit",flightHint:"WASD voo suave · Q/E subir e descer · Shift acelerar com cuidado · rato para olhar",lockHint:"Clica na vista para capturar o rato · Esc para libertar"}
 };
-function makeTexture(){
- const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=512;const ctx=canvas.getContext("2d");if(!ctx)return null;
- const g=ctx.createLinearGradient(0,0,1024,512);g.addColorStop(0,"#202d45");g.addColorStop(.3,"#80616a");g.addColorStop(.58,"#b58a70");g.addColorStop(.82,"#526b79");g.addColorStop(1,"#22283d");ctx.fillStyle=g;ctx.fillRect(0,0,1024,512);
- let seed=43127;const rand=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
- for(let i=0;i<2400;i++){ctx.fillStyle=rand()>.5?"rgba(12,16,29,.16)":"rgba(255,207,165,.11)";ctx.fillRect(rand()*1024,rand()*512,1+rand()*5,1+rand()*3)}
- for(let i=0;i<120;i++){ctx.beginPath();ctx.ellipse(rand()*1024,rand()*512,8+rand()*90,3+rand()*25,rand()*Math.PI,0,Math.PI*2);ctx.fillStyle="rgba(20,25,42,.07)";ctx.fill()}
- const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;return texture;
+function makePlanetTexture(item:SystemPlanet){
+ const canvas=document.createElement("canvas");
+ canvas.width=768;canvas.height=384;
+ const ctx=canvas.getContext("2d");
+ if(!ctx)return null;
+ const giant=typeof item.pl_rade==="number"&&item.pl_rade>=6;
+ const temp=item.pl_eqt??280;
+ const palette=temp<180?["#182f49","#47718c","#a7c3d0","#dce8e8"]:temp<350?["#1b3938","#527d72","#a4ad87","#d8c8a4"]:temp<650?["#392d31","#795044","#c18b62","#e4bd8c"]:["#321d2b","#783d42","#c66d58","#e5a078"];
+ const [deep,mid,high,light]=palette;
+ const gradient=ctx.createLinearGradient(0,0,0,384);
+ gradient.addColorStop(0,light);gradient.addColorStop(.28,high);gradient.addColorStop(.62,mid);gradient.addColorStop(1,deep);
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,768,384);
+ let seed=Array.from(item.pl_name).reduce((v,ch)=>(v*31+ch.charCodeAt(0))%2147483647,7919);
+ const random=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+ if(giant){
+  for(let y=0;y<384;y+=1){
+   const wave=Math.sin(y*.055+random()*1.8)*5+Math.sin(y*.13)*2;
+   const alpha=.08+random()*.2;
+   ctx.fillStyle=y%3===0?`rgba(245,224,190,${alpha})`:`rgba(23,30,48,${alpha})`;
+   ctx.fillRect(0,y,768,Math.max(1,2+wave));
+  }
+  for(let i=0;i<16;i++){
+   const y=random()*384;
+   ctx.beginPath();ctx.ellipse(random()*768,y,24+random()*90,3+random()*12,0,0,Math.PI*2);
+   ctx.fillStyle="rgba(255,224,185,.12)";ctx.fill();
+  }
+ }else{
+  for(let i=0;i<190;i++){
+   const x=random()*768,y=random()*384,rx=3+random()*24,ry=2+random()*12;
+   ctx.beginPath();ctx.ellipse(x,y,rx,ry,random()*Math.PI,0,Math.PI*2);
+   ctx.fillStyle=i%2?"rgba(9,18,29,.14)":"rgba(244,219,177,.13)";ctx.fill();
+   ctx.beginPath();ctx.ellipse(x-rx*.18,y-ry*.2,rx*.72,ry*.68,0,Math.PI,Math.PI*2);
+   ctx.strokeStyle="rgba(255,236,205,.12)";ctx.lineWidth=1.5;ctx.stroke();
+  }
+  for(let i=0;i<1200;i++){
+   ctx.fillStyle=random()>.5?"rgba(10,18,28,.12)":"rgba(255,231,197,.09)";
+   ctx.fillRect(random()*768,random()*384,1+random()*3,1+random()*2);
+  }
+ }
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ texture.anisotropy=8;
+ return texture;
 }
 function colour(temp:number|undefined,known:boolean){if(!known)return "#66758b";if(typeof temp!=="number")return "#9a91a8";if(temp<180)return "#78a9cf";if(temp<350)return "#65b9b1";if(temp<650)return "#d7a16d";if(temp<1100)return "#d8795f";return "#c75d77"}
 function distance(au:number|undefined,index:number){return typeof au==="number"&&au>0?THREE.MathUtils.clamp(1.85+Math.log10(au+1)*1.8,2.15,6.4):2.15+index*.76}
-function Planet({item,index,texture,selected,orbits,onSelect}:{item:SystemPlanet;index:number;texture:THREE.Texture|null;selected:boolean;orbits:boolean;onSelect:(position:THREE.Vector3)=>void}){
- const group=useRef<THREE.Group>(null);const mesh=useRef<THREE.Mesh>(null);const known=typeof item.pl_rade==="number"&&item.pl_rade>0;
- const r=known?THREE.MathUtils.clamp(.13+Math.log10(item.pl_rade!+1)*.14,.15,.48):.17;
- const speed=item.pl_orbper&&item.pl_orbper>0?THREE.MathUtils.clamp(1.15/Math.sqrt(item.pl_orbper),.025,.42):.075+index*.012;const d=distance(item.pl_orbsmax,index);const tint=colour(item.pl_eqt,known);
- useFrame((_,dt)=>{if(group.current)group.current.rotation.y+=dt*speed;if(mesh.current)mesh.current.rotation.y+=dt*.12});
- return <>{orbits&&<mesh rotation={[Math.PI/2.35,0,0]}><torusGeometry args={[d,selected ? .014 : .007,8,180]}/><meshBasicMaterial color={selected?"#c4efff":"#83cfe8"} transparent opacity={item.pl_orbsmax?(selected ? .72 : .28):.1}/></mesh>}
- <group ref={group}><group position={[d,0,0]}><mesh ref={mesh} onClick={e=>{e.stopPropagation();onSelect(mesh.current?.getWorldPosition(new THREE.Vector3())??new THREE.Vector3())}} onPointerOver={e=>{e.stopPropagation();document.body.style.cursor="pointer"}} onPointerOut={()=>{document.body.style.cursor="auto"}}><sphereGeometry args={[r,48,48]}/><meshStandardMaterial map={texture??undefined} color={tint} roughness={.82} transparent={!known} opacity={known?1:.7}/></mesh><mesh onClick={e=>{e.stopPropagation();onSelect(mesh.current?.getWorldPosition(new THREE.Vector3())??new THREE.Vector3())}}><sphereGeometry args={[Math.max(r*2.8,.68),20,20]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>
- {selected&&<mesh scale={r*1.32}><sphereGeometry args={[1,40,40]}/><meshBasicMaterial color="#91dfff" transparent opacity={.13} side={THREE.BackSide}/></mesh>}
- <Html position={[0,r+.22,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className={selected?"space-label space-label-selected":"space-label"}>{item.pl_name}</span></Html></group></group></>
+function Planet({item,index,selected,orbits,onSelect}:{item:SystemPlanet;index:number;selected:boolean;orbits:boolean;onSelect:(position:THREE.Vector3)=>void}){
+ const group=useRef<THREE.Group>(null);
+ const mesh=useRef<THREE.Mesh>(null);
+ const clouds=useRef<THREE.Mesh>(null);
+ const known=typeof item.pl_rade==="number"&&item.pl_rade>0;
+ const giant=known&&item.pl_rade!>=6;
+ const r=known?THREE.MathUtils.clamp(.16+Math.log10(item.pl_rade!+1)*.19,.18,.76):.2;
+ const speed=item.pl_orbper&&item.pl_orbper>0?THREE.MathUtils.clamp(1.15/Math.sqrt(item.pl_orbper),.025,.42):.075+index*.012;
+ const d=distance(item.pl_orbsmax,index);
+ const tint=colour(item.pl_eqt,known);
+ const texture=useMemo(()=>makePlanetTexture(item),[item.pl_name,item.pl_eqt,item.pl_rade]);
+ useEffect(()=>()=>texture?.dispose(),[texture]);
+ useFrame((_,dt)=>{
+  if(group.current)group.current.rotation.y+=dt*speed;
+  if(mesh.current)mesh.current.rotation.y+=dt*.12;
+  if(clouds.current)clouds.current.rotation.y-=dt*.018;
+ });
+ const select=(event:{stopPropagation:()=>void})=>{
+  event.stopPropagation();
+  onSelect(mesh.current?.getWorldPosition(new THREE.Vector3())??new THREE.Vector3());
+ };
+ return <>
+  {orbits&&<mesh rotation={[Math.PI/2.35,0,0]}>
+   <torusGeometry args={[d,selected ? .016 : .007,8,180]}/>
+   <meshBasicMaterial color={selected?"#c4efff":"#83cfe8"} transparent opacity={item.pl_orbsmax?(selected ? .72 : .28):.1}/>
+  </mesh>}
+  <group ref={group}>
+   <group position={[d,0,0]}>
+    <mesh ref={mesh} onClick={select} onPointerOver={e=>{e.stopPropagation();document.body.style.cursor="pointer"}} onPointerOut={()=>{document.body.style.cursor="auto"}}>
+     <sphereGeometry args={[r,64,48]}/>
+     <meshStandardMaterial map={texture??undefined} color={tint} roughness={giant ? .58 : .88} metalness={0.02}/>
+    </mesh>
+    {known&&<mesh scale={r*1.075}>
+     <sphereGeometry args={[1,48,36]}/>
+     <meshBasicMaterial color={tint} transparent opacity={.075} side={THREE.BackSide} depthWrite={false}/>
+    </mesh>}
+    {giant&&<mesh ref={clouds} scale={r*1.008}>
+     <sphereGeometry args={[1,48,36]}/>
+     <meshStandardMaterial color="#f4d8b7" transparent opacity={.095} roughness={1} depthWrite={false}/>
+    </mesh>}
+    {giant&&<mesh rotation={[1.18,.18,.12]}>
+     <torusGeometry args={[r*1.48,r*.2,5,96]}/>
+     <meshStandardMaterial color="#c7b49b" transparent opacity={.58} roughness={.9} side={THREE.DoubleSide}/>
+    </mesh>}
+    <mesh onClick={select}>
+     <sphereGeometry args={[Math.max(r*2.8,.68),20,20]}/>
+     <meshBasicMaterial transparent opacity={0} depthWrite={false}/>
+    </mesh>
+    {selected&&<mesh scale={r*1.32}>
+     <sphereGeometry args={[1,40,40]}/>
+     <meshBasicMaterial color="#91dfff" transparent opacity={.13} side={THREE.BackSide}/>
+    </mesh>}
+    <Html position={[0,r+(giant ? .34 : .22),0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}>
+     <span className={selected?"space-label space-label-selected":"space-label"}>{item.pl_name}</span>
+    </Html>
+   </group>
+  </group>
+ </>;
 }
 
 function ExplorationCraft() {
@@ -454,10 +539,10 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
  const focusWorld=(item:SystemPlanet,worldPosition:THREE.Vector3)=>{
   const target=worldPosition;
   const direction=camera.position.clone().sub(target).normalize();
-  const radius=typeof item.pl_rade==="number"&&item.pl_rade>0?THREE.MathUtils.clamp(.13+Math.log10(item.pl_rade+1)*.14,.15,.48):.17;
+  const radius=typeof item.pl_rade==="number"&&item.pl_rade>0?THREE.MathUtils.clamp(.16+Math.log10(item.pl_rade+1)*.19,.18,.76):.2;
   const destination=target.clone().add(direction.multiplyScalar(Math.max(1.05,radius*4.8)));
   focusFlight.current={from:camera.position.clone(),to:destination,target,fromTarget:controls.current?.target?.clone?.()??new THREE.Vector3(),elapsed:0};
- };const texture=useMemo(()=>makeTexture(),[]);useEffect(()=>()=>texture?.dispose(),[texture]);
+ };
  const starRadius=planet?.st_rad&&planet.st_rad>0?THREE.MathUtils.clamp(.38+Math.log10(planet.st_rad+1)*.22,.4,.78):.58;
  const starColour=useMemo(()=>{const t=planet?.st_teff??5600;return t<3900?"#ff9b62":t<5200?"#ffd09a":t<6500?"#fff0ce":t<9000?"#d7e5ff":"#a9c8ff"},[planet?.st_teff]);
  useFrame((_,dt)=>{
