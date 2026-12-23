@@ -92,7 +92,7 @@ function WarpField() {
  return <lineSegments geometry={geometry}><lineBasicMaterial color="#a6eaff" transparent opacity={.56} depthWrite={false}/></lineSegments>;
 }
 
-function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, onDestinationSelect, onClearDestination }: { planets: Exoplanet[]; selected: Exoplanet | null; visitedHosts: string[]; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void; onDestinationSelect?: (planet: Exoplanet, travel: () => void) => void; onClearDestination?: () => void }) {
+function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, onDestinationSelect }: { planets: Exoplanet[]; selected: Exoplanet | null; visitedHosts: string[]; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void; onDestinationSelect?: (planet: Exoplanet, travel: () => void) => void }) {
  const camera = useThree(state => state.camera);
  const flight = useRef<{ planet: Exoplanet; from: THREE.Vector3; to: THREE.Vector3; target: THREE.Vector3; elapsed: number } | null>(null);
  const [isFlying, setIsFlying] = useState(false);
@@ -121,7 +121,6 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
   });
  }, [planets]);
  const [hovered, setHovered] = useState<number | null>(null);
- const [targetedHost, setTargetedHost] = useState<string | null>(null);
  const geometry = useMemo(() => {
   const value = new THREE.BufferGeometry();
   value.setAttribute("position", new THREE.Float32BufferAttribute(systems.flatMap(s => [s.x, s.y, s.z]), 3));
@@ -148,7 +147,6 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
  const galaxyRef = useRef<THREE.Group>(null);
  useFrame((_, delta) => { if (galaxyRef.current) galaxyRef.current.rotation.y += delta * 0.004; });
  const selectedSystem = systems.find(s => s.planet.hostname === selected?.hostname);
- const targetedSystem = systems.find(s => s.planet.hostname === targetedHost);
  const beginTravel = (entry: typeof systems[number]) => {
   if (flight.current) return;
   const target = new THREE.Vector3(entry.x, entry.y, entry.z);
@@ -193,11 +191,10 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
    <mesh rotation={[.55,-.7,.3]}><torusGeometry args={[11.4,.007,8,260]}/><meshBasicMaterial color="#75d8ef" transparent opacity={.08}/></mesh>
    <pointLight intensity={1.8} distance={13} color="#6e9fff"/>
   </group>
-  <points geometry={geometry} onClick={event => { event.stopPropagation(); const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) { setTargetedHost(entry.planet.hostname ?? null); onDestinationSelect?.(entry.planet, () => beginTravel(entry)); } }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
+  <points geometry={geometry} onClick={event => { event.stopPropagation(); const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) onDestinationSelect?.(entry.planet, () => beginTravel(entry)); }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
    <pointsMaterial vertexColors size={.17} sizeAttenuation transparent opacity={.96} depthWrite={false}/>
   </points>
   {hoveredSystem && <Html position={[hoveredSystem.x, hoveredSystem.y + .42, hoveredSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{hoveredSystem.planet.hostname}</span></Html>}
-  {targetedSystem && <mesh position={[targetedSystem.x, targetedSystem.y, targetedSystem.z]}><sphereGeometry args={[.34,24,24]}/><meshBasicMaterial color="#8feaff" transparent opacity={.22} side={THREE.BackSide}/></mesh>}
   {selectedSystem && <mesh position={[selectedSystem.x, selectedSystem.y, selectedSystem.z]}>
    <sphereGeometry args={[.24,20,20]}/><meshBasicMaterial color="#e5fbff" transparent opacity={.95}/>
   </mesh>}
@@ -257,7 +254,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
    <Canvas key={`${mode}-${sceneRevision}`} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : { position: [0, 3.2, 10.5], fov: 39 }} dpr={renderDpr} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
     <PerformanceMonitor flipflops={2} onDecline={() => setRenderDpr(1)} onIncline={() => setRenderDpr(1.35)} onFallback={() => setRenderDpr(1)}/>
     {mode === "galaxy"
-     ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onClearDestination={() => setTargetedHost(null)} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
+     ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
      : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/>}
    </Canvas>
    {mode === "galaxy" && destination && !travelling && <aside className="galaxy-destination-card" aria-live="polite"><div className="galaxy-destination-copy"><small>{t.destination}</small><strong>{destination.planet.hostname}</strong><span>{typeof destination.planet.sy_dist === "number" ? (destination.planet.sy_dist * 3.26156).toLocaleString(language === "pt" ? "pt-PT" : "en-US",{maximumFractionDigits:1}) + " ly" : (language === "pt" ? "Distância indisponível" : "Distance unavailable")}</span></div><button type="button" onClick={destination.travel}><Sparkles size={14}/>{t.travel}</button><button type="button" className="galaxy-destination-close" onClick={() => { setDestination(null); }} aria-label={language === "pt" ? "Cancelar destino" : "Clear destination"}><X size={15}/></button></aside>}
