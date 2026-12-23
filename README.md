@@ -19,6 +19,21 @@ npm run dev
 
 Open http://localhost:3000.
 
+## Internal astronomy library
+
+The application reads scientific records from versioned snapshots stored in `data/catalogue/`.
+Normal browsing does not query external catalogues.
+
+- NASA PSCompPars and Exoplanet.eu are synchronized into separate snapshots.
+- Original source columns and values are retained; the two sources are never silently merged.
+- Each snapshot records its source, retrieval timestamp, record count and SHA-256 checksum.
+- GitHub Actions refreshes the library weekly (Monday 05:17 UTC), on first integration, or manually via **Sync astronomy library**.
+- Run `npm run catalogue:sync` to refresh locally.
+- `GET /api/catalog/library` exposes library status and provenance.
+- `GET /api/exoplanets`, `GET /api/exoplanet-eu` and `GET /api/system` read only from local snapshots.
+
+The Vercel functions include the local catalogue files. Git-triggered Vercel deployments remain disabled.
+
 ## Scientific catalogues
 
 - `GET /api/exoplanets` returns confirmed, non-controversial records from NASA `pscomppars`.

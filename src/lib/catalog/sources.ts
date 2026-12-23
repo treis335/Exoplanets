@@ -1,22 +1,18 @@
 import type { CatalogSource } from "./types";
 
-/**
- * Central registry for scientific data providers.
- * Provider availability reflects live integrations, not merely planned sources.
- */
 export const CATALOG_SOURCES: CatalogSource[] = [
   {
     id: "nasa-exoplanet-archive",
     name: "NASA Exoplanet Archive",
-    description: "Confirmed exoplanets and published system parameters through TAP / PSCompPars.",
+    description: "Versioned local snapshot of confirmed exoplanets and published system parameters, refreshed weekly from TAP / PSCompPars.",
     status: "available",
-    dataTypes: ["Exoplanets", "Host stars", "Orbital parameters", "ADQL analysis"],
+    dataTypes: ["Exoplanets", "Host stars", "Orbital parameters", "Published references"],
     url: "https://exoplanetarchive.ipac.caltech.edu/",
   },
   {
     id: "exoplanet-eu",
     name: "The Extrasolar Planets Encyclopaedia",
-    description: "Independent exoplanet catalogue with its own inclusion criteria, statuses and original published values.",
+    description: "Versioned local snapshot of the independent catalogue, retaining its own inclusion criteria, statuses and original published values.",
     status: "available",
     dataTypes: ["Exoplanets", "Candidates", "Published parameters", "Uncertainties"],
     url: "https://exoplanet.eu/catalog/",
