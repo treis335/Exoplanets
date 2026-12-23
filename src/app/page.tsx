@@ -146,6 +146,8 @@ export default function Home() {
   const [language, setLanguage] = useState<Language>("en");
   const [planets, setPlanets] = useState<Exoplanet[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [totalWorlds, setTotalWorlds] = useState(0);
   const [selected, setSelected] = useState<Exoplanet | null>(null);
   const [error, setError] = useState("");
   const t = copy[language];
@@ -162,23 +164,49 @@ export default function Home() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/exoplanets?page=1&pageSize=100", { signal: controller.signal })
-      .then(async (response) => {
+    const pageSize = 1000;
+
+    async function loadCompleteCatalogue() {
+      let pageNumber = 1;
+      let hasMore = true;
+      let allWorlds: Exoplanet[] = [];
+
+      while (hasMore && !controller.signal.aborted) {
+        const response = await fetch(`/api/exoplanets?page=${pageNumber}&pageSize=${pageSize}`, { signal: controller.signal });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error ?? "Could not load the internal exoplanet library.");
-        return data;
-      })
-      .then((data) => {
+
         const rows = Array.isArray(data.planets) ? data.planets as Exoplanet[] : [];
-        if (rows.length === 0) throw new Error("The internal astronomy library is empty. The catalogue sync must complete first.");
-        setPlanets(rows);
-        setSelected(rows.find((planet) => planet.pl_name === "TRAPPIST-1 e") ?? rows[0]);
-      })
+        if (pageNumber === 1 && rows.length === 0) {
+          throw new Error("The internal astronomy library is empty. The catalogue sync must complete first.");
+        }
+
+        allWorlds = [...allWorlds, ...rows];
+        setPlanets(allWorlds);
+        if (pageNumber === 1) {
+          setTotalWorlds(Number(data.total ?? rows.length));
+          setSelected(rows.find((planet) => planet.pl_name === "TRAPPIST-1 e") ?? rows[0]);
+          setLoading(false);
+        }
+
+        hasMore = Boolean(data.hasMore);
+        pageNumber += 1;
+        setLoadingMore(hasMore);
+      }
+    }
+
+    loadCompleteCatalogue()
       .catch((cause: unknown) => {
         if (cause instanceof Error && cause.name === "AbortError") return;
         setError(cause instanceof Error ? cause.message : "Could not load the internal exoplanet library.");
       })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
+      });
+
     return () => controller.abort();
   }, []);
 
@@ -231,7 +259,7 @@ export default function Home() {
       <div className="catalogue-status" role={error ? "alert" : "status"}>
         {loading ? (language === "pt" ? "A ligar à biblioteca astronómica…" : "Connecting to the astronomy library…")
           : error ? error
-          : `${planets.length.toLocaleString(language === "pt" ? "pt-PT" : "en-US")} ${language === "pt" ? "mundos confirmados disponíveis" : "confirmed worlds available"}`}
+          : `${totalWorlds.toLocaleString(language === "pt" ? "pt-PT" : "en-US")} ${language === "pt" ? "mundos confirmados disponíveis" : "confirmed worlds available"}${loadingMore ? (language === "pt" ? " · a carregar o mapa completo…" : " · loading the full map…") : ""}`}
       </div>
 
 
