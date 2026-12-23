@@ -15,8 +15,7 @@ const NASA_COLUMNS = {
     "disc_telescope", "disc_instrument", "disc_locale", "pl_orbper", "pl_rade", "pl_bmasse", "pl_bmassprov",
     "pl_orbsmax", "pl_eqt", "sy_dist", "sy_snum", "sy_pnum", "st_spectype", "ra", "dec",
     "sy_pmra", "sy_pmdec", "sy_plx", "pl_insol", "pl_dens", "pl_orbeccen", "pl_bmassj",
-    "pl_radj", "ttv_flag", "tran_flag", "rv_flag", "st_teff", "st_rad", "st_mass", "st_age", "st_metfe", "st_lum", "pl_tranmid", "pl_trandur", "pl_trandep",
-    "pl_ratror", "pl_imppar", "pl_ratdor", "pl_orbincl", "pl_orbtper", "pl_orblper"
+    "ttv_flag", "tran_flag", "rv_flag", "st_teff", "st_rad", "st_mass"
   ],
   Publications: [
     "pl_name", "hostname", "default_flag", "pl_refname", "pl_pubdate",
@@ -64,7 +63,10 @@ async function fetchText(url, timeoutMs = 120000) {
     headers: { Accept: "text/csv,text/plain;q=0.9,*/*;q=0.8", "User-Agent": USER_AGENT },
     signal: AbortSignal.timeout(timeoutMs)
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status} from ${new URL(url).hostname}`);
+  if (!response.ok) {
+    const detail = (await response.text()).replace(/\s+/g, " ").slice(0, 900);
+    throw new Error(`HTTP ${response.status} from ${new URL(url).hostname}: ${detail || "No provider error details."}`);
+  }
   const text = await response.text();
   if (!text || text.length < 100) throw new Error("The data provider returned an empty or unexpectedly small file.");
   return text;

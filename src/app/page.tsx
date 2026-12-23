@@ -1,29 +1,19 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, BookOpen, ChevronDown, Database, GraduationCap, Languages, Orbit, Search, Sparkles } from "lucide-react";
-import type { Exoplanet, CatalogSource, PlanetPublication } from "@/lib/catalog/types";
-import DiscoveryInsights from "@/components/discovery-insights";
-import PlanetComparison from "@/components/planet-comparison";
-import DiscoveryLab from "@/components/discovery-lab";
-import SystemAtlas from "@/components/system-atlas";
-import InterstellarLab from "@/components/interstellar-lab";
-import StellarSystemDirectory from "@/components/stellar-system-directory";
-import PersonalObservatory from "@/components/personal-observatory";
-import SolarSystemExplorer from "@/components/solar-system-explorer";
+import { useEffect, useState } from "react";
+import { ArrowDownRight, BookOpen, Languages, Orbit, Sparkles } from "lucide-react";
+import type { Exoplanet } from "@/lib/catalog/types";
 import ScienceAcademy from "@/components/science-academy";
-import ExoplanetEuExplorer from "@/components/exoplanet-eu-explorer";
-import ScientificWorkbench from "@/components/scientific-workbench";
-import CatalogueCrosscheck from "@/components/catalogue-crosscheck";
+import StellarSystemDirectory from "@/components/stellar-system-directory";
+import MissionControl from "@/components/mission-control";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
-const PAGE_SIZE = 100;
 type Language = "en" | "pt";
 
 const copy = {
   en: {
-    navDiscoveries: "Discoveries", navSolar: "Solar System", navAcademy: "Academy", navSources: "Data sources", archive: "Archive connected",
+    navDiscoveries: "Missions", navSolar: "Systems", navAcademy: "Academy", navSources: "Archives", archive: "Archive connected",
     eyebrow: "A living map of distant worlds", titleA: "Worlds", titleB: "unseen.",
     hero: "Travel beyond our solar system. Explore confirmed exoplanets and the stars they call home — powered by real astronomical data.",
     drag: "Drag to rotate · Pinch or scroll to zoom", selected: "Selected world / NASA archive",
@@ -85,7 +75,7 @@ const copy = {
     loadedNote: "Filters apply to the planets currently loaded from the NASA archive. Radius ranges are browsing groups, not official planet classes."
   },
   pt: {
-    navDiscoveries: "Descobertas", navSolar: "Sistema Solar", navAcademy: "Academia", navSources: "Fontes de dados", archive: "Arquivo ligado",
+    navDiscoveries: "Missões", navSolar: "Sistemas", navAcademy: "Academia", navSources: "Arquivos", archive: "Arquivo ligado",
     eyebrow: "Um mapa vivo de mundos distantes", titleA: "Mundos", titleB: "por descobrir.",
     hero: "Viaja para além do nosso Sistema Solar. Explora exoplanetas confirmados e as estrelas que orbitam, com dados astronómicos reais.",
     drag: "Arrasta para rodar · Aperta ou desliza para ampliar", selected: "Mundo selecionado / Arquivo NASA",
@@ -152,54 +142,11 @@ function value(input: number | undefined, digits = 1) {
   return typeof input === "number" && Number.isFinite(input) ? input.toFixed(digits) : "—";
 }
 
-function formatDate(input: string, language: Language) {
-  if (!input) return language === "pt" ? "À espera do arquivo" : "Awaiting archive";
-  return new Intl.DateTimeFormat(language === "pt" ? "pt-PT" : "en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(input));
-}
-
-function sourceDescription(source: CatalogSource, language: Language) {
-  if (language !== "pt") return source.description;
-  const descriptions: Record<string, string> = {
-    "nasa-exoplanet-archive": "Exoplanetas confirmados e parâmetros publicados dos seus sistemas.",
-    "esa-gaia": "Astrometria, posições, distâncias e propriedades das estrelas.",
-    "nasa-tess-mast": "Observações da missão e produtos de curvas de luz.",
-    "simbad": "Identificações cruzadas e referências de objetos astronómicos.",
-  };
-  return descriptions[source.id] ?? source.description;
-}
-
-function sourceDataType(type: string, language: Language) {
-  if (language !== "pt") return type;
-  const labels: Record<string, string> = {
-    "Exoplanets": "Exoplanetas", "Host stars": "Estrelas hospedeiras",
-    "Orbital parameters": "Parâmetros orbitais", "Stars": "Estrelas",
-    "Astrometry": "Astrometria", "Distances": "Distâncias",
-    "Observations": "Observações", "Light curves": "Curvas de luz",
-    "Candidate follow-up": "Acompanhamento de candidatos",
-    "Object identifiers": "Identificadores de objetos",
-    "References": "Referências", "Object types": "Tipos de objeto",
-  };
-  return labels[type] ?? type;
-}
-
 export default function Home() {
   const [language, setLanguage] = useState<Language>("en");
   const [planets, setPlanets] = useState<Exoplanet[]>([]);
-  const [sources, setSources] = useState<CatalogSource[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [method, setMethod] = useState("all");
-  const [radiusBand, setRadiusBand] = useState("all");
-  const [sortBy, setSortBy] = useState("newest");
   const [selected, setSelected] = useState<Exoplanet | null>(null);
-  const [publications, setPublications] = useState<PlanetPublication[]>([]);
-  const [publicationsLoading, setPublicationsLoading] = useState(false);
-  const [publicationsError, setPublicationsError] = useState("");
-  const [sourceTime, setSourceTime] = useState("");
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState("");
   const t = copy[language];
 
@@ -214,129 +161,38 @@ export default function Home() {
   }, [language]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(searchInput.trim()), 280);
-    return () => window.clearTimeout(timer);
-  }, [searchInput]);
-
-  useEffect(() => {
-    fetch("/api/catalog/sources")
-      .then((response) => response.json())
-      .then((data) => setSources(Array.isArray(data.sources) ? data.sources : []))
-      .catch(() => setSources([]));
-  }, []);
-
-  useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    setPage(1);
-    setMethod("all");
-    const params = new URLSearchParams({ page: "1", pageSize: String(PAGE_SIZE) });
-    if (search) params.set("q", search);
-    fetch(`/api/exoplanets?${params.toString()}`, { signal: controller.signal })
+    fetch("/api/exoplanets?page=1&pageSize=100", { signal: controller.signal })
       .then(async (response) => {
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error ?? "Could not load the catalog.");
+        if (!response.ok) throw new Error(data.error ?? "Could not load the internal exoplanet library.");
         return data;
       })
       .then((data) => {
         const rows = Array.isArray(data.planets) ? data.planets as Exoplanet[] : [];
+        if (rows.length === 0) throw new Error("The internal astronomy library is empty. The catalogue sync must complete first.");
         setPlanets(rows);
-        setSelected((current) => rows.find((planet) => planet.pl_name === current?.pl_name)
-          ?? rows.find((planet) => planet.pl_name === "TRAPPIST-1 e") ?? rows[0] ?? null);
-        setSourceTime(data.retrievedAt ?? "");
-        setHasMore(Boolean(data.hasMore));
+        setSelected(rows.find((planet) => planet.pl_name === "TRAPPIST-1 e") ?? rows[0]);
       })
       .catch((cause: unknown) => {
         if (cause instanceof Error && cause.name === "AbortError") return;
-        setError(cause instanceof Error ? cause.message : "Could not load the catalog.");
-        setPlanets([]);
-        setHasMore(false);
+        setError(cause instanceof Error ? cause.message : "Could not load the internal exoplanet library.");
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [search]);
-
-  useEffect(() => {
-    if (!selected?.pl_name) {
-      setPublications([]);
-      return;
-    }
-    const controller = new AbortController();
-    setPublicationsLoading(true);
-    setPublicationsError("");
-    fetch(`/api/planet-references?name=${encodeURIComponent(selected.pl_name)}`, { signal: controller.signal })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error ?? "Could not load publication references.");
-        return data;
-      })
-      .then((data) => setPublications(Array.isArray(data.references) ? data.references as PlanetPublication[] : []))
-      .catch((cause: unknown) => {
-        if (cause instanceof Error && cause.name === "AbortError") return;
-        setPublications([]);
-        setPublicationsError(cause instanceof Error ? cause.message : "Could not load publication references.");
-      })
-      .finally(() => { if (!controller.signal.aborted) setPublicationsLoading(false); });
-    return () => controller.abort();
-  }, [selected?.pl_name]);
-
-  const methods = useMemo(
-    () => Array.from(new Set(planets.map((planet) => planet.discoverymethod).filter(Boolean))).sort() as string[],
-    [planets],
-  );
-  const filtered = useMemo(() => {
-    const rows = planets.filter((planet) => {
-      if (method !== "all" && planet.discoverymethod !== method) return false;
-      if (radiusBand === "compact") return planet.pl_rade != null && planet.pl_rade <= 1.25;
-      if (radiusBand === "intermediate") return planet.pl_rade != null && planet.pl_rade > 1.25 && planet.pl_rade <= 2;
-      if (radiusBand === "larger") return planet.pl_rade != null && planet.pl_rade > 2;
-      return true;
-    });
-    return [...rows].sort((a, b) => {
-      if (sortBy === "radiusAsc") return (a.pl_rade ?? Number.POSITIVE_INFINITY) - (b.pl_rade ?? Number.POSITIVE_INFINITY);
-      if (sortBy === "radiusDesc") return (b.pl_rade ?? Number.NEGATIVE_INFINITY) - (a.pl_rade ?? Number.NEGATIVE_INFINITY);
-      if (sortBy === "periodAsc") return (a.pl_orbper ?? Number.POSITIVE_INFINITY) - (b.pl_orbper ?? Number.POSITIVE_INFINITY);
-      return (b.disc_year ?? 0) - (a.disc_year ?? 0) || a.pl_name.localeCompare(b.pl_name);
-    });
-  }, [planets, method, radiusBand, sortBy]);
-
-  async function loadMore() {
-    if (loadingMore || !hasMore) return;
-    setLoadingMore(true);
-    setError("");
-    try {
-      const params = new URLSearchParams({ page: String(page + 1), pageSize: String(PAGE_SIZE) });
-      if (search) params.set("q", search);
-      const response = await fetch(`/api/exoplanets?${params.toString()}`);
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Could not load more worlds.");
-      const rows = Array.isArray(data.planets) ? data.planets as Exoplanet[] : [];
-      setPlanets((current) => {
-        const known = new Set(current.map((planet) => planet.pl_name));
-        return [...current, ...rows.filter((planet) => !known.has(planet.pl_name))];
-      });
-      setPage(page + 1);
-      setHasMore(Boolean(data.hasMore));
-      setSourceTime(data.retrievedAt ?? sourceTime);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load more worlds.");
-    } finally { setLoadingMore(false); }
-  }
+  }, []);
 
   return (
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="#" aria-label="Exoplanets home"><span className="brand-mark" /> EXOPLANETS</a>
         <nav className="top-nav" aria-label="Main navigation">
-          <a href="#discoveries">{t.navDiscoveries}</a>
-          <a href="#exoplanet-eu">Exoplanet.eu</a>
-          <a href="#solar-system">{t.navSolar}</a>
+          <a href="#missions">{language === "pt" ? "Missões" : "Missions"}</a>
+          <a href="#stellar-systems">{language === "pt" ? "Sistemas" : "Systems"}</a>
           <a href="#academy">{t.navAcademy}</a>
-          <a href="#data-sources">{t.navSources}</a>
         </nav>
         <div className="top-actions">
-          <span className="archive-indicator"><i className="live-dot" /> {t.archive}</span>
+          <span className="archive-indicator"><i className="live-dot" /> {loading ? (language === "pt" ? "A ligar ao arquivo" : "Connecting to archive") : error ? (language === "pt" ? "Arquivo indisponível" : "Archive unavailable") : t.archive}</span>
           <div className="language-switch" role="group" aria-label={t.language}>
             <Languages size={14} aria-hidden="true" />
             <button type="button" onClick={() => setLanguage("en")} aria-pressed={language === "en"}>EN</button>
@@ -369,252 +225,37 @@ export default function Home() {
           </div>
           <div className="panel-rule" />
           <div className="panel-footnote"><span className="verified-dot" /> {t.confirmed}</div>
-          <button className="outline-button" onClick={() => document.getElementById("discoveries")?.scrollIntoView({ behavior: "smooth" })}>{t.explore} <ArrowDownRight size={14} /></button>
+          <button className="outline-button" onClick={() => document.getElementById("missions")?.scrollIntoView({ behavior: "smooth" })}>{t.explore} <ArrowDownRight size={14} /></button>
         </aside>
       </section>
+      <div className="catalogue-status" role={error ? "alert" : "status"}>
+        {loading ? (language === "pt" ? "A ligar à biblioteca astronómica…" : "Connecting to the astronomy library…")
+          : error ? error
+          : `${planets.length.toLocaleString(language === "pt" ? "pt-PT" : "en-US")} ${language === "pt" ? "mundos confirmados disponíveis" : "confirmed worlds available"}`}
+      </div>
 
-      <PersonalObservatory planet={selected} language={language} onSelect={async (planetName) => {
-        let match = planets.find((planet) => planet.pl_name === planetName);
-        if (!match) {
-          try {
-            const response = await fetch(`/api/exoplanets?q=${encodeURIComponent(planetName)}&page=1&pageSize=100`);
-            if (!response.ok) return;
-            const data = await response.json();
-            match = (Array.isArray(data.planets) ? data.planets as Exoplanet[] : [])
-              .find((planet) => planet.pl_name === planetName);
-          } catch {
-            return;
-          }
-        }
-        if (match) {
-          setSelected(match);
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }
+
+      <MissionControl planets={planets} selected={selected} language={language} onSelect={(planet) => {
+        setSelected(planet);
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }} />
 
-      <SystemAtlas
-        planet={selected}
-        language={language}
-        onSelect={(item) => {
-          const match = planets.find((candidate) => candidate.pl_name === item.pl_name);
-          setSelected(match ?? item);
+      <section id="stellar-systems" className="systems-stage">
+        <div className="systems-stage-heading">
+          <div className="section-kicker"><Orbit size={14} /> {language === "pt" ? "Mapa de sistemas" : "Stellar map"}</div>
+          <h2 className="section-title">{language === "pt" ? "Escolhe o teu próximo destino" : "Choose your next destination"}</h2>
+          <p className="section-description">{language === "pt" ? "Explora sistemas reais, descobre quantos planetas conhecemos e entra diretamente na sua representação 3D." : "Explore real systems, see how many planets are known and jump straight into their 3D view."}</p>
+        </div>
+        <StellarSystemDirectory planets={planets} language={language} onSelect={(planet) => {
+          setSelected(planet);
           window.scrollTo({ top: 0, behavior: "smooth" });
-        }}
-      />
-
-      <ExoplanetEuExplorer language={language} />
-
-      <CatalogueCrosscheck language={language} />
-
-      <SolarSystemExplorer language={language} />
-
-      <InterstellarLab planet={selected} language={language} />
-
-      <ScienceAcademy language={language} />
-
-      <StellarSystemDirectory planets={planets} language={language} onSelect={(planet) => { setSelected(planet); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
-
-      <section className="selected-science" aria-labelledby="selected-science-title">
-        <div className="selected-science-heading">
-          <div className="section-kicker"><BookOpen size={14} /> {t.sciencePanelTitle}</div>
-          <h2 className="section-title" id="selected-science-title">{selected?.pl_name ?? t.exploreCatalog}</h2>
-          <p className="section-description">{t.sciencePanelIntro}</p>
-        </div>
-        <div className="measurement-grid">
-          <article className="measurement-card">
-            <span>{t.mass}</span><strong>{value(selected?.pl_bmasse, 2)} <small>M⊕</small></strong><p>{t.massHelp}</p>
-          </article>
-          <article className="measurement-card">
-            <span>{t.density}</span><strong>{value(selected?.pl_dens, 2)} <small>g/cm³</small></strong><p>{t.densityHelp}</p>
-          </article>
-          <article className="measurement-card">
-            <span>{t.transitDepth}</span><strong>{value(selected?.pl_trandep, 4)} <small>%</small></strong><p>{t.transitDepthHelp}</p>
-          </article>
-          <article className="measurement-card">
-            <span>{t.transitDuration}</span><strong>{value(selected?.pl_trandur, 3)} <small>h</small></strong><p>{t.transitDurationHelp}</p>
-          </article>
-          <article className="measurement-card">
-            <span>{t.radialVelocity}</span><strong>{value(selected?.pl_rvamp, 2)} <small>m/s</small></strong><p>{t.radialVelocityHelp}</p>
-          </article>
-          <article className="measurement-card">
-            <span>{t.equilibriumTemp}</span><strong>{value(selected?.pl_eqt, 0)} <small>K</small></strong><p>{t.equilibriumHelp}</p>
-          </article>
-          <article className="measurement-card">
-            <span>{t.stellarTemp}</span><strong>{value(selected?.st_teff, 0)} <small>K</small></strong><p>{t.stellarTempHelp}</p>
-          </article>
-          <article className="measurement-card">
-            <span>{t.orbitSize}</span><strong>{value(selected?.pl_orbsmax, 3)} <small>AU</small></strong><p>{t.orbitHelp}</p>
-          </article>
-          <article className="measurement-card">
-            <span>{t.incidentFlux}</span><strong>{value(selected?.pl_insol, 2)} <small>S⊕</small></strong><p>{t.fluxHelp}</p>
-          </article>
-        </div>
-        <div className="system-facts">
-          <div><span>{t.stellarType}</span><strong>{selected?.st_spectype || t.unavailable}</strong></div>
-          <div><span>{t.discoveryFacility}</span><strong>{selected?.disc_facility || t.unavailable}</strong></div>
-          <div><span>{t.systemPlanets}</span><strong>{selected?.sy_pnum ?? "—"}</strong></div>
-          <div><span>{t.systemStars}</span><strong>{selected?.sy_snum ?? "—"}</strong></div>
-          <div><span>{t.massProvenance}</span><strong>{selected?.pl_bmassprov || t.unavailable}</strong></div>
-          <div><span>{t.transitFlag}</span><strong>{selected?.pl_tranflag === 1 ? t.yes : selected?.pl_tranflag === 0 ? t.no : "—"}</strong></div>
-          <div><span>{t.radialVelocityFlag}</span><strong>{selected?.pl_rvflag === 1 ? t.yes : selected?.pl_rvflag === 0 ? t.no : "—"}</strong></div>
-        </div>
+        }} />
       </section>
 
-      <section className="research-section" aria-labelledby="research-title">
-        <div className="research-heading">
-          <div className="section-kicker"><BookOpen size={14} /> {t.researchTitle}</div>
-          <h2 className="section-title" id="research-title">{selected?.pl_name ?? t.exploreCatalog}</h2>
-          <p className="section-description">{t.researchIntro}</p>
-        </div>
-        {publicationsLoading ? <div className="research-state">{t.loadingReferences}</div>
-          : publicationsError ? <div className="catalog-error" role="alert">{t.referencesError}</div>
-          : publications.length === 0 ? <div className="research-state">{t.noReferences}</div>
-          : <>
-            {publications[0]?.disc_refname && <article className="discovery-publication">
-              <div><span className="research-label">{t.discoveryPaper}</span><strong>{publications[0].disc_refname}</strong>
-                <small>{publications[0].disc_pubdate || (publications[0].disc_year ? String(publications[0].disc_year) : "—")}</small></div>
-              <a href={`https://ui.adsabs.harvard.edu/search/q=${encodeURIComponent(`bibcode:${publications[0].disc_refname}`)}`} target="_blank" rel="noreferrer">{t.openAds} <ArrowDownRight size={13} /></a>
-            </article>}
-            <div className="publication-list">
-              {publications.map((publication, index) => {
-                const reference = publication.pl_refname;
-                const publicationDate = publication.pl_pubdate || publication.releasedate || "";
-                const adsUrl = reference
-                  ? `https://ui.adsabs.harvard.edu/search/q=${encodeURIComponent(`bibcode:${reference}`)}`
-                  : "";
-                return <article className="publication-card" key={`${reference ?? "reference"}-${publicationDate}-${index}`}>
-                  <div className="publication-card-top"><span className="research-label">{t.parameterStudies}</span>
-                    {publication.default_flag === 1 && <span className="preferred-tag">{t.preferredSet}</span>}</div>
-                  <strong>{reference || t.unavailable}</strong>
-                  <div className="publication-meta">
-                    <span>{t.publicationDate}: {publicationDate || "—"}</span>
-                    {publication.disc_facility && <span>{t.facility}: {publication.disc_facility}</span>}
-                    {publication.disc_telescope && <span>{t.telescope}: {publication.disc_telescope}</span>}
-                    {publication.disc_instrument && <span>{t.instrument}: {publication.disc_instrument}</span>}
-                  </div>
-                  <div className="publication-parameters">
-                    {publication.pl_orbper != null && <span><small>{t.orbitalPeriod}</small><strong>{value(publication.pl_orbper, 4)} d</strong></span>}
-                    {publication.pl_rade != null && <span><small>{t.radius}</small><strong>{value(publication.pl_rade, 3)} R⊕</strong></span>}
-                    {publication.pl_bmasse != null && <span><small>{t.mass}</small><strong>{value(publication.pl_bmasse, 3)} M⊕</strong></span>}
-                    {publication.pl_orbsmax != null && <span><small>{t.orbitSize}</small><strong>{value(publication.pl_orbsmax, 4)} AU</strong></span>}
-                  </div>
-                  {adsUrl && <a href={adsUrl} target="_blank" rel="noreferrer">{t.openAds} <ArrowDownRight size={13} /></a>}
-                </article>;
-              })}
-            </div>
-          </>}
-      </section>
+      <div className="academy-stage">
+        <ScienceAcademy language={language} />
+      </div>
 
-      <DiscoveryLab language={language} />
-
-      <PlanetComparison planets={planets} language={language} initialPlanet={selected?.pl_name} />
-
-      <ScientificWorkbench language={language} />
-
-      <DiscoveryInsights language={language} />
-
-      <section className="data-strip" aria-label="Catalog overview">
-        <div className="data-cell"><div className="data-number">{planets.length.toLocaleString(language === "pt" ? "pt-PT" : "en-US")}</div><div className="data-caption">{t.worldsLoaded}</div></div>
-        <div className="data-cell"><div className="data-number">{sources.filter((source) => source.status === "available").length || 1}</div><div className="data-caption">{t.connectedSource}</div></div>
-        <div className="data-cell"><div className="data-number">{sources.filter((source) => source.status === "planned").length}</div><div className="data-caption">{t.roadmap}</div></div>
-        <div className="data-cell"><div className="data-number"><span className="live-dot" /> NASA</div><div className="data-caption">{t.archiveLabel}</div></div>
-      </section>
-
-      <section className="guide-section" aria-labelledby="guide-title">
-        <div className="guide-heading">
-          <div className="section-kicker"><GraduationCap size={14} /> {t.guideEyebrow}</div>
-          <h2 className="section-title" id="guide-title">{t.guideTitle}</h2>
-          <p className="section-description">{t.guideIntro}</p>
-        </div>
-        <div className="guide-grid">
-          <article className="guide-card"><span className="guide-icon"><Search size={17} /></span><h3>{t.step1Title}</h3><p>{t.step1}</p></article>
-          <article className="guide-card"><span className="guide-icon"><Orbit size={17} /></span><h3>{t.step2Title}</h3><p>{t.step2}</p></article>
-          <article className="guide-card"><span className="guide-icon"><Sparkles size={17} /></span><h3>{t.step3Title}</h3><p>{t.step3}</p></article>
-          <article className="guide-card"><span className="guide-icon"><Database size={17} /></span><h3>{t.step4Title}</h3><p>{t.step4}</p></article>
-        </div>
-        <div className="science-note"><div className="science-note-title"><BookOpen size={16} /> {t.scienceNoteTitle}</div><p>{t.scienceNote}</p></div>
-        <div className="glossary">
-          <h3>{t.glossaryTitle}</h3>
-          <div className="glossary-grid">
-            <div><strong>{t.termExoplanet}</strong><p>{t.defExoplanet}</p></div>
-            <div><strong>{t.termHost}</strong><p>{t.defHost}</p></div>
-            <div><strong>{t.termLightYear}</strong><p>{t.defLightYear}</p></div>
-            <div><strong>{t.termOrbital}</strong><p>{t.defOrbital}</p></div>
-            <div><strong>{t.termRadius}</strong><p>{t.defRadius}</p></div>
-          </div>
-        </div>
-      </section>
-
-      <section className="content-section" id="discoveries">
-        <div className="section-head">
-          <div>
-            <div className="section-kicker">{t.catalogEyebrow}</div>
-            <h2 className="section-title">{t.catalogTitle}</h2>
-            <p className="section-description">{t.catalogIntro}</p>
-          </div>
-          <label className="search-box">
-            <Search size={16} />
-            <input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder={t.searchPlaceholder} aria-label={t.searchLabel} />
-            {searchInput && <button type="button" className="clear-search" onClick={() => setSearchInput("")} aria-label={language === "pt" ? "Limpar pesquisa" : "Clear search"}>×</button>}
-          </label>
-        </div>
-        <div className="catalog-toolbar catalog-toolbar-expanded">
-          <div className="catalog-count">{loading ? t.updating : `${filtered.length.toLocaleString(language === "pt" ? "pt-PT" : "en-US")} ${t.shown}`}</div>
-          <label className="filter-select"><span>{t.method}</span><span className="select-control">
-            <select value={method} onChange={(event) => setMethod(event.target.value)}>
-              <option value="all">{t.allMethods}</option>
-              {methods.map((item) => <option value={item} key={item}>{item}</option>)}
-            </select><ChevronDown size={14} />
-          </span></label>
-          <label className="filter-select"><span>{t.sortBy}</span><span className="select-control">
-            <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
-              <option value="newest">{t.newest}</option><option value="radiusAsc">{t.radiusAsc}</option>
-              <option value="radiusDesc">{t.radiusDesc}</option><option value="periodAsc">{t.periodAsc}</option>
-            </select><ChevronDown size={14} />
-          </span></label>
-        </div>
-        <div className="radius-explorer">
-          <div className="radius-explorer-label">{t.radiusBand}</div>
-          <div className="radius-filter-chips" role="group" aria-label={t.radiusBand}>
-            {[["all", t.allSizes], ["compact", t.compact], ["intermediate", t.intermediate], ["larger", t.larger]].map(([id, label]) => (
-              <button type="button" key={id} className={radiusBand === id ? "radius-chip is-active" : "radius-chip"}
-                onClick={() => setRadiusBand(id)} aria-pressed={radiusBand === id}>{label}</button>
-            ))}
-          </div>
-          <p>{t.loadedNote}</p>
-        </div>
-        {error && <div className="catalog-error" role="alert">{error}</div>}
-        {loading ? <div className="planet-grid" aria-label={t.updating}>{Array.from({ length: 6 }).map((_, index) => <div className="planet-skeleton" key={index} />)}</div>
-          : filtered.length > 0 ? <div className="planet-grid">{filtered.map((planet) => (
-            <button className={`planet-card ${selected?.pl_name === planet.pl_name ? "is-selected" : ""}`} key={planet.pl_name}
-              onClick={() => { setSelected(planet); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-              aria-pressed={selected?.pl_name === planet.pl_name}>
-              <div className="planet-card-top"><span className="planet-orb" /><span className="status">{t.confirmedTag}</span>{selected?.pl_name === planet.pl_name && <span className="selected-tag">{language === "pt" ? "Selecionado" : "Selected"}</span>}</div>
-              <div className="planet-name">{planet.pl_name}</div>
-              <div className="planet-host">{planet.hostname ?? t.hostUnknown}</div>
-              <div className="planet-meta"><span><strong>{value(planet.pl_rade)}</strong> R⊕</span><span><strong>{planet.disc_year ?? "—"}</strong> {t.discovered}</span></div>
-              <div className="planet-method">{planet.discoverymethod ?? t.noMethod}</div>
-            </button>
-          ))}</div> : <div className="empty-state"><Search size={22} /><strong>{t.noWorlds}</strong><span>{t.trySearch}</span></div>}
-        {hasMore && !loading && method === "all" && <div className="load-more-wrap"><button className="load-more-button" onClick={loadMore} disabled={loadingMore}>
-          {loadingMore ? t.loadingMore : t.loadMore}{!loadingMore && <ChevronDown size={16} />}
-        </button></div>}
-        <div className="source-meta"><span><Database size={13} /> {t.sourceName}</span><span>{formatDate(sourceTime, language)}</span></div>
-      </section>
-
-      <section className="sources-section" id="data-sources">
-        <div className="section-kicker">{t.buildEyebrow}</div>
-        <h2 className="section-title">{t.sourceTitle}</h2>
-        <p className="section-description">{t.sourceIntro}</p>
-        <div className="source-grid">{sources.map((source) => (
-          <article className={`source-card ${source.status === "available" ? "source-active" : ""}`} key={source.id}>
-            <div className="source-card-top"><Database size={17} /><span className={`source-status ${source.status}`}>{source.status === "available" ? t.connected : t.planned}</span></div>
-            <h3>{source.name}</h3><p>{sourceDescription(source, language)}</p>
-            <div className="source-tags">{source.dataTypes.map((type) => <span key={type}>{sourceDataType(type, language)}</span>)}</div>
-            <a href={source.url} target="_blank" rel="noreferrer">{t.exploreSource} <ArrowDownRight size={13} /></a>
-          </article>
-        ))}</div>
-      </section>
       <footer className="footer"><span>{t.footer}</span><span><Sparkles size={12} /> {t.footerTag}</span></footer>
     </main>
   );
