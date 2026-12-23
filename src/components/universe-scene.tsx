@@ -58,6 +58,7 @@ function GalaxyMap({ planets, selected, onSelect }: { planets: Exoplanet[]; sele
    return { planet, x: gx / norm * visualRadius, y: gy / norm * visualRadius, z: gz / norm * visualRadius, distance: d };
   });
  }, [planets]);
+ const [hovered, setHovered] = useState<number | null>(null);
  const geometry = useMemo(() => {
   const value = new THREE.BufferGeometry();
   value.setAttribute("position", new THREE.Float32BufferAttribute(systems.flatMap(s => [s.x, s.y, s.z]), 3));
@@ -65,13 +66,15 @@ function GalaxyMap({ planets, selected, onSelect }: { planets: Exoplanet[]; sele
  }, [systems]);
  useEffect(() => () => geometry.dispose(), [geometry]);
  const selectedSystem = systems.find(s => s.planet.hostname === selected?.hostname);
+ const hoveredSystem = hovered === null ? undefined : systems[hovered];
  return <>
   <ambientLight intensity={.75}/>
   <Stars radius={85} depth={55} count={2800} factor={3} saturation={.25} fade speed={.12}/>
   <mesh><sphereGeometry args={[.22,24,24]}/><meshBasicMaterial color="#a8e8ff"/></mesh>
-  <points geometry={geometry} onClick={event => { event.stopPropagation(); const index = event.index; if (typeof index === "number") onSelect?.(systems[index].planet); }} onPointerOver={() => { document.body.style.cursor = "pointer"; }} onPointerOut={() => { document.body.style.cursor = "auto"; }}>
-   <pointsMaterial color="#9bdcff" size={.105} sizeAttenuation transparent opacity={.88} depthWrite={false}/>
+  <points geometry={geometry} onClick={event => { event.stopPropagation(); const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) onSelect?.(entry.planet); }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
+   <pointsMaterial color="#9bdcff" size={.14} sizeAttenuation transparent opacity={.88} depthWrite={false}/>
   </points>
+  {hoveredSystem && <Html position={[hoveredSystem.x, hoveredSystem.y + .42, hoveredSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{hoveredSystem.planet.hostname}</span></Html>}
   {selectedSystem && <mesh position={[selectedSystem.x, selectedSystem.y, selectedSystem.z]}>
    <sphereGeometry args={[.24,20,20]}/><meshBasicMaterial color="#e5fbff" transparent opacity={.95}/>
   </mesh>}
@@ -91,7 +94,7 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
  <OrbitControls enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.62} zoomSpeed={.78} autoRotate={auto} autoRotateSpeed={.48} minDistance={4} maxDistance={18} minPolarAngle={Math.PI/3.2} maxPolarAngle={Math.PI/1.65}/></>
 }
 export default function UniverseScene({planet,planets,language,onSelect}:Props){
- const [mode,setMode]=useState<"galaxy"|"system">("system");
+ const [mode,setMode]=useState<"galaxy"|"system">("galaxy");
  const [system,setSystem]=useState<SystemPlanet[]>([]);const [auto,setAuto]=useState(true);const [orbits,setOrbits]=useState(true);const t=text[language];const latestPlanet=useRef(planet);
  useEffect(()=>{latestPlanet.current=planet},[planet]);
  useEffect(()=>{const current=latestPlanet.current;if(!current?.hostname){setSystem([]);return}const controller=new AbortController();const fallback=[current];setSystem(fallback);
