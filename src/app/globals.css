@@ -1486,3 +1486,51 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 
 .codex-load-more { display:block; min-height:40px; margin:18px auto 0; padding:0 20px; border:1px solid rgba(117,216,239,.22); border-radius:9px; color:#c4edff; background:rgba(65,128,185,.11); font-size:8px; font-weight:700; letter-spacing:.12em; }
 .codex-load-more:hover { border-color:rgba(117,216,239,.48); background:rgba(65,128,185,.2); }
+
+
+/* Mission-first navigation: four destinations, everything else in one drawer. */
+.rail-more-wrap { position:relative; }
+.rail-more { gap:5px; }
+.rail-more>svg:last-child { opacity:.65; }
+.rail-more-menu { position:absolute; left:76px; bottom:0; z-index:60; width:190px; padding:7px; border:1px solid rgba(151,190,235,.2); border-radius:13px; background:rgba(8,14,28,.96); box-shadow:0 18px 55px rgba(0,0,0,.48); backdrop-filter:blur(20px); }
+.rail-more-menu button { width:100%; min-height:42px; display:flex; align-items:center; gap:11px; padding:0 11px; border:0; border-radius:8px; color:#9aabc5; background:transparent; text-align:left; font-size:11px; }
+.rail-more-menu button:hover,.rail-more-menu button.is-active { color:#dff7ff; background:rgba(117,216,239,.1); }
+.rail-more-menu button svg { color:#91cde9; }
+.expedition-hud { width:224px; padding:10px; }
+.expedition-hud-toggle { position:relative; width:100%; display:flex; align-items:center; gap:9px; padding:0; border:0; color:inherit; background:transparent; text-align:left; }
+.expedition-hud-identity { min-width:0; flex:1; display:grid; gap:4px; }
+.expedition-hud-identity small { color:#8196b7; font-size:7px; font-weight:700; letter-spacing:.14em; }
+.expedition-hud-identity strong { overflow:hidden; color:#e4f2ff; font-size:9px; font-weight:600; letter-spacing:.06em; text-overflow:ellipsis; white-space:nowrap; }
+.expedition-toggle-icon { flex:0 0 auto; color:#8ca7c8; transition:transform .2s; }
+.expedition-hud.is-expanded .expedition-toggle-icon { transform:rotate(180deg); }
+.expedition-hud-details { display:none; }
+.expedition-hud.is-expanded .expedition-hud-details { display:block; }
+.expedition-hud:not(.is-expanded) { padding:9px 11px; }
+.expedition-hud:not(.is-expanded) .expedition-emblem { width:29px; height:29px; border-radius:9px; }
+.expedition-hud:not(.is-expanded) .expedition-level { margin-left:0; }
+@media (max-width:760px) {
+ .rail-more-menu { left:auto; right:0; bottom:66px; width:min(210px,calc(100vw - 24px)); }
+ .expedition-hud { top:212px; width:clamp(142px,39vw,174px); padding:8px; }
+ .expedition-hud:not(.is-expanded) { top:210px; width:auto; min-width:142px; max-width:174px; padding:7px 8px; }
+ .expedition-hud-toggle { gap:6px; }
+ .expedition-hud:not(.is-expanded) .expedition-emblem { width:25px; height:25px; }
+ .expedition-hud-identity small { font-size:5.5px; }
+ .expedition-hud-identity strong { font-size:7px; }
+ .expedition-toggle-icon { width:12px; }
+ .expedition-hud.is-expanded { width:clamp(142px,39vw,174px); }
+}
+@media (prefers-reduced-motion:reduce) { .expedition-toggle-icon { transition:none; } }
+
+.rail-more-wrap { display:flex; flex-direction:column; align-items:center; }
+@media (max-width:760px) {
+ .rail-more-wrap { flex:1; min-width:0; }
+ .rail-more-wrap .rail-more { width:100%; flex:1; }
+ .rail-more-menu { bottom:66px; }
+}
+.galaxy-progress-legend { position:absolute; z-index:5; left:clamp(28px,5vw,76px); bottom:24px; display:flex; align-items:center; gap:15px; padding:8px 11px; border:1px solid rgba(151,190,235,.14); border-radius:9px; color:#8fa4c2; background:rgba(7,13,26,.62); backdrop-filter:blur(12px); font-size:8px; letter-spacing:.06em; }
+.galaxy-progress-legend span { display:flex; align-items:center; gap:6px; }
+.galaxy-progress-legend i { width:7px; height:7px; border-radius:50%; background:#7896c2; box-shadow:0 0 8px rgba(120,150,194,.45); }
+.galaxy-progress-legend i.is-visited { background:#91efff; box-shadow:0 0 10px rgba(145,239,255,.8); }
+@media (max-width:760px) {
+ .galaxy-progress-legend { left:14px; bottom:82px; gap:10px; padding:6px 8px; font-size:7px; }
+}
