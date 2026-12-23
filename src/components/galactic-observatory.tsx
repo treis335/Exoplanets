@@ -249,7 +249,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
     }
     if (planet.discoverymethod) setMethodDiscovered(true);
     setDiscoveredPlanets((current) => current.includes(planet.pl_name) ? current : [...current, planet.pl_name]);
-    setInspectorExpanded(false);
+    setActiveOverlay("none");
     setView("explore");
     setSearchOpen(false);
     setQuery("");
@@ -369,7 +369,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
               className="inspector-top"
               type="button"
               aria-expanded={activeOverlay === "world"}
-              aria-label={inspectorExpanded ? (language === "pt" ? "Recolher detalhes do mundo" : "Collapse world details") : (language === "pt" ? "Expandir detalhes do mundo" : "Expand world details")}
+              aria-label={activeOverlay === "world" ? (language === "pt" ? "Fechar detalhes do mundo" : "Close world details") : (language === "pt" ? "Abrir detalhes do mundo" : "Open world details")}
               onClick={() => setActiveOverlay((current) => current === "world" ? "none" : "world")}
             >
               <span>{t.selected}</span><span className="inspector-index">EXO / 001</span><ChevronDown className="inspector-toggle-icon" size={16}/>
