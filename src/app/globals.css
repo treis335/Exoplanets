@@ -2412,3 +2412,22 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
     top:0!important;
   }
 }
+
+
+/* Final mobile header containment: keep the brand and controls inside their own safe band. */
+@media (max-width:760px) {
+  .galaxy-topbar {
+    z-index:80!important;
+    box-sizing:border-box!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:8px!important;
+    overflow:visible!important;
+  }
+  .galaxy-brand { flex:1 1 auto!important; min-width:0!important; overflow:hidden!important; }
+  .galaxy-brand>span:last-child { min-width:0!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; }
+  .galaxy-top-actions { flex:0 0 auto!important; min-width:0!important; }
+  .galaxy-explorer,.galaxy-workspace { z-index:1; }
+  .galaxy-topbar button { touch-action:manipulation; }
+}

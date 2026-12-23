@@ -222,6 +222,9 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
  const gl = useThree(state => state.gl);
  const raycaster = useThree(state => state.raycaster);
  const viewport = useThree(state => state.size);
+ const touchTargets = useRef<THREE.InstancedMesh>(null);
+ const touchTargetGeometry = useMemo(() => new THREE.SphereGeometry(0.52, 10, 10), []);
+ const touchTargetMaterial = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, colorWrite: false, depthWrite: false }), []);
  const controls = useRef<OrbitControlsImpl | null>(null);
  const dragOrigin = useRef<{x:number;y:number}|null>(null);
  const draggedMap = useRef(false);
@@ -229,7 +232,7 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
  useEffect(() => {
   const element = gl.domElement;
   const previousPointThreshold = raycaster.params.Points?.threshold ?? 1;
-  raycaster.params.Points = { ...raycaster.params.Points, threshold: viewport.width <= 760 ? 2.35 : previousPointThreshold };
+  raycaster.params.Points = { ...raycaster.params.Points, threshold: viewport.width <= 760 ? 1.15 : previousPointThreshold };
   const onDown = (event: PointerEvent) => { dragOrigin.current = { x: event.clientX, y: event.clientY }; draggedMap.current = false; };
   const onMove = (event: PointerEvent) => {
    if (!dragOrigin.current) return;
@@ -300,6 +303,20 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
  const galaxyRef = useRef<THREE.Group>(null);
  useFrame((_, delta) => { if (galaxyRef.current) galaxyRef.current.rotation.y += delta * 0.004; });
  const selectedSystem = systems.find(s => s.planet.hostname === selected?.hostname);
+ useEffect(() => {
+  const mesh = touchTargets.current;
+  if (!mesh || viewport.width > 760) return;
+  const transform = new THREE.Object3D();
+  systems.forEach((entry, index) => {
+   transform.position.set(entry.x, entry.y, entry.z);
+   transform.scale.setScalar(1);
+   transform.updateMatrix();
+   mesh.setMatrixAt(index, transform.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingSphere();
+ }, [systems, viewport.width]);
+ useEffect(() => () => { touchTargetGeometry.dispose(); touchTargetMaterial.dispose(); }, [touchTargetGeometry, touchTargetMaterial]);
  useFrame((_, delta) => {
    const input = navigation.current;
    const control = controls.current;
@@ -368,6 +385,7 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
    <mesh rotation={[.55,-.7,.3]}><torusGeometry args={[11.4,.007,8,260]}/><meshBasicMaterial color="#75d8ef" transparent opacity={.08}/></mesh>
    <pointLight intensity={1.8} distance={13} color="#6e9fff"/>
   </group>
+  {viewport.width <= 760 && systems.length > 0 && <instancedMesh ref={touchTargets} args={[touchTargetGeometry, touchTargetMaterial, systems.length]} frustumCulled={false} onClick={event => { const wasDragged = draggedMap.current || event.delta > 7; draggedMap.current = false; dragOrigin.current = null; if (flightMode || wasDragged) return; const entry = typeof event.instanceId === "number" ? systems[event.instanceId] : undefined; if (!entry) return; event.stopPropagation(); onDestinationSelect?.(entry.planet, () => beginTravel(entry)); }} />}
   <points geometry={geometry} onClick={event => { const wasDragged = draggedMap.current || event.delta > 7; draggedMap.current = false; dragOrigin.current = null; if (flightMode || wasDragged) return; event.stopPropagation(); const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) onDestinationSelect?.(entry.planet, () => beginTravel(entry)); }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
    <pointsMaterial vertexColors size={viewport.width <= 760 ? .58 : .34} sizeAttenuation transparent opacity={.98} depthWrite={false}/>
   </points>
