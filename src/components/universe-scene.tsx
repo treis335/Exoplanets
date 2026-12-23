@@ -841,7 +841,7 @@ function SurfaceWorldEnvironment({seed,temperature}:{seed:number;temperature:num
   const dustMaterial=new THREE.PointsMaterial({color:cold?"#b8e9f4":hot?"#ffd0a1":"#b9eadb",size:.075,transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
   const dummy=new THREE.Object3D(),colour=new THREE.Color();
   for(let i=0;i<84;i++){
-   const a=i/84*Math.PI*2+(random()-.5)*.11,r=116+random()*32,h=8+Math.pow(random(),1.7)*(cold?28:hot?18:25),x=Math.cos(a)*r,z=Math.sin(a)*r;
+   const a=i/84*Math.PI*2+(random()-.5)*.11,r=24+random()*12,h=8+Math.pow(random(),1.7)*(cold?28:hot?18:25),x=Math.cos(a)*r,z=Math.sin(a)*r;
    dummy.position.copy(surfacePoint(x,z,seed,h*.5));dummy.quaternion.copy(surfaceFrame(x,z));dummy.rotateY(random()*Math.PI);dummy.rotateX((random()-.5)*.12);dummy.scale.set(5+random()*12,h,4+random()*9);dummy.updateMatrix();ridges.setMatrixAt(i,dummy.matrix);
    colour.setHSL(cold?.56:hot?.98:.43,.12+random()*.12,.2+random()*.12);ridges.setColorAt(i,colour);
   }
