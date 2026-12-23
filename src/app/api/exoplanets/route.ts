@@ -15,6 +15,9 @@ export async function GET(request: NextRequest) {
     const pageSize = boundedInteger(request.nextUrl.searchParams.get("pageSize"), 100, 12, 100);
     const query = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 80).toLocaleLowerCase();
     const snapshot = await readCatalogue("nasa");
+    if (!Array.isArray(snapshot.records) || snapshot.records.length === 0) {
+      return NextResponse.json({ error: "The internal NASA catalogue is empty. The astronomy library sync has not completed successfully." }, { status: 503 });
+    }
     const matching = snapshot.records.filter((row) => {
       if (row.pl_controv_flag && row.pl_controv_flag !== "0") return false;
       if (!query) return true;
