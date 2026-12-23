@@ -2024,3 +2024,24 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 @media(max-width:760px) { .planet-approach-status { bottom:90px; max-width:calc(100% - 24px); gap:6px; padding:8px 10px; } .planet-approach-status strong,.planet-approach-status small { font-size:7px; } .cockpit-canopy-left { left:1.5%; } .cockpit-canopy-right { right:1.5%; } .cockpit-canopy-top { left:5%; right:5%; } .cockpit-dashboard { height:clamp(100px,18vh,150px); } .cockpit-screen-left { left:7%; } .cockpit-screen-right { right:7%; } }
 @media(min-width:1200px) { .universe-scene-shell:fullscreen .cockpit-dashboard { height:clamp(150px,22vh,250px); } .universe-scene-shell:fullscreen .cockpit-screen { top:30%; } }
 @media(prefers-reduced-motion:reduce) { .planet-approach-status>span { animation:none; } }
+
+
+/* Surface exploration: one fixed escape route, one compact identity panel, no stacked global navigation. */
+.surface-return-orbit { position:absolute; z-index:40; top:16px; right:16px; display:flex; align-items:center; gap:10px; min-height:46px; padding:0 15px; border:1px solid rgba(133,224,246,.48); border-radius:11px; color:#e7faff; background:linear-gradient(120deg,rgba(13,49,68,.97),rgba(7,22,39,.97)); box-shadow:0 10px 32px rgba(0,0,0,.38),0 0 24px rgba(79,202,235,.12); backdrop-filter:blur(18px); font-size:9px; font-weight:850; letter-spacing:.09em; cursor:pointer; transition:transform .18s,border-color .18s,background .18s; }
+.surface-return-orbit:hover { transform:translateY(-1px); border-color:#a1efff; background:linear-gradient(120deg,rgba(19,72,91,.98),rgba(8,29,48,.98)); }
+.surface-return-orbit svg { color:#91eaff; }
+.surface-return-orbit kbd { display:grid; place-items:center; min-width:27px; height:23px; margin-left:3px; border:1px solid rgba(151,204,226,.22); border-radius:5px; color:#a5c4d6; background:rgba(255,255,255,.055); font-size:8px; }
+.surface-avatar-hud { position:absolute; z-index:18; left:50%; bottom:20px; transform:translateX(-50%); display:flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid rgba(139,205,225,.18); border-radius:999px; color:#b9d8e7; background:rgba(5,15,27,.66); backdrop-filter:blur(14px); font-size:8px; font-weight:800; letter-spacing:.11em; white-space:nowrap; pointer-events:none; }
+.surface-avatar-dot { width:6px; height:6px; border-radius:50%; background:#8de9d1; box-shadow:0 0 10px rgba(104,237,204,.7); }
+.planet-surface-hud { z-index:20; top:16px; left:16px; width:min(300px,calc(100% - 360px)); max-height:calc(100% - 100px); overflow:auto; overscroll-behavior:contain; }
+.planet-surface-hud>strong { font-size:17px; }
+@media(max-width:760px) {
+ .surface-return-orbit { top:auto; right:12px; bottom:calc(66px + env(safe-area-inset-bottom)); min-height:44px; padding:0 12px; font-size:8px; }
+ .surface-avatar-hud { bottom:calc(13px + env(safe-area-inset-bottom)); left:12px; transform:none; padding:7px 9px; font-size:7px; }
+ .planet-surface-hud { top:10px; left:10px; width:min(205px,calc(100% - 24px)); max-height:calc(100% - 145px); padding:10px; }
+ .planet-surface-hud>strong { font-size:14px; }
+ .planet-surface-hud>small { font-size:8px; }
+ .planet-surface-controls { display:none; }
+ .surface-return-orbit kbd { display:none; }
+}
+@media(max-width:390px) { .surface-return-orbit { right:9px; bottom:calc(62px + env(safe-area-inset-bottom)); gap:7px; min-height:42px; padding:0 9px; } .planet-surface-hud { width:178px; } }
