@@ -143,7 +143,7 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint }: { onTe
   const delta = Math.min(rawDelta, .05);
   const input = keys.current;
   camera.rotation.order = "YXZ";
-  camera.rotation.y -= lookStick.current.x * delta * 1.35;
+  camera.rotation.y += lookStick.current.x * delta * 1.35;
   camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - lookStick.current.y * delta * 1.1, -1.05, 1.05);
   const forward = new THREE.Vector3();
   camera.getWorldDirection(forward);
