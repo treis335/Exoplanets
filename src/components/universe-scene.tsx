@@ -1,5 +1,5 @@
 "use client";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls, Stars } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -33,7 +33,9 @@ function Planet({item,index,texture,selected,orbits,onSelect}:{item:SystemPlanet
  <Html position={[0,r+.22,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className={selected?"space-label space-label-selected":"space-label"}>{item.pl_name}</span></Html></group></group></>
 }
 
-function GalaxyMap({ planets, selected, onSelect }: { planets: Exoplanet[]; selected: Exoplanet | null; onSelect?: (planet: Exoplanet) => void }) {
+function GalaxyMap({ planets, selected, onSelect, onTravelStart }: { planets: Exoplanet[]; selected: Exoplanet | null; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void }) {
+ const camera = useThree(state => state.camera);
+ const flight = useRef<{ planet: Exoplanet; from: THREE.Vector3; to: THREE.Vector3; target: THREE.Vector3; elapsed: number } | null>(null);
  const systems = useMemo(() => {
   const grouped = new Map<string, Exoplanet>();
   for (const planet of planets) {
@@ -66,12 +68,34 @@ function GalaxyMap({ planets, selected, onSelect }: { planets: Exoplanet[]; sele
  }, [systems]);
  useEffect(() => () => geometry.dispose(), [geometry]);
  const selectedSystem = systems.find(s => s.planet.hostname === selected?.hostname);
+ const beginTravel = (entry: typeof systems[number]) => {
+  if (flight.current) return;
+  const target = new THREE.Vector3(entry.x, entry.y, entry.z);
+  const direction = camera.position.clone().sub(target).normalize();
+  const destination = target.clone().add(direction.multiplyScalar(2.15));
+  flight.current = { planet: entry.planet, from: camera.position.clone(), to: destination, target, elapsed: 0 };
+  onTravelStart();
+ };
  const hoveredSystem = hovered === null ? undefined : systems[hovered];
+ useFrame((_, delta) => {
+  const active = flight.current;
+  if (!active) return;
+  active.elapsed += Math.min(delta, .05);
+  const progress = THREE.MathUtils.clamp(active.elapsed / 2.35, 0, 1);
+  const eased = progress * progress * (3 - 2 * progress);
+  camera.position.lerpVectors(active.from, active.to, eased);
+  camera.lookAt(active.target);
+  if (progress >= 1) {
+   const destination = active.planet;
+   flight.current = null;
+   onSelect?.(destination);
+  }
+ });
  return <>
   <ambientLight intensity={.75}/>
   <Stars radius={85} depth={55} count={2800} factor={3} saturation={.25} fade speed={.12}/>
   <mesh><sphereGeometry args={[.22,24,24]}/><meshBasicMaterial color="#a8e8ff"/></mesh>
-  <points geometry={geometry} onClick={event => { event.stopPropagation(); const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) onSelect?.(entry.planet); }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
+  <points geometry={geometry} onClick={event => { event.stopPropagation(); const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) beginTravel(entry); }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
    <pointsMaterial color="#9bdcff" size={.14} sizeAttenuation transparent opacity={.88} depthWrite={false}/>
   </points>
   {hoveredSystem && <Html position={[hoveredSystem.x, hoveredSystem.y + .42, hoveredSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{hoveredSystem.planet.hostname}</span></Html>}
@@ -79,7 +103,7 @@ function GalaxyMap({ planets, selected, onSelect }: { planets: Exoplanet[]; sele
    <sphereGeometry args={[.24,20,20]}/><meshBasicMaterial color="#e5fbff" transparent opacity={.95}/>
   </mesh>}
   {selectedSystem && <Html position={[selectedSystem.x, selectedSystem.y + .5, selectedSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label space-label-selected">{selectedSystem.planet.hostname}</span></Html>}
-  <OrbitControls enablePan enableDamping dampingFactor={.08} rotateSpeed={.48} zoomSpeed={.8} minDistance={4} maxDistance={58}/>
+  <OrbitControls enabled={!flight.current} enablePan enableDamping dampingFactor={.08} rotateSpeed={.48} zoomSpeed={.8} minDistance={4} maxDistance={58}/>
  </>;
 }
 
@@ -95,6 +119,7 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
 }
 export default function UniverseScene({planet,planets,language,onSelect}:Props){
  const [mode,setMode]=useState<"galaxy"|"system">("galaxy");
+ const [travelling,setTravelling]=useState(false);
  const [system,setSystem]=useState<SystemPlanet[]>([]);const [auto,setAuto]=useState(true);const [orbits,setOrbits]=useState(true);const t=text[language];const latestPlanet=useRef(planet);
  useEffect(()=>{latestPlanet.current=planet},[planet]);
  useEffect(()=>{const current=latestPlanet.current;if(!current?.hostname){setSystem([]);return}const controller=new AbortController();const fallback=[current];setSystem(fallback);
@@ -104,9 +129,10 @@ export default function UniverseScene({planet,planets,language,onSelect}:Props){
   <div className="universe-scene-shell">
    <Canvas key={mode} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : { position: [0, 3.2, 10.5], fov: 39 }} dpr={[1,1.5]} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
     {mode === "galaxy"
-     ? <GalaxyMap planets={planets} selected={planet} onSelect={(next) => { onSelect?.(next); setMode("system"); }}/>
+     ? <GalaxyMap planets={planets} selected={planet} onTravelStart={() => setTravelling(true)} onSelect={(next) => { onSelect?.(next); setTravelling(false); setMode("system"); }}/>
      : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? onSelect : undefined}/>}
    </Canvas>
+   {travelling && <div className="space-travel-overlay" role="status" aria-live="polite"><div className="travel-warp-lines"/><div className="travel-core"><span className="travel-orbit"><i/></span><Sparkles size={20}/><strong>{language === "pt" ? "A viajar pelo espaço" : "Travelling through space"}</strong><small>{language === "pt" ? "A aproximar da estrela selecionada" : "Approaching selected star"}</small></div></div>}
    <div className="scene-mode-switch" role="group" aria-label={language === "pt" ? "Modo de exploração" : "Exploration mode"}>
     <button type="button" className={mode === "galaxy" ? "is-active" : ""} onClick={() => setMode("galaxy")} aria-pressed={mode === "galaxy"}><Sparkles size={13}/>{t.galaxyMode}</button>
     <button type="button" className={mode === "system" ? "is-active" : ""} onClick={() => setMode("system")} aria-pressed={mode === "system"}><Orbit size={13}/>{t.systemMode}</button>
