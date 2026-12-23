@@ -157,7 +157,7 @@ export default function UniverseScene({planet,planets,language,onSelect}:Props){
    <Canvas key={mode} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : { position: [0, 3.2, 10.5], fov: 39 }} dpr={[1,1.5]} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
     {mode === "galaxy"
      ? <GalaxyMap planets={planets} selected={planet} onTravelStart={() => setTravelling(true)} onSelect={(next) => { onSelect?.(next); setTravelling(false); setMode("system"); }}/>
-     : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? onSelect : undefined}/>}
+     : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/>}
    </Canvas>
    {travelling && <div className="space-travel-overlay" role="status" aria-live="polite"><div className="travel-warp-lines"/><div className="travel-core"><span className="travel-orbit"><i/></span><Sparkles size={20}/><strong>{language === "pt" ? "A viajar pelo espaço" : "Travelling through space"}</strong><small>{language === "pt" ? "A aproximar da estrela selecionada" : "Approaching selected star"}</small></div></div>}
    <div className="scene-mode-switch" role="group" aria-label={language === "pt" ? "Modo de exploração" : "Exploration mode"}>
