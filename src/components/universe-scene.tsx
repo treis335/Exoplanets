@@ -6,11 +6,11 @@ import * as THREE from "three";
 import { Eye, EyeOff, Orbit, Pause, Play, Sparkles } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
 
-type Props = { planet: Exoplanet | null; language: "en" | "pt"; onSelect?: (planet: Exoplanet) => void };
+type Props = { planet: Exoplanet | null; planets: Exoplanet[]; language: "en" | "pt"; onSelect?: (planet: Exoplanet) => void };
 type SystemPlanet = Pick<Exoplanet,"pl_name"|"hostname"|"pl_rade"|"pl_orbper"|"pl_orbsmax"|"pl_bmasse"|"pl_eqt">;
 const text = {
- en:{system:"Planetary system",reference:"Deep-space view",referenceNote:"Catalogue unavailable · showing an uncharted deep-space view instead of sample planets",worlds:"worlds",auto:"Auto orbit",pause:"Pause",orbits:"Orbit paths",hidden:"Paths hidden",drag:"Drag · Zoom · Select",scale:"Orbital spacing is logarithmic; missing distances and orbital animation are illustrative. Temperature tint is a visual cue, not observed surface colour.",noRadius:"Radius unavailable"},
- pt:{system:"Sistema planetário",reference:"Vista do espaço profundo",referenceNote:"Catálogo indisponível · a mostrar uma região espacial por mapear, sem planetas de exemplo",worlds:"mundos",auto:"Órbita automática",pause:"Pausar",orbits:"Órbitas",hidden:"Órbitas ocultas",drag:"Arrasta · Amplia · Seleciona",scale:"O espaçamento orbital usa escala logarítmica; distâncias em falta e animação são ilustrativas. A cor sugere temperatura, não é uma cor observada da superfície.",noRadius:"Raio indisponível"}
+ en:{galaxy:"Star map",systemMode:"System",galaxyMode:"Galaxy",mapped:"mapped systems",projection:"3D galactic projection · distances compressed for visibility",system:"Planetary system",reference:"Deep-space view",referenceNote:"Catalogue unavailable · showing an uncharted deep-space view instead of sample planets",worlds:"worlds",auto:"Auto orbit",pause:"Pause",orbits:"Orbit paths",hidden:"Paths hidden",drag:"Drag · Zoom · Select",scale:"Orbital spacing is logarithmic; missing distances and orbital animation are illustrative. Temperature tint is a visual cue, not observed surface colour.",noRadius:"Radius unavailable"},
+ pt:{galaxy:"Mapa estelar",systemMode:"Sistema",galaxyMode:"Galáxia",mapped:"sistemas mapeados",projection:"Projeção galáctica 3D · distâncias comprimidas para visualização",system:"Sistema planetário",reference:"Vista do espaço profundo",referenceNote:"Catálogo indisponível · a mostrar uma região espacial por mapear, sem planetas de exemplo",worlds:"mundos",auto:"Órbita automática",pause:"Pausar",orbits:"Órbitas",hidden:"Órbitas ocultas",drag:"Arrasta · Amplia · Seleciona",scale:"O espaçamento orbital usa escala logarítmica; distâncias em falta e animação são ilustrativas. A cor sugere temperatura, não é uma cor observada da superfície.",noRadius:"Raio indisponível"}
 };
 function makeTexture(){
  const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=512;const ctx=canvas.getContext("2d");if(!ctx)return null;
@@ -32,6 +32,55 @@ function Planet({item,index,texture,selected,orbits,onSelect}:{item:SystemPlanet
  {selected&&<mesh scale={r*1.32}><sphereGeometry args={[1,40,40]}/><meshBasicMaterial color="#91dfff" transparent opacity={.13} side={THREE.BackSide}/></mesh>}
  <Html position={[0,r+.22,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className={selected?"space-label space-label-selected":"space-label"}>{item.pl_name}</span></Html></group></group></>
 }
+
+type MappedSystem = { planet: Exoplanet; x: number; y: number; z: number; distance: number };
+function GalaxyMap({ planets, selected, onSelect, language }: { planets: Exoplanet[]; selected: Exoplanet | null; onSelect?: (planet: Exoplanet) => void; language: "en" | "pt" }) {
+ const systems = useMemo(() => {
+  const grouped = new Map<string, Exoplanet>();
+  for (const planet of planets) {
+   if (!planet.hostname || typeof planet.ra !== "number" || typeof planet.dec !== "number" || typeof planet.sy_dist !== "number" || planet.sy_dist <= 0) continue;
+   if (!grouped.has(planet.hostname)) grouped.set(planet.hostname, planet);
+  }
+  const raw = [...grouped.values()];
+  const maxDistance = Math.max(1, ...raw.map(p => p.sy_dist ?? 0));
+  return raw.map(planet => {
+   const ra = (planet.ra! * Math.PI) / 180;
+   const dec = (planet.dec! * Math.PI) / 180;
+   const d = planet.sy_dist!;
+   const eqX = d * Math.cos(dec) * Math.cos(ra);
+   const eqY = d * Math.cos(dec) * Math.sin(ra);
+   const eqZ = d * Math.sin(dec);
+   // IAU equatorial-to-galactic rotation; radial distances are logarithmically compressed.
+   const gx = -0.05487556 * eqX - 0.87343709 * eqY - 0.48383502 * eqZ;
+   const gy =  0.49410943 * eqX - 0.44482963 * eqY + 0.74698224 * eqZ;
+   const gz = -0.86766615 * eqX - 0.19807637 * eqY + 0.45598378 * eqZ;
+   const visualRadius = 2.2 + Math.log1p(d) / Math.log1p(maxDistance) * 22;
+   const norm = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
+   return { planet, x: gx / norm * visualRadius, y: gy / norm * visualRadius, z: gz / norm * visualRadius, distance: d };
+  });
+ }, [planets]);
+ const geometry = useMemo(() => {
+  const value = new THREE.BufferGeometry();
+  value.setAttribute("position", new THREE.Float32BufferAttribute(systems.flatMap(s => [s.x, s.y, s.z]), 3));
+  return value;
+ }, [systems]);
+ useEffect(() => () => geometry.dispose(), [geometry]);
+ const selectedSystem = systems.find(s => s.planet.hostname === selected?.hostname);
+ return <>
+  <ambientLight intensity={.75}/>
+  <Stars radius={85} depth={55} count={2800} factor={3} saturation={.25} fade speed={.12}/>
+  <mesh><sphereGeometry args={[.22,24,24]}/><meshBasicMaterial color="#a8e8ff"/></mesh>
+  <points geometry={geometry} onClick={event => { event.stopPropagation(); const index = event.index; if (typeof index === "number") onSelect?.(systems[index].planet); }} onPointerOver={() => { document.body.style.cursor = "pointer"; }} onPointerOut={() => { document.body.style.cursor = "auto"; }}>
+   <pointsMaterial color="#9bdcff" size={.105} sizeAttenuation transparent opacity={.88} depthWrite={false}/>
+  </points>
+  {selectedSystem && <mesh position={[selectedSystem.x, selectedSystem.y, selectedSystem.z]}>
+   <sphereGeometry args={[.24,20,20]}/><meshBasicMaterial color="#e5fbff" transparent opacity={.95}/>
+  </mesh>}
+  {selectedSystem && <Html position={[selectedSystem.x, selectedSystem.y + .5, selectedSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label space-label-selected">{selectedSystem.planet.hostname}</span></Html>}
+  <OrbitControls enablePan enableDamping dampingFactor={.08} rotateSpeed={.48} zoomSpeed={.8} minDistance={4} maxDistance={58}/>
+ </>;
+}
+
 function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|null;language:"en"|"pt";system:SystemPlanet[];auto:boolean;orbits:boolean;onSelect?:(planet:Exoplanet)=>void}){
  const star=useRef<THREE.Mesh>(null);const texture=useMemo(()=>makeTexture(),[]);useEffect(()=>()=>texture?.dispose(),[texture]);
  const starRadius=planet?.st_rad&&planet.st_rad>0?THREE.MathUtils.clamp(.38+Math.log10(planet.st_rad+1)*.22,.4,.78):.58;
@@ -42,14 +91,18 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
  {system.map((item,i)=><Planet key={item.pl_name} item={item} index={i} texture={texture} selected={item.pl_name===planet?.pl_name} orbits={orbits} onSelect={()=>onSelect?.(item as Exoplanet)}/>)}</group>
  <OrbitControls enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.62} zoomSpeed={.78} autoRotate={auto} autoRotateSpeed={.48} minDistance={4} maxDistance={18} minPolarAngle={Math.PI/3.2} maxPolarAngle={Math.PI/1.65}/></>
 }
-export default function UniverseScene({planet,language,onSelect}:Props){
+export default function UniverseScene({planet,planets,language,onSelect}:Props){
+ const [mode,setMode]=useState<"galaxy"|"system">("system");
  const [system,setSystem]=useState<SystemPlanet[]>([]);const [auto,setAuto]=useState(true);const [orbits,setOrbits]=useState(true);const t=text[language];const latestPlanet=useRef(planet);
  useEffect(()=>{latestPlanet.current=planet},[planet]);
  useEffect(()=>{const current=latestPlanet.current;if(!current?.hostname){setSystem([]);return}const controller=new AbortController();const fallback=[current];setSystem(fallback);
  fetch(`/api/system?host=${encodeURIComponent(current.hostname)}`,{signal:controller.signal}).then(async r=>{if(!r.ok)throw new Error("System lookup failed");return r.json()}).then((data:{planets?:SystemPlanet[]})=>{if(Array.isArray(data.planets)&&data.planets.length)setSystem(data.planets)}).catch((e:unknown)=>{if(e instanceof Error&&e.name!=="AbortError")setSystem(fallback)});
  return()=>controller.abort()},[planet?.hostname]);
  return <div className="universe-scene-shell"><Canvas camera={{position:[0,3.2,10.5],fov:39}} dpr={[1,1.5]} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}><Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? onSelect : undefined}/></Canvas>
- {!planet&&<div className="scene-fallback-note"><Sparkles size={13}/><span>{t.referenceNote}</span></div>}
- <div className="scene-system-dock"><div className="scene-dock-heading"><span><Sparkles size={12}/>{planet ? t.system : t.reference}</span><small>{system.length} {t.worlds}</small></div><div className="scene-dock-planets">{system.map(item=><button type="button" key={item.pl_name} className={item.pl_name===planet?.pl_name?"is-active":""} onClick={()=>{if(planet)onSelect?.(item as Exoplanet)}} disabled={!planet} title={typeof item.pl_rade==="number"&&item.pl_rade>0?`${item.pl_name} · ${item.pl_rade} R⊕`:`${item.pl_name} · ${t.noRadius}`} aria-pressed={item.pl_name===planet?.pl_name}><i style={{background:colour(item.pl_eqt,typeof item.pl_rade==="number"&&item.pl_rade>0)}}/><span>{item.pl_name}</span></button>)}</div><p>{t.scale}</p></div>
+ {mode === "galaxy" && <div className="scene-fallback-note galaxy-map-note"><Sparkles size={13}/><span>{planets.length ? `${Math.max(0, new Set(planets.filter(p => p.hostname && typeof p.ra === "number" && typeof p.dec === "number" && typeof p.sy_dist === "number").map(p => p.hostname)).size).toLocaleString(language === "pt" ? "pt-PT" : "en-US")} ${t.mapped}` : t.referenceNote}<br/>{t.projection}</span></div>}
+ {mode === "system" && !planet&&<div className="scene-fallback-note"><Sparkles size={13}/><span>{t.referenceNote}</span></div>}
+ {mode === "system" && <div className="scene-system-dock"><div className="scene-dock-heading"><span><Sparkles size={12}/>{planet ? t.system : t.reference}</span><small>{system.length} {t.worlds}</small></div><div className="scene-dock-planets">{system.map(item=><button type="button" key={item.pl_name} className={item.pl_name===planet?.pl_name?"is-active":""} onClick={()=>{if(planet)onSelect?.(item as Exoplanet)}} disabled={!planet} title={typeof item.pl_rade==="number"&&item.pl_rade>0?`${item.pl_name} · ${item.pl_rade} R⊕`:`${item.pl_name} · ${t.noRadius}`} aria-pressed={item.pl_name===planet?.pl_name}><i style={{background:colour(item.pl_eqt,typeof item.pl_rade==="number"&&item.pl_rade>0)}}/><span>{item.pl_name}</span></button>)}</div><p>{t.scale}</p></div>
+ <div className="scene-mode-switch" role="group" aria-label={language === "pt" ? "Modo de exploração" : "Exploration mode"}><button type="button" className={mode === "galaxy" ? "is-active" : ""} onClick={() => setMode("galaxy")} aria-pressed={mode === "galaxy"}><Sparkles size={13}/>{t.galaxyMode}</button><button type="button" className={mode === "system" ? "is-active" : ""} onClick={() => setMode("system")} aria-pressed={mode === "system"}><Orbit size={13}/>{t.systemMode}</button></div>
+ </div>}
  <div className="scene-controls" role="group" aria-label={language==="pt"?"Controlos da cena 3D":"3D scene controls"}><button type="button" onClick={()=>setAuto(v=>!v)} aria-pressed={auto}>{auto?<Pause size={14}/>:<Play size={14}/>}<span>{auto?t.pause:t.auto}</span></button><button type="button" onClick={()=>setOrbits(v=>!v)} aria-pressed={orbits}>{orbits?<Eye size={14}/>:<EyeOff size={14}/>}<span>{orbits?t.orbits:t.hidden}</span></button><span className="scene-control-hint"><Orbit size={12}/>{t.drag}</span></div></div>
 }

@@ -149,7 +149,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
 
       {view === "explore" ? (
         <section className="galaxy-explorer">
-          <div className="galaxy-cosmos"><UniverseScene planet={selected} language={language} onSelect={selectPlanet}/></div>
+          <div className="galaxy-cosmos"><UniverseScene planet={selected} planets={planets} language={language} onSelect={selectPlanet}/></div>
           <div className="cosmos-vignette"/>
           <div className="explore-heading">
             <div className="cosmic-eyebrow"><span/> {error ? t.unavailable : loading ? t.connecting : t.connected}</div>

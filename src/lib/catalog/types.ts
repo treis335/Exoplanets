@@ -29,6 +29,8 @@ export type Exoplanet = {
   pl_rvflag?: number;
   pl_bmassprov?: string;
   sy_dist?: number;
+  ra?: number;
+  dec?: number;
   sy_snum?: number;
   sy_pnum?: number;
   st_teff?: number;
