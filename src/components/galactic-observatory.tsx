@@ -236,7 +236,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
     { id:"data", label:t.data, icon:Database, hint:"05" },
     { id:"academy", label:t.academy, icon:BookOpen, hint:"06" },
     { id:"missions", label:language === "pt" ? "Missões" : "Missions", icon:Target, hint:"07" },
-    { id:"codex", label:language === "pt" ? "Codex" : "Discovery Codex", icon:Sparkles, hint:"08" },
+    { id:"codex", label:language === "pt" ? "Coleção" : "Collection", icon:Sparkles, hint:"08" },
   ];
   const primaryNav = nav.filter((item) => ["explore", "systems", "missions", "codex"].includes(item.id));
   const secondaryNav = nav.filter((item) => ["science", "tools", "data", "academy"].includes(item.id));
@@ -281,7 +281,16 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
           <button ref={moreTriggerRef} type="button" className={secondaryNav.some((item) => item.id === view) ? "rail-link rail-more is-active" : "rail-link rail-more"} onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-controls="galaxy-more-menu" aria-haspopup="menu">
             <SlidersHorizontal size={19}/><span>{language === "pt" ? "Mais" : "More"}</span><ChevronDown size={12}/>
           </button>
-          {moreOpen && <div id="galaxy-more-menu" className="rail-more-menu" role="menu" aria-label={language === "pt" ? "Mais secções" : "More sections"}>{secondaryNav.map((item) => { const Icon = item.icon; return <button type="button" role="menuitem" key={item.id} className={view === item.id ? "is-active" : ""} onClick={() => { setView(item.id); setMoreOpen(false); setSearchOpen(false); }}><Icon size={17}/><span>{item.label}</span>{view === item.id && <span className="rail-menu-current">{language === "pt" ? "ATUAL" : "CURRENT"}</span>}</button>; })}</div>}
+          {moreOpen && <div id="galaxy-more-menu" className="rail-more-menu" role="menu" aria-label={language === "pt" ? "Mais secções" : "More sections"}>
+            <div className="rail-menu-group" role="group" aria-label={language === "pt" ? "Aprender" : "Learn"}>
+              <div className="rail-menu-heading">{language === "pt" ? "APRENDER" : "LEARN"}</div>
+              {secondaryNav.filter((item) => ["science","academy"].includes(item.id)).map((item) => { const Icon = item.icon; return <button type="button" role="menuitem" key={item.id} className={view === item.id ? "is-active" : ""} onClick={() => { setView(item.id); setMoreOpen(false); setSearchOpen(false); }}><Icon size={17}/><span>{item.label}</span>{view === item.id && <span className="rail-menu-current">{language === "pt" ? "ATUAL" : "CURRENT"}</span>}</button>; })}
+            </div>
+            <div className="rail-menu-group" role="group" aria-label={language === "pt" ? "Explorar dados" : "Research"}>
+              <div className="rail-menu-heading">{language === "pt" ? "EXPLORAR DADOS" : "RESEARCH"}</div>
+              {secondaryNav.filter((item) => ["tools","data"].includes(item.id)).map((item) => { const Icon = item.icon; return <button type="button" role="menuitem" key={item.id} className={view === item.id ? "is-active" : ""} onClick={() => { setView(item.id); setMoreOpen(false); setSearchOpen(false); }}><Icon size={17}/><span>{item.label}</span>{view === item.id && <span className="rail-menu-current">{language === "pt" ? "ATUAL" : "CURRENT"}</span>}</button>; })}
+            </div>
+          </div>}
         </div>
         <div className="rail-bottom"><Sparkles size={16}/><span>EXPLORE<br/>BEYOND</span></div>
       </aside>
