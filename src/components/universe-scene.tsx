@@ -80,9 +80,6 @@ function WarpField() {
   return value;
  },[]);
  useEffect(()=>()=>geometry.dispose(),[geometry]);
- useEffect(()=>{try{const saved=localStorage.getItem(progressKey);if(saved){const parsed:unknown=JSON.parse(saved);if(Array.isArray(parsed))setSurfaceProgress(parsed.filter((value):value is string=>typeof value==="string"))}}catch{/* Start with an empty expedition log. */}setSurfaceProgressReady(true);try{const saved=localStorage.getItem(recoveryKey);if(saved){const parsed:unknown=JSON.parse(saved);if(Array.isArray(parsed))setRecoveredItems(parsed.filter((value):value is string=>typeof value==="string"))}}catch{/* Keep the sample archive in memory. */}setRecoveredItemsReady(true)},[progressKey,recoveryKey]);
- useEffect(()=>{if(!surfaceProgressReady)return;try{localStorage.setItem(progressKey,JSON.stringify(surfaceProgress))}catch{/* Keep discoveries for this session. */}},[progressKey,surfaceProgress,surfaceProgressReady]);
- useEffect(()=>{if(!recoveredItemsReady)return;try{localStorage.setItem(recoveryKey,JSON.stringify(recoveredItems))}catch{/* Keep samples for this session. */}},[recoveryKey,recoveredItems,recoveredItemsReady]);
  useFrame((_,delta)=>{
   const attribute=geometry.getAttribute("position") as THREE.BufferAttribute;
   const positions=attribute.array as Float32Array;
@@ -433,6 +430,9 @@ function PlanetSurface({planet,moveStick,lookStick,sprint,language}:{planet:Exop
  const palette=useMemo(()=>typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?["#203b55","#6d9db3","#b6d2d5","#e4eced"]:typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?["#332b36","#65505a","#a36a4c","#d9a36e"]:["#263d45","#64715f","#9b8872","#d0c7b4"],[planet.pl_eqt]);
  const geometry=useMemo(()=>{const value=new THREE.PlaneGeometry(220,220,180,180),p=value.attributes.position as THREE.BufferAttribute,colours:number[]=[];const [a,b,c,d]=palette,low=new THREE.Color(a),mid=new THREE.Color(b),high=new THREE.Color(c),peak=new THREE.Color(d);for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i),h=surfaceHeight(x,z,seed);p.setZ(i,h);const col=h<-.4?low.clone().lerp(mid,THREE.MathUtils.clamp((h+2)/2,0,1)):h<2?mid.clone().lerp(high,(h+.4)/2.4):high.clone().lerp(peak,THREE.MathUtils.clamp((h-2)/4,0,1));colours.push(col.r,col.g,col.b)}value.setAttribute("color",new THREE.Float32BufferAttribute(colours,3));value.rotateX(-Math.PI/2);value.computeVertexNormals();return value},[palette,seed]);
  useEffect(()=>()=>geometry.dispose(),[geometry]);
+ useEffect(()=>{try{const saved=localStorage.getItem(progressKey);if(saved){const parsed:unknown=JSON.parse(saved);if(Array.isArray(parsed))setSurfaceProgress(parsed.filter((value):value is string=>typeof value==="string"))}}catch{/* Start with an empty expedition log. */}setSurfaceProgressReady(true);try{const saved=localStorage.getItem(recoveryKey);if(saved){const parsed:unknown=JSON.parse(saved);if(Array.isArray(parsed))setRecoveredItems(parsed.filter((value):value is string=>typeof value==="string"))}}catch{/* Keep the sample archive in memory. */}setRecoveredItemsReady(true)},[progressKey,recoveryKey]);
+ useEffect(()=>{if(!surfaceProgressReady)return;try{localStorage.setItem(progressKey,JSON.stringify(surfaceProgress))}catch{/* Keep discoveries for this session. */}},[progressKey,surfaceProgress,surfaceProgressReady]);
+ useEffect(()=>{if(!recoveredItemsReady)return;try{localStorage.setItem(recoveryKey,JSON.stringify(recoveredItems))}catch{/* Keep samples for this session. */}},[recoveryKey,recoveredItems,recoveredItemsReady]);
  const rocks=useMemo(()=>Array.from({length:78},(_,i)=>{const a=i*2.3999632297,r=7+(i%17)*4.1,x=Math.cos(a)*r,z=-12-Math.sin(a)*r*1.25;return{x,z,y:surfaceHeight(x,z,seed),scale:.35+(i%5)*.24,rotation:i*.71}}),[seed]);
  const surfaceObjects=useMemo(()=>[
   {id:"field-guide",kind:"placard",x:1.5,z:1.5,title:language==="pt"?"Placar planetário":"Planetary field guide"},
