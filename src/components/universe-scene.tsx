@@ -692,8 +692,22 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
  </>;
 }
 
+
+function StarPhotosphere({radius,color}:{radius:number;color:string}){
+ const material=useRef<THREE.ShaderMaterial>(null);
+ useFrame(({clock})=>{if(material.current)material.current.uniforms.uTime.value=clock.elapsedTime});
+ const vertexShader=`varying vec3 vPosition;varying vec3 vNormal;varying vec3 vViewPosition;void main(){vPosition=position;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);vNormal=normalize(normalMatrix*normal);vViewPosition=-mvPosition.xyz;gl_Position=projectionMatrix*mvPosition;}`;
+ const fragmentShader=`
+ uniform float uTime;uniform vec3 uColor;varying vec3 vPosition;varying vec3 vNormal;varying vec3 vViewPosition;
+ float hash(vec3 p){p=fract(p*.3183099+vec3(.1));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ void main(){vec3 p=normalize(vPosition)*5.0;float granulation=noise(p+vec3(0.0,uTime*.035,0.0))*.58+noise(p*2.7-vec3(uTime*.06,0.0,0.0))*.28+noise(p*7.0+uTime*.018)*.14;float limb=.68+.32*pow(max(dot(normalize(vNormal),normalize(vViewPosition)),0.0),.55);float flare=smoothstep(.72,.98,granulation)*.24;vec3 colour=uColor*(.78+granulation*.58+flare)*limb;gl_FragColor=vec4(colour,1.0);}
+ `;
+ return <mesh scale={radius}><sphereGeometry args={[1,96,72]}/><shaderMaterial ref={material} vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uTime:{value:0},uColor:{value:new THREE.Color(color)}}} toneMapped={false}/></mesh>;
+}
+
 function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|null;language:"en"|"pt";system:SystemPlanet[];auto:boolean;orbits:boolean;onSelect?:(planet:Exoplanet)=>void}){
- const star=useRef<THREE.Mesh>(null);
+ const star=useRef<THREE.Group>(null);
  const camera=useThree(state=>state.camera);
  const controls=useRef<OrbitControlsImpl | null>(null);
  const focusFlight=useRef<{from:THREE.Vector3;to:THREE.Vector3;target:THREE.Vector3;fromTarget:THREE.Vector3;elapsed:number}|null>(null);
@@ -720,7 +734,7 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
   }
  });
  return <><ambientLight intensity={.18}/><Stars radius={100} depth={65} count={3200} factor={3.5} saturation={.3} fade speed={.16}/><pointLight position={[0,0,0]} intensity={125} distance={24} decay={2} color={starColour}/>
- <group position={[.35,-.15,0]}><mesh ref={star}><sphereGeometry args={[starRadius,72,72]}/><meshStandardMaterial color={starColour} emissive={starColour} emissiveIntensity={2.5} roughness={.28}/></mesh><FresnelGlow radius={starRadius} color={starColour} intensity={2.2}/><mesh scale={starRadius*1.34}><sphereGeometry args={[1,48,48]}/><meshBasicMaterial color={starColour} transparent opacity={.11} side={THREE.BackSide}/></mesh><Html position={[0,starRadius+.34,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{planet?.hostname??(language==="pt"?"Região por mapear":"Uncharted region")}</span></Html>
+ <group ref={star} position={[.35,-.15,0]}><StarPhotosphere radius={starRadius} color={starColour}/><FresnelGlow radius={starRadius} color={starColour} intensity={2.2}/><mesh scale={starRadius*1.34}><sphereGeometry args={[1,48,48]}/><meshBasicMaterial color={starColour} transparent opacity={.11} side={THREE.BackSide}/></mesh><Html position={[0,starRadius+.34,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{planet?.hostname??(language==="pt"?"Região por mapear":"Uncharted region")}</span></Html>
  {system.map((item,i)=><Planet key={item.pl_name} item={item} index={i} selected={item.pl_name===planet?.pl_name} orbits={orbits} onSelect={(position)=>{focusWorld(item,position);onSelect?.(item as Exoplanet)}}/>)}</group>
  <OrbitControls ref={controls} enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.62} zoomSpeed={.78} autoRotate={auto} autoRotateSpeed={.48} minDistance={.55} maxDistance={32} minPolarAngle={.08} maxPolarAngle={Math.PI-.08}/></>
 }
