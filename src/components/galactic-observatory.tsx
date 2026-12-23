@@ -236,7 +236,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
     { id:"data", label:t.data, icon:Database, hint:"05" },
     { id:"academy", label:t.academy, icon:BookOpen, hint:"06" },
     { id:"missions", label:language === "pt" ? "Missões" : "Missions", icon:Target, hint:"07" },
-    { id:"codex", label:language === "pt" ? "Codex" : "Discovery Codex", icon:Sparkles, hint:"08" },
+    { id:"codex", label:language === "pt" ? "Coleção" : "Collection", icon:Sparkles, hint:"08" },
   ];
   const primaryNav = nav.filter((item) => ["explore", "systems", "missions", "codex"].includes(item.id));
   const secondaryNav = nav.filter((item) => ["science", "tools", "data", "academy"].includes(item.id));
