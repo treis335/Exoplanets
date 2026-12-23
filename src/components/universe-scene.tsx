@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls, Stars } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { Eye, EyeOff, Orbit, Pause, Play, Sparkles, X } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
 
@@ -113,7 +114,7 @@ function GalaxyMap({ planets, selected, onSelect, onTravelStart }: { planets: Ex
 function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|null;language:"en"|"pt";system:SystemPlanet[];auto:boolean;orbits:boolean;onSelect?:(planet:Exoplanet)=>void}){
  const star=useRef<THREE.Mesh>(null);
  const camera=useThree(state=>state.camera);
- const controls=useRef<any>(null);
+ const controls=useRef<OrbitControlsImpl | null>(null);
  const focusFlight=useRef<{from:THREE.Vector3;to:THREE.Vector3;target:THREE.Vector3;fromTarget:THREE.Vector3;elapsed:number}|null>(null);
  const focusWorld=(item:SystemPlanet,worldPosition:THREE.Vector3)=>{
   const target=worldPosition;
