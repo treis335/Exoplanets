@@ -597,7 +597,7 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
    <sphereGeometry args={[.24,20,20]}/><meshBasicMaterial color="#e5fbff" transparent opacity={.95}/>
   </mesh>}
   {selectedSystem && <Html position={[selectedSystem.x, selectedSystem.y + .5, selectedSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label space-label-selected">{selectedSystem.planet.hostname}</span></Html>}
-  <ExplorationCraft/>
+
   <OrbitControls ref={controls} enabled={!isFlying && !flightMode} enablePan enableDamping dampingFactor={.08} rotateSpeed={.48} zoomSpeed={.8} minDistance={4} maxDistance={58}/>
  </>;
 }
