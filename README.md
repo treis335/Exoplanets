@@ -1,12 +1,13 @@
 # EXOPLANETS
 
-An immersive, responsive explorer for confirmed exoplanets and the stars they orbit.
+An immersive, responsive scientific workspace for exploring exoplanets, their host stars and planetary systems.
 
 ## Stack
 
 - Next.js App Router + TypeScript
 - React Three Fiber / Three.js
 - NASA Exoplanet Archive TAP service
+- Exoplanet.eu official catalogue export
 - Tailwind CSS v4
 
 ## Development
@@ -18,31 +19,30 @@ npm run dev
 
 Open http://localhost:3000.
 
-## Scientific catalog
+## Scientific catalogues
 
-- `GET /api/exoplanets` returns confirmed planets from NASA's `pscomppars` table.
-- Supports `page`, `pageSize` and `q` query parameters.
-- Results are cached for 12 hours.
-- The interface supports progressive loading, search and discovery-method filtering.
-- Only archive records marked as non-controversial are included in this catalog view.
+- `GET /api/exoplanets` returns confirmed, non-controversial records from NASA `pscomppars`.
+- `GET /api/exoplanet-eu` reads the official Exoplanet.eu CSV catalogue and preserves the original record fields.
+- `GET /api/science-workbench` runs structured physical filters against NASA TAP / PSCompPars and returns up to 2,000 matching records.
+- NASA and Exoplanet.eu remain independent catalogues. Their inclusion criteria, statuses, parameter conventions and values are not silently reconciled.
+- Both connected sources are listed in the in-app data-source registry.
 
-Example:
+## Scientific analysis workspace
 
-```text
-/api/exoplanets?page=1&pageSize=48&q=trappist
-```
+The analysis workspace supports mass, orbital-period and equilibrium-temperature ranges, plus discovery-method filtering. It presents a mass–radius scatter plot and a log-scale orbital-period / semi-major-axis plot. Filtered results can be exported as CSV or JSON with source and retrieval metadata.
 
-The catalog provider registry lives in `src/lib/catalog/sources.ts`. Shared data contracts live in `src/lib/catalog/types.ts`. To add a provider in a future iteration:
+The NASA query is generated server-side from validated numeric inputs and a constrained discovery-method value. It is restricted to records with `pl_controv_flag = 0` and capped at 2,000 rows per request. A result at the cap is marked as potentially truncated; narrow the filters for a more complete sample.
 
-1. Add its metadata to the source registry.
-2. Implement a provider adapter that normalizes its records to the shared catalog types.
-3. Expose the provider through the catalog API.
-4. Add source-specific filters and provenance to the interface.
+## Data provenance and scientific integrity
 
-NASA Exoplanet Archive is currently connected. ESA Gaia, TESS/MAST and SIMBAD are listed as planned integrations; they are not yet queried by the application. User-uploaded datasets are also a future extension, not an active feature.
+- Every connected catalogue view identifies its source and retrieval time.
+- NASA PSCompPars values are not merged with Exoplanet.eu values.
+- Exoplanet.eu retains its own status labels and original field values.
+- Missing measurements remain unavailable rather than being inferred.
+- Equilibrium temperature is a model parameter, not a direct measurement of surface temperature.
+- Scatter plots include only records with both required numerical measurements.
+- The 3D planet is procedural illustrative artwork, not a scientifically reconstructed surface or photograph.
 
-## Data provenance
+## Additional providers
 
-Source: https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html
-
-The 3D planet is procedural illustrative artwork, not a scientifically reconstructed surface or a photograph. Published measurements are kept separate from visual scale and appearance; unavailable values should remain unavailable rather than being invented.
+ESA Gaia, TESS/MAST and SIMBAD are listed as planned integrations; they are not yet queried by the application. User-uploaded datasets are also a future extension.

@@ -14,6 +14,7 @@ import PersonalObservatory from "@/components/personal-observatory";
 import SolarSystemExplorer from "@/components/solar-system-explorer";
 import ScienceAcademy from "@/components/science-academy";
 import ExoplanetEuExplorer from "@/components/exoplanet-eu-explorer";
+import ScientificWorkbench from "@/components/scientific-workbench";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 const PAGE_SIZE = 100;
@@ -504,6 +505,8 @@ export default function Home() {
       <DiscoveryLab language={language} />
 
       <PlanetComparison planets={planets} language={language} initialPlanet={selected?.pl_name} />
+
+      <ScientificWorkbench language={language} />
 
       <DiscoveryInsights language={language} />
 
