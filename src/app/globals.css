@@ -2512,3 +2512,46 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   display:inline-flex!important;
  }
 }
+
+
+/* Mobile control labels and safe pointer recovery. */
+.touch-stick::marker { content:none; }
+.touch-stick { -webkit-touch-callout:none; }
+@media(max-width:760px) {
+ .touch-stick::before { opacity:.9; }
+ .touch-stick::after { opacity:.9; }
+ .touch-stick[data-control-label]::after {
+  content:attr(data-control-label);
+  position:absolute;
+  top:calc(100% + 7px);
+  left:50%;
+  transform:translateX(-50%);
+  width:max-content;
+  max-width:42vw;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  padding:4px 7px;
+  border:1px solid rgba(126,211,239,.16);
+  border-radius:6px;
+  background:rgba(4,12,23,.78);
+  color:#a9c7d9;
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  pointer-events:none;
+ }
+ .touch-controls-surface,
+ .touch-controls-flight { bottom:calc(24px + env(safe-area-inset-bottom))!important; }
+ .touch-controls-surface .touch-stick,
+ .touch-controls-flight .touch-stick { flex:0 0 auto; }
+}
+@media(max-width:760px) and (orientation:landscape) {
+ .touch-controls-surface,
+ .touch-controls-flight { bottom:calc(10px + env(safe-area-inset-bottom))!important; }
+ .touch-controls-surface .touch-stick,
+ .touch-controls-flight .touch-stick { width:clamp(82px,18vh,108px)!important; height:clamp(82px,18vh,108px)!important; }
+ .surface-avatar-hud { bottom:calc(8px + env(safe-area-inset-bottom))!important; }
+ .universe-scene-shell.is-surface-exploration .surface-return-orbit { bottom:calc(108px + env(safe-area-inset-bottom))!important; }
+}
