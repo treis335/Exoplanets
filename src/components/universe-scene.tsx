@@ -229,6 +229,14 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint, viewMode
  const quaternion=useRef(new THREE.Quaternion());
  const flameLeft=useRef<THREE.Mesh>(null),flameRight=useRef<THREE.Mesh>(null);
  const flameMaterial=useRef<THREE.MeshBasicMaterial>(null);
+
+ const hullGeometry=useMemo(()=>{
+  const shape=new THREE.Shape();
+  shape.moveTo(0,-2.35);shape.lineTo(.34,-1.28);shape.lineTo(.48,-.32);shape.lineTo(2.42,1.05);shape.lineTo(2.55,1.48);shape.lineTo(.66,.82);shape.lineTo(.54,1.72);shape.lineTo(0,1.42);shape.lineTo(-.54,1.72);shape.lineTo(-.66,.82);shape.lineTo(-2.55,1.48);shape.lineTo(-2.42,1.05);shape.lineTo(-.48,-.32);shape.lineTo(-.34,-1.28);shape.closePath();
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth:.2,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.055,bevelThickness:.045,curveSegments:8});
+  geometry.rotateX(Math.PI/2);geometry.translate(0,.1,0);geometry.computeVertexNormals();return geometry;
+ },[]);
+ useEffect(()=>()=>hullGeometry.dispose(),[hullGeometry]);
  const [boosting,setBoosting]=useState(false);
  useEffect(()=>{
   const pressed=keys.current;
@@ -292,8 +300,8 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint, viewMode
    camera.position.copy(shipPosition.current);
    camera.quaternion.copy(quaternion.current);
   }else{
-   camera.position.copy(shipPosition.current).addScaledVector(forward.current,-2.15).add(new THREE.Vector3(0,.72,0));
-   camera.lookAt(shipPosition.current.clone().addScaledVector(forward.current,.38));
+   camera.position.copy(shipPosition.current).addScaledVector(forward.current,-4.25).add(new THREE.Vector3(0,1.42,0));
+   camera.lookAt(shipPosition.current.clone().addScaledVector(forward.current,.48));
    camera.rotateZ(shipRotation.current.z*.55);
   }
   if(flameLeft.current&&flameRight.current){
@@ -309,11 +317,11 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint, viewMode
  });
  return <>
   <PointerLockControls />
-  <group ref={shipModel} visible={viewMode==="chase"} scale={0.12}>
+  <group ref={shipModel} visible={viewMode==="chase"} scale={0.28}>
    {/* Exterior hull: layered alloy fuselage, swept wings, canopy and engine nacelles. */}
-   <mesh rotation={[Math.PI/2,0,0]} castShadow receiveShadow><cylinderGeometry args={[.43,.31,3.25,12,1]}/><meshStandardMaterial color="#aebfce" metalness={.82} roughness={.28}/></mesh>
-   <mesh position={[0,0,-1.82]} rotation={[-Math.PI/2,0,0]} castShadow><coneGeometry args={[.42,1.35,12]}/><meshStandardMaterial color="#dce8f1" metalness={.72} roughness={.24}/></mesh>
-   <mesh position={[0,.18,-.56]} scale={[.32,.27,.68]}><sphereGeometry args={[1,28,20]}/><meshPhysicalMaterial color="#6edfff" metalness={.22} roughness={.1} transmission={.28} transparent opacity={.88} clearcoat={1}/></mesh>
+   <mesh geometry={hullGeometry} castShadow receiveShadow><meshPhysicalMaterial color="#9eafbf" metalness={.86} roughness={.26} clearcoat={.8} clearcoatRoughness={.22}/></mesh>
+   <mesh position={[0,.12,-.05]} scale={[.29,.1,1.46]}><boxGeometry args={[1,1,1]}/><meshStandardMaterial color="#d5e0e9" metalness={.92} roughness={.2}/></mesh>
+   <mesh position={[0,.19,-.82]} scale={[.22,.13,.72]}><sphereGeometry args={[1,24,16]}/><meshPhysicalMaterial color="#6edfff" metalness={.18} roughness={.08} transmission={.38} transparent opacity={.88} clearcoat={1}/></mesh>
    <mesh position={[0,.34,-.42]} scale={[.2,.045,.78]}><boxGeometry args={[1,1,1]}/><meshStandardMaterial color="#dce8f1" metalness={.9} roughness={.22}/></mesh>
    <mesh position={[0,.48,.42]}><boxGeometry args={[.18,.16,.72]}/><meshStandardMaterial color="#536d85" metalness={.86} roughness={.3}/></mesh>
    {[-1,1].map(side=><group key={`detail-${side}`} position={[side*.82,.075,.22]}>
