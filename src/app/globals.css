@@ -1483,3 +1483,6 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .codex-world-info>button { min-height:32px; padding:0 7px; font-size:7px; }
 }
 @media(max-width:360px) { .codex-grid { grid-template-columns:1fr; } }
+
+.codex-load-more { display:block; min-height:40px; margin:18px auto 0; padding:0 20px; border:1px solid rgba(117,216,239,.22); border-radius:9px; color:#c4edff; background:rgba(65,128,185,.11); font-size:8px; font-weight:700; letter-spacing:.12em; }
+.codex-load-more:hover { border-color:rgba(117,216,239,.48); background:rgba(65,128,185,.2); }
