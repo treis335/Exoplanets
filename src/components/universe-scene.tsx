@@ -239,6 +239,7 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
 export default function UniverseScene({planet,planets,visitedHosts,language,onSelect}:Props){
  const [mode,setMode]=useState<"galaxy"|"system">("galaxy");
  const [travelling,setTravelling]=useState(false);
+ const [bridgeOpen,setBridgeOpen]=useState(false);
  const [focusedPlanet,setFocusedPlanet]=useState<Exoplanet|null>(null);
  const [system,setSystem]=useState<SystemPlanet[]>([]);const [auto,setAuto]=useState(true);const [orbits,setOrbits]=useState(true);const t=text[language];const latestPlanet=useRef(planet);
  useEffect(()=>{latestPlanet.current=planet},[planet]);
@@ -253,6 +254,17 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
      : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/>}
    </Canvas>
    {travelling && <div className="space-travel-overlay" role="status" aria-live="polite"><div className="travel-warp-lines"/><div className="travel-core"><span className="travel-orbit"><i/></span><Sparkles size={20}/><strong>{language === "pt" ? "SALTO INTERESTELAR" : "INTERSTELLAR JUMP"}</strong><small>{language === "pt" ? "A ODYSSEY está a aproximar-se do destino" : "ODYSSEY is approaching your destination"}</small><span className="travel-progress"><i/></span></div></div>}
+   <button type="button" className={bridgeOpen ? "odyssey-bridge-trigger is-active" : "odyssey-bridge-trigger"} onClick={() => setBridgeOpen(value => !value)} aria-expanded={bridgeOpen} aria-controls="odyssey-bridge-panel"><Sparkles size={13}/><span>{language === "pt" ? "PONTE DE COMANDO" : "MISSION BRIDGE"}</span><i/></button>
+   {bridgeOpen && <aside id="odyssey-bridge-panel" className="odyssey-bridge-panel" aria-label={language === "pt" ? "Ponte de comando" : "Mission bridge"}>
+    <div className="odyssey-bridge-heading"><span><small>ODYSSEY / 01</small><strong>{language === "pt" ? "Ponte de comando" : "Mission bridge"}</strong></span><button type="button" onClick={() => setBridgeOpen(false)} aria-label={language === "pt" ? "Fechar ponte de comando" : "Close mission bridge"}><X size={15}/></button></div>
+    <div className="odyssey-bridge-status"><i/><span>{language === "pt" ? "SISTEMAS OPERACIONAIS" : "ALL SYSTEMS NOMINAL"}</span></div>
+    <div className="odyssey-bridge-target"><small>{language === "pt" ? "DESTINO ATUAL" : "CURRENT DESTINATION"}</small><strong>{planet?.hostname ?? (language === "pt" ? "Sem destino selecionado" : "No destination selected")}</strong></div>
+    <div className="odyssey-bridge-metrics">
+     <div><small>{language === "pt" ? "DISTÂNCIA" : "DISTANCE"}</small><strong>{typeof planet?.sy_dist === "number" ? (planet.sy_dist * 3.26156).toLocaleString(language === "pt" ? "pt-PT" : "en-US",{maximumFractionDigits:1}) + " ly" : "—"}</strong></div>
+     <div><small>{language === "pt" ? "MUNDOS NO SISTEMA" : "WORLDS IN SYSTEM"}</small><strong>{planet?.hostname ? planets.filter(item => item.hostname === planet.hostname).length : "—"}</strong></div>
+    </div>
+    <div className="odyssey-bridge-footer"><span>{language === "pt" ? "FONTE: NASA EXOPLANET ARCHIVE" : "SOURCE: NASA EXOPLANET ARCHIVE"}</span><span>{planet ? (language === "pt" ? "ALVO IDENTIFICADO" : "TARGET LOCKED") : (language === "pt" ? "À ESPERA DE ALVO" : "AWAITING TARGET")}</span></div>
+   </aside>}
    {mode === "galaxy" && <div className="odyssey-status"><span className="odyssey-status-light"/><span className="odyssey-status-name">ODYSSEY</span><span className="odyssey-status-divider"/><span className="odyssey-status-detail">{language === "pt" ? "NAVE DE EXPLORAÇÃO · NAVEGAÇÃO ONLINE" : "DEEP-SPACE VESSEL · NAV ONLINE"}</span></div>}
    <div className="scene-mode-switch" role="group" aria-label={language === "pt" ? "Modo de exploração" : "Exploration mode"}>
     <button type="button" className={mode === "galaxy" ? "is-active" : ""} onClick={() => {setFocusedPlanet(null);setMode("galaxy")}} aria-pressed={mode === "galaxy"}><Sparkles size={13}/>{t.galaxyMode}</button>
