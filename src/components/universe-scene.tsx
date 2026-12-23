@@ -42,16 +42,40 @@ function makePlanetTexture(item:Pick<SystemPlanet,"pl_name"|"pl_eqt"|"pl_rade">)
    ctx.fillStyle="rgba(255,224,185,.12)";ctx.fill();
   }
  }else{
-  for(let i=0;i<190;i++){
-   const x=random()*768,y=random()*384,rx=3+random()*24,ry=2+random()*12;
-   ctx.beginPath();ctx.ellipse(x,y,rx,ry,random()*Math.PI,0,Math.PI*2);
-   ctx.fillStyle=i%2?"rgba(9,18,29,.14)":"rgba(244,219,177,.13)";ctx.fill();
-   ctx.beginPath();ctx.ellipse(x-rx*.18,y-ry*.2,rx*.72,ry*.68,0,Math.PI,Math.PI*2);
-   ctx.strokeStyle="rgba(255,236,205,.12)";ctx.lineWidth=1.5;ctx.stroke();
+  const width=384,height=192,image=ctx.createImageData(width,height);
+  const grids=[new Float32Array(17*9),new Float32Array(33*17),new Float32Array(65*33),new Float32Array(129*65)];
+  const sizes=[17,33,65,129];
+  for(let g=0;g<grids.length;g++)for(let i=0;i<grids[g].length;i++)grids[g][i]=random();
+  const smooth=(v:number)=>v*v*(3-2*v);
+  const field=(x:number,y:number,g:number)=>{
+   const size=sizes[g],gx=x*(size-1),gy=y*(Math.ceil(size/2)-1),ix=Math.floor(gx),iy=Math.floor(gy),fx=smooth(gx-ix),fy=smooth(gy-iy),h=Math.ceil(size/2);
+   const at=(a:number,b:number)=>grids[g][(Math.min(h-1,b)*size+((a%size)+size)%size)];
+   return THREE.MathUtils.lerp(THREE.MathUtils.lerp(at(ix,iy),at(ix+1,iy),fx),THREE.MathUtils.lerp(at(ix,iy+1),at(ix+1,iy+1),fx),fy);
+  };
+  const parse=(hex:string)=>({r:parseInt(hex.slice(1,3),16),g:parseInt(hex.slice(3,5),16),b:parseInt(hex.slice(5,7),16)});
+  const stops=[parse(deep),parse(mid),parse(high),parse(light)];
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const u=x/width,v=y/height;
+   const n=field(u,v,0)*.46+field(u,v,1)*.27+field(u,v,2)*.17+field(u,v,3)*.1;
+   const ridge=1-Math.abs(n-.5)*2;
+   const h=THREE.MathUtils.clamp((n-.28)*2.65+ridge*.08,0,1);
+   const band=h<.34?0:h<.68?1:2;
+   const blend=THREE.MathUtils.smoothstep(h,band===0?.04:band===1?.34:.68,band===0?.34:band===1?.68:1);
+   const a=stops[band],b=stops[band+1],shade=.76+n*.34;
+   const index=(y*width+x)*4;
+   image.data[index]=Math.round(THREE.MathUtils.lerp(a.r,b.r,blend)*shade);
+   image.data[index+1]=Math.round(THREE.MathUtils.lerp(a.g,b.g,blend)*shade);
+   image.data[index+2]=Math.round(THREE.MathUtils.lerp(a.b,b.b,blend)*shade);
+   image.data[index+3]=255;
   }
-  for(let i=0;i<1200;i++){
-   ctx.fillStyle=random()>.5?"rgba(10,18,28,.12)":"rgba(255,231,197,.09)";
-   ctx.fillRect(random()*768,random()*384,1+random()*3,1+random()*2);
+  const terrain=document.createElement("canvas");terrain.width=width;terrain.height=height;
+  const terrainContext=terrain.getContext("2d");
+  if(terrainContext){terrainContext.putImageData(image,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(terrain,0,0,768,384)}
+  for(let i=0;i<115;i++){
+   const x=random()*768,y=random()*384,rx=2+random()*18,ry=rx*(.5+random()*.4);
+   const crater=ctx.createRadialGradient(x-rx*.18,y-ry*.18,rx*.08,x,y,rx);
+   crater.addColorStop(0,"rgba(12,20,30,.18)");crater.addColorStop(.72,"rgba(12,20,30,.04)");crater.addColorStop(.88,"rgba(255,239,210,.16)");crater.addColorStop(1,"rgba(10,18,28,0)");
+   ctx.fillStyle=crater;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
   }
  }
  const texture=new THREE.CanvasTexture(canvas);
@@ -88,10 +112,32 @@ function FresnelGlow({radius,color,intensity=1}:{radius:number;color:string;inte
   <shaderMaterial ref={material} vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uColor:{value:new THREE.Color(color)},uTime:{value:0},uIntensity:{value:intensity}}} transparent side={THREE.BackSide} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false}/>
  </mesh>;
 }
+
+function PlanetCloudLayer({radius,temperature}:{radius:number;temperature:number|undefined}){
+ const material=useRef<THREE.ShaderMaterial>(null);
+ useFrame(({clock})=>{if(material.current)material.current.uniforms.uTime.value=clock.elapsedTime});
+ const cool=typeof temperature==="number"&&temperature<220,hot=typeof temperature==="number"&&temperature>450;
+ const vertexShader=`varying vec2 vUv;varying vec3 vNormal;varying vec3 vViewPosition;void main(){vUv=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);vNormal=normalize(normalMatrix*normal);vViewPosition=-mvPosition.xyz;gl_Position=projectionMatrix*mvPosition;}`;
+ const fragmentShader=`
+ uniform float uTime;uniform vec3 uCloudColor;varying vec2 vUv;varying vec3 vNormal;varying vec3 vViewPosition;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);}
+ void main(){vec2 p=vUv*vec2(34.0,17.0);float n=noise(p+vec2(uTime*.018,0.0))*.55+noise(p*2.1-vec2(uTime*.032,0.0))*.3+noise(p*.48+vec2(0.0,uTime*.009))*.15;float bands=.5+.5*sin(vUv.y*105.0+sin(vUv.x*17.0+uTime*.08)*2.1);float clouds=smoothstep(.48,.78,n+bands*.11);float fresnel=pow(1.0-max(dot(normalize(vNormal),normalize(vViewPosition)),0.0),1.25);float alpha=clouds*(.16+fresnel*.12);gl_FragColor=vec4(uCloudColor,alpha);}
+ `;
+ const cloudColor=cool?"#c5e7f4":hot?"#f2b89e":"#dce8e7";
+ return <mesh scale={radius*1.018} renderOrder={1}><sphereGeometry args={[1,96,64]}/><shaderMaterial ref={material} vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uTime:{value:0},uCloudColor:{value:new THREE.Color(cloudColor)}}} transparent depthWrite={false} side={THREE.FrontSide}/></mesh>;
+}
+function PlanetRing({radius}:{radius:number}){
+ const material=useRef<THREE.ShaderMaterial>(null);
+ useFrame(({clock})=>{if(material.current)material.current.uniforms.uTime.value=clock.elapsedTime});
+ const vertexShader=`varying vec2 vUv;varying float vRadius;void main(){vUv=uv;vRadius=length(position.xy);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
+ const fragmentShader=`uniform float uTime;varying vec2 vUv;varying float vRadius;float hash(float n){return fract(sin(n)*43758.5453);}void main(){float band=sin(vRadius*175.0+sin(vRadius*29.0)*2.0+uTime*.012)*.5+.5;float gaps=smoothstep(.17,.48,band);float grain=hash(floor(vRadius*950.0));float alpha=(.2+gaps*.48)*(.72+grain*.28);vec3 ice=mix(vec3(.24,.34,.43),vec3(.78,.72,.61),smoothstep(.15,.88,band));gl_FragColor=vec4(ice,alpha);}`;
+ return <mesh rotation={[1.18,.18,.12]} scale={radius*1.48}><ringGeometry args={[1,1.34,192]}/><shaderMaterial ref={material} vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uTime:{value:0}}} transparent side={THREE.DoubleSide} depthWrite={false}/></mesh>;
+}
+
 function Planet({item,index,selected,orbits,onSelect}:{item:SystemPlanet;index:number;selected:boolean;orbits:boolean;onSelect:(position:THREE.Vector3)=>void}){
  const group=useRef<THREE.Group>(null);
  const mesh=useRef<THREE.Mesh>(null);
- const clouds=useRef<THREE.Mesh>(null);
  const known=typeof item.pl_rade==="number"&&item.pl_rade>0;
  const giant=known&&item.pl_rade!>=6;
  const r=known?THREE.MathUtils.clamp(.16+Math.log10(item.pl_rade!+1)*.19,.18,.76):.2;
@@ -104,7 +150,6 @@ function Planet({item,index,selected,orbits,onSelect}:{item:SystemPlanet;index:n
  useFrame((_,dt)=>{
   if(group.current)group.current.rotation.y+=dt*speed;
   if(mesh.current)mesh.current.rotation.y+=dt*.12;
-  if(clouds.current)clouds.current.rotation.y-=dt*.018;
  });
  const select=(event:{stopPropagation:()=>void})=>{
   event.stopPropagation();
@@ -126,14 +171,8 @@ function Planet({item,index,selected,orbits,onSelect}:{item:SystemPlanet;index:n
      <meshBasicMaterial color={tint} transparent opacity={.075} side={THREE.BackSide} depthWrite={false}/>
     </mesh>}
      {known&&<FresnelGlow radius={r} color={tint} intensity={1.15}/>}
-    {giant&&<mesh ref={clouds} scale={r*1.008}>
-     <sphereGeometry args={[1,48,36]}/>
-     <meshStandardMaterial color="#f4d8b7" transparent opacity={.095} roughness={1} depthWrite={false}/>
-    </mesh>}
-    {giant&&<mesh rotation={[1.18,.18,.12]}>
-     <torusGeometry args={[r*1.48,r*.2,5,96]}/>
-     <meshStandardMaterial color="#c7b49b" transparent opacity={.58} roughness={.9} side={THREE.DoubleSide}/>
-    </mesh>}
+    {known&&<PlanetCloudLayer radius={r} temperature={item.pl_eqt}/>}
+    {giant&&<PlanetRing radius={r}/>}
     <mesh onClick={select}>
      <sphereGeometry args={[Math.max(r*2.8,.68),20,20]}/>
      <meshBasicMaterial transparent opacity={0} depthWrite={false}/>
@@ -214,6 +253,14 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint, viewMode
  const quaternion=useRef(new THREE.Quaternion());
  const flameLeft=useRef<THREE.Mesh>(null),flameRight=useRef<THREE.Mesh>(null);
  const flameMaterial=useRef<THREE.MeshBasicMaterial>(null);
+
+ const hullGeometry=useMemo(()=>{
+  const shape=new THREE.Shape();
+  shape.moveTo(0,-2.35);shape.lineTo(.34,-1.28);shape.lineTo(.48,-.32);shape.lineTo(2.42,1.05);shape.lineTo(2.55,1.48);shape.lineTo(.66,.82);shape.lineTo(.54,1.72);shape.lineTo(0,1.42);shape.lineTo(-.54,1.72);shape.lineTo(-.66,.82);shape.lineTo(-2.55,1.48);shape.lineTo(-2.42,1.05);shape.lineTo(-.48,-.32);shape.lineTo(-.34,-1.28);shape.closePath();
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth:.2,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.055,bevelThickness:.045,curveSegments:8});
+  geometry.rotateX(Math.PI/2);geometry.translate(0,.1,0);geometry.computeVertexNormals();return geometry;
+ },[]);
+ useEffect(()=>()=>hullGeometry.dispose(),[hullGeometry]);
  const [boosting,setBoosting]=useState(false);
  useEffect(()=>{
   const pressed=keys.current;
@@ -277,8 +324,8 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint, viewMode
    camera.position.copy(shipPosition.current);
    camera.quaternion.copy(quaternion.current);
   }else{
-   camera.position.copy(shipPosition.current).addScaledVector(forward.current,-2.15).add(new THREE.Vector3(0,.72,0));
-   camera.lookAt(shipPosition.current.clone().addScaledVector(forward.current,.38));
+   camera.position.copy(shipPosition.current).addScaledVector(forward.current,-4.25).add(new THREE.Vector3(0,1.42,0));
+   camera.lookAt(shipPosition.current.clone().addScaledVector(forward.current,.48));
    camera.rotateZ(shipRotation.current.z*.55);
   }
   if(flameLeft.current&&flameRight.current){
@@ -294,11 +341,11 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint, viewMode
  });
  return <>
   <PointerLockControls />
-  <group ref={shipModel} visible={viewMode==="chase"} scale={0.12}>
+  <group ref={shipModel} visible={viewMode==="chase"} scale={0.28}>
    {/* Exterior hull: layered alloy fuselage, swept wings, canopy and engine nacelles. */}
-   <mesh rotation={[Math.PI/2,0,0]} castShadow receiveShadow><cylinderGeometry args={[.43,.31,3.25,12,1]}/><meshStandardMaterial color="#aebfce" metalness={.82} roughness={.28}/></mesh>
-   <mesh position={[0,0,-1.82]} rotation={[-Math.PI/2,0,0]} castShadow><coneGeometry args={[.42,1.35,12]}/><meshStandardMaterial color="#dce8f1" metalness={.72} roughness={.24}/></mesh>
-   <mesh position={[0,.18,-.56]} scale={[.32,.27,.68]}><sphereGeometry args={[1,28,20]}/><meshPhysicalMaterial color="#6edfff" metalness={.22} roughness={.1} transmission={.28} transparent opacity={.88} clearcoat={1}/></mesh>
+   <mesh geometry={hullGeometry} castShadow receiveShadow><meshPhysicalMaterial color="#9eafbf" metalness={.86} roughness={.26} clearcoat={.8} clearcoatRoughness={.22}/></mesh>
+   <mesh position={[0,.12,-.05]} scale={[.29,.1,1.46]}><boxGeometry args={[1,1,1]}/><meshStandardMaterial color="#d5e0e9" metalness={.92} roughness={.2}/></mesh>
+   <mesh position={[0,.19,-.82]} scale={[.22,.13,.72]}><sphereGeometry args={[1,24,16]}/><meshPhysicalMaterial color="#6edfff" metalness={.18} roughness={.08} transmission={.38} transparent opacity={.88} clearcoat={1}/></mesh>
    <mesh position={[0,.34,-.42]} scale={[.2,.045,.78]}><boxGeometry args={[1,1,1]}/><meshStandardMaterial color="#dce8f1" metalness={.9} roughness={.22}/></mesh>
    <mesh position={[0,.48,.42]}><boxGeometry args={[.18,.16,.72]}/><meshStandardMaterial color="#536d85" metalness={.86} roughness={.3}/></mesh>
    {[-1,1].map(side=><group key={`detail-${side}`} position={[side*.82,.075,.22]}>
@@ -645,8 +692,22 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
  </>;
 }
 
+
+function StarPhotosphere({radius,color}:{radius:number;color:string}){
+ const material=useRef<THREE.ShaderMaterial>(null);
+ useFrame(({clock})=>{if(material.current)material.current.uniforms.uTime.value=clock.elapsedTime});
+ const vertexShader=`varying vec3 vPosition;varying vec3 vNormal;varying vec3 vViewPosition;void main(){vPosition=position;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);vNormal=normalize(normalMatrix*normal);vViewPosition=-mvPosition.xyz;gl_Position=projectionMatrix*mvPosition;}`;
+ const fragmentShader=`
+ uniform float uTime;uniform vec3 uColor;varying vec3 vPosition;varying vec3 vNormal;varying vec3 vViewPosition;
+ float hash(vec3 p){p=fract(p*.3183099+vec3(.1));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ void main(){vec3 p=normalize(vPosition)*5.0;float granulation=noise(p+vec3(0.0,uTime*.035,0.0))*.58+noise(p*2.7-vec3(uTime*.06,0.0,0.0))*.28+noise(p*7.0+uTime*.018)*.14;float limb=.68+.32*pow(max(dot(normalize(vNormal),normalize(vViewPosition)),0.0),.55);float flare=smoothstep(.72,.98,granulation)*.24;vec3 colour=uColor*(.78+granulation*.58+flare)*limb;gl_FragColor=vec4(colour,1.0);}
+ `;
+ return <mesh scale={radius}><sphereGeometry args={[1,96,72]}/><shaderMaterial ref={material} vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uTime:{value:0},uColor:{value:new THREE.Color(color)}}} toneMapped={false}/></mesh>;
+}
+
 function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|null;language:"en"|"pt";system:SystemPlanet[];auto:boolean;orbits:boolean;onSelect?:(planet:Exoplanet)=>void}){
- const star=useRef<THREE.Mesh>(null);
+ const star=useRef<THREE.Group>(null);
  const camera=useThree(state=>state.camera);
  const controls=useRef<OrbitControlsImpl | null>(null);
  const focusFlight=useRef<{from:THREE.Vector3;to:THREE.Vector3;target:THREE.Vector3;fromTarget:THREE.Vector3;elapsed:number}|null>(null);
@@ -673,7 +734,7 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
   }
  });
  return <><ambientLight intensity={.18}/><Stars radius={100} depth={65} count={3200} factor={3.5} saturation={.3} fade speed={.16}/><pointLight position={[0,0,0]} intensity={125} distance={24} decay={2} color={starColour}/>
- <group position={[.35,-.15,0]}><mesh ref={star}><sphereGeometry args={[starRadius,72,72]}/><meshStandardMaterial color={starColour} emissive={starColour} emissiveIntensity={2.5} roughness={.28}/></mesh><FresnelGlow radius={starRadius} color={starColour} intensity={2.2}/><mesh scale={starRadius*1.34}><sphereGeometry args={[1,48,48]}/><meshBasicMaterial color={starColour} transparent opacity={.11} side={THREE.BackSide}/></mesh><Html position={[0,starRadius+.34,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{planet?.hostname??(language==="pt"?"Região por mapear":"Uncharted region")}</span></Html>
+ <group ref={star} position={[.35,-.15,0]}><StarPhotosphere radius={starRadius} color={starColour}/><FresnelGlow radius={starRadius} color={starColour} intensity={2.2}/><mesh scale={starRadius*1.34}><sphereGeometry args={[1,48,48]}/><meshBasicMaterial color={starColour} transparent opacity={.11} side={THREE.BackSide}/></mesh><Html position={[0,starRadius+.34,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{planet?.hostname??(language==="pt"?"Região por mapear":"Uncharted region")}</span></Html>
  {system.map((item,i)=><Planet key={item.pl_name} item={item} index={i} selected={item.pl_name===planet?.pl_name} orbits={orbits} onSelect={(position)=>{focusWorld(item,position);onSelect?.(item as Exoplanet)}}/>)}</group>
  <OrbitControls ref={controls} enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.62} zoomSpeed={.78} autoRotate={auto} autoRotateSpeed={.48} minDistance={.55} maxDistance={32} minPolarAngle={.08} maxPolarAngle={Math.PI-.08}/></>
 }
