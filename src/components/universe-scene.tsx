@@ -151,16 +151,33 @@ function FirstPersonFlight() {
   camera.add(frame);
   return () => { camera.remove(frame); };
  }, [camera]);
- return <><PointerLockControls /><group ref={cockpit} position={[0,-1.2,-2.15]}>
-  <mesh position={[0,-.13,0]}><boxGeometry args={[3.5,.56,.3]}/><meshStandardMaterial color="#111d2d" metalness={.82} roughness={.3}/></mesh>
-  <mesh position={[0,.19,-.08]}><boxGeometry args={[1.35,.27,.08]}/><meshStandardMaterial color="#203a50" metalness={.72} roughness={.24} emissive="#123b55" emissiveIntensity={.5}/></mesh>
-  <mesh position={[0,.19,-.025]}><boxGeometry args={[.92,.025,.018]}/><meshBasicMaterial color="#69e4ff"/></mesh>
-  <mesh position={[-1.58,.65,-.05]} rotation={[0,0,-.16]}><boxGeometry args={[.1,1.9,.13]}/><meshStandardMaterial color="#18283b" metalness={.78} roughness={.28}/></mesh>
-  <mesh position={[1.58,.65,-.05]} rotation={[0,0,.16]}><boxGeometry args={[.1,1.9,.13]}/><meshStandardMaterial color="#18283b" metalness={.78} roughness={.28}/></mesh>
-  <mesh position={[0,1.58,-.05]}><boxGeometry args={[3.18,.1,.13]}/><meshStandardMaterial color="#18283b" metalness={.78} roughness={.28}/></mesh>
-  <mesh position={[-1.51,.1,.02]}><boxGeometry args={[.018,1.1,.018]}/><meshBasicMaterial color="#55c9ef"/></mesh>
-  <mesh position={[1.51,.1,.02]}><boxGeometry args={[.018,1.1,.018]}/><meshBasicMaterial color="#55c9ef"/></mesh>
-  <mesh position={[0,-.13,.17]}><boxGeometry args={[1.9,.018,.012]}/><meshBasicMaterial color="#5bd9f5"/></mesh>
+ return <><PointerLockControls /><group ref={cockpit} position={[0,-1.12,-1.92]}>
+  {/* Panoramic canopy frame: the open centre keeps the universe clearly visible. */}
+  <mesh position={[0,1.48,-.18]}><boxGeometry args={[3.55,.13,.22]}/><meshStandardMaterial color="#17283c" metalness={.9} roughness={.24}/></mesh>
+  <mesh position={[-1.76,.62,-.18]} rotation={[0,0,-.12]}><boxGeometry args={[.14,1.78,.24]}/><meshStandardMaterial color="#1b3048" metalness={.88} roughness={.25}/></mesh>
+  <mesh position={[1.76,.62,-.18]} rotation={[0,0,.12]}><boxGeometry args={[.14,1.78,.24]}/><meshStandardMaterial color="#1b3048" metalness={.88} roughness={.25}/></mesh>
+  <mesh position={[0,-.26,-.12]}><boxGeometry args={[3.5,.16,.24]}/><meshStandardMaterial color="#1b3048" metalness={.88} roughness={.25}/></mesh>
+  <mesh position={[-1.68,.22,-.045]}><boxGeometry args={[.018,1.05,.018]}/><meshBasicMaterial color="#57dfff"/></mesh>
+  <mesh position={[1.68,.22,-.045]}><boxGeometry args={[.018,1.05,.018]}/><meshBasicMaterial color="#57dfff"/></mesh>
+  {/* Deep wraparound dashboard and instrument hood. */}
+  <mesh position={[0,-.56,.04]} rotation={[-.12,0,0]}><boxGeometry args={[3.7,.58,.72]}/><meshStandardMaterial color="#101c2c" metalness={.82} roughness={.3}/></mesh>
+  <mesh position={[0,-.29,-.23]} rotation={[-.12,0,0]}><boxGeometry args={[2.75,.12,.12]}/><meshStandardMaterial color="#263d55" metalness={.8} roughness={.26}/></mesh>
+  <mesh position={[0,-.28,-.155]}><boxGeometry args={[1.55,.025,.018]}/><meshBasicMaterial color="#68e8ff"/></mesh>
+  {/* Main navigation display and two side telemetry screens. */}
+  <mesh position={[0,-.08,-.24]} rotation={[-.18,0,0]}><boxGeometry args={[1.02,.43,.045]}/><meshStandardMaterial color="#071522" metalness={.55} roughness={.22} emissive="#075078" emissiveIntensity={.55}/></mesh>
+  <mesh position={[-1.12,-.16,-.02]} rotation={[-.28,0,.08]}><boxGeometry args={[.66,.35,.055]}/><meshStandardMaterial color="#081724" metalness={.5} roughness={.25} emissive="#063b55" emissiveIntensity={.48}/></mesh>
+  <mesh position={[1.12,-.16,-.02]} rotation={[-.28,0,-.08]}><boxGeometry args={[.66,.35,.055]}/><meshStandardMaterial color="#081724" metalness={.5} roughness={.25} emissive="#063b55" emissiveIntensity={.48}/></mesh>
+  <mesh position={[0,-.075,-.207]}><boxGeometry args={[.72,.012,.008]}/><meshBasicMaterial color="#79edff"/></mesh>
+  <mesh position={[-1.12,-.16,.012]}><boxGeometry args={[.43,.012,.008]}/><meshBasicMaterial color="#58cfff"/></mesh>
+  <mesh position={[1.12,-.16,.012]}><boxGeometry args={[.43,.012,.008]}/><meshBasicMaterial color="#58cfff"/></mesh>
+  {/* Central flight stick and illuminated control rails. */}
+  <mesh position={[0,-.73,.27]}><cylinderGeometry args={[.045,.075,.42,16]}/><meshStandardMaterial color="#526d87" metalness={.9} roughness={.24}/></mesh>
+  <mesh position={[0,-.51,.27]}><sphereGeometry args={[.105,20,16]}/><meshStandardMaterial color="#263f58" metalness={.86} roughness={.22}/></mesh>
+  <mesh position={[0,-.51,.36]}><sphereGeometry args={[.025,12,12]}/><meshBasicMaterial color="#7cecff"/></mesh>
+  <mesh position={[-1.48,-.52,.25]}><boxGeometry args={[.018,.22,.018]}/><meshBasicMaterial color="#51cbea"/></mesh>
+  <mesh position={[1.48,-.52,.25]}><boxGeometry args={[.018,.22,.018]}/><meshBasicMaterial color="#51cbea"/></mesh>
+  <mesh position={[0,-.87,.27]}><boxGeometry args={[2.4,.018,.018]}/><meshBasicMaterial color="#5bd9f5"/></mesh>
+  <pointLight position={[0,-.42,-.05]} color="#36cfff" intensity={.7} distance={2.8}/>
  </group></>;
 }
 

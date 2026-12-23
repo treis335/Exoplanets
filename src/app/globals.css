@@ -1939,3 +1939,15 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
     min-height:46px;
   }
 }
+
+
+/* ODYSSEY pilot-seat cockpit: panoramic view, tactile dashboard and subtle instrument glow. */
+.universe-scene-shell:fullscreen .cockpit-flight-hud { left:26px; bottom:24px; padding:12px 15px; border-color:rgba(104,222,255,.2); background:linear-gradient(120deg,rgba(4,15,28,.76),rgba(4,12,24,.34)); }
+.universe-scene-shell:fullscreen .cockpit-reticle { opacity:.42; }
+.universe-scene-shell:fullscreen .cockpit-exit-button { top:20px; right:22px; }
+@media(max-width:760px) {
+ .cockpit-enter-button { display:inline-flex; top:12px; right:12px; min-height:38px; padding:0 11px; font-size:8px; }
+ .cockpit-exit-button { display:inline-flex; top:12px; right:12px; min-height:38px; padding:0 11px; font-size:8px; }
+ .cockpit-flight-hud { left:10px; bottom:10px; max-width:calc(100% - 20px); padding:9px 11px; }
+ .universe-scene-shell:fullscreen .cockpit-flight-hud { left:10px; bottom:10px; }
+}
