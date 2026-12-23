@@ -2515,7 +2515,6 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 
 
 /* Mobile control labels and safe pointer recovery. */
-.touch-stick::marker { content:none; }
 .touch-stick { -webkit-touch-callout:none; }
 @media(max-width:760px) {
  .touch-stick::before { opacity:.9; }
@@ -2538,10 +2537,10 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 /* Keep the joystick crosshair and place its caption beneath the control. */
 @media(max-width:760px) {
  .touch-stick::after { content:""; top:50%; left:13%; right:13%; width:auto; height:1px; }
- .touch-stick-thumb::after {
-  content:attr(data-control-label);
+ .touch-stick-label {
   position:absolute;
-  top:calc(100% + 15px);
+  position:absolute;
+  top:calc(100% + 7px);
   left:50%;
   transform:translateX(-50%);
   width:max-content;
