@@ -10,8 +10,8 @@ import type { Exoplanet } from "@/lib/catalog/types";
 type Props = { planet: Exoplanet | null; planets: Exoplanet[]; visitedHosts: string[]; language: "en" | "pt"; onSelect?: (planet: Exoplanet) => void };
 type SystemPlanet = Pick<Exoplanet,"pl_name"|"hostname"|"pl_rade"|"pl_orbper"|"pl_orbsmax"|"pl_bmasse"|"pl_eqt">;
 const text = {
- en:{galaxy:"Star map",systemMode:"System",galaxyMode:"Galaxy",mapped:"mapped systems",projection:"3D galactic projection · distances compressed for visibility",system:"Planetary system",reference:"Deep-space view",referenceNote:"Catalogue unavailable · showing an uncharted deep-space view instead of sample planets",worlds:"worlds",auto:"Auto orbit",pause:"Pause",orbits:"Orbit paths",hidden:"Paths hidden",drag:"Drag · Zoom · Select",scale:"Orbital spacing is logarithmic; missing distances and orbital animation are illustrative. Temperature tint is a visual cue, not observed surface colour.",noRadius:"Radius unavailable",reset:"Reset view",mapControls:"Drag to explore · scroll to zoom · click a star to select",destination:"Destination selected",travel:"Travel to system",cockpit:"Enter cockpit",exitCockpit:"Exit cockpit",flightHint:"WASD move · Q/E rise and descend · move mouse to look",lockHint:"Click the view to capture mouse · Esc to release"},
- pt:{galaxy:"Mapa estelar",systemMode:"Sistema",galaxyMode:"Galáxia",mapped:"sistemas mapeados",projection:"Projeção galáctica 3D · distâncias comprimidas para visualização",system:"Sistema planetário",reference:"Vista do espaço profundo",referenceNote:"Catálogo indisponível · a mostrar uma região espacial por mapear, sem planetas de exemplo",worlds:"mundos",auto:"Órbita automática",pause:"Pausar",orbits:"Órbitas",hidden:"Órbitas ocultas",drag:"Arrasta · Amplia · Seleciona",scale:"O espaçamento orbital usa escala logarítmica; distâncias em falta e animação são ilustrativas. A cor sugere temperatura, não é uma cor observada da superfície.",noRadius:"Raio indisponível",reset:"Recentrar vista",mapControls:"Arrasta · amplia · clica numa estrela para selecionar",destination:"Destino selecionado",travel:"Viajar para o sistema",cockpit:"Entrar no cockpit",exitCockpit:"Sair do cockpit",flightHint:"WASD mover · Q/E subir e descer · rato para olhar",lockHint:"Clica na vista para capturar o rato · Esc para libertar"}
+ en:{galaxy:"Star map",systemMode:"System",galaxyMode:"Galaxy",mapped:"mapped systems",projection:"3D galactic projection · distances compressed for visibility",system:"Planetary system",reference:"Deep-space view",referenceNote:"Catalogue unavailable · showing an uncharted deep-space view instead of sample planets",worlds:"worlds",auto:"Auto orbit",pause:"Pause",orbits:"Orbit paths",hidden:"Paths hidden",drag:"Drag · Zoom · Select",scale:"Orbital spacing is logarithmic; missing distances and orbital animation are illustrative. Temperature tint is a visual cue, not observed surface colour.",noRadius:"Radius unavailable",reset:"Reset view",mapControls:"Drag to explore · scroll to zoom · click a star to select",destination:"Destination selected",travel:"Travel to system",cockpit:"Enter cockpit",exitCockpit:"Exit cockpit",flightHint:"WASD gentle flight · Q/E rise and descend · Shift careful acceleration · move mouse to look",lockHint:"Click the view to capture mouse · Esc to release"},
+ pt:{galaxy:"Mapa estelar",systemMode:"Sistema",galaxyMode:"Galáxia",mapped:"sistemas mapeados",projection:"Projeção galáctica 3D · distâncias comprimidas para visualização",system:"Sistema planetário",reference:"Vista do espaço profundo",referenceNote:"Catálogo indisponível · a mostrar uma região espacial por mapear, sem planetas de exemplo",worlds:"mundos",auto:"Órbita automática",pause:"Pausar",orbits:"Órbitas",hidden:"Órbitas ocultas",drag:"Arrasta · Amplia · Seleciona",scale:"O espaçamento orbital usa escala logarítmica; distâncias em falta e animação são ilustrativas. A cor sugere temperatura, não é uma cor observada da superfície.",noRadius:"Raio indisponível",reset:"Recentrar vista",mapControls:"Arrasta · amplia · clica numa estrela para selecionar",destination:"Destino selecionado",travel:"Viajar para o sistema",cockpit:"Entrar no cockpit",exitCockpit:"Sair do cockpit",flightHint:"WASD voo suave · Q/E subir e descer · Shift acelerar com cuidado · rato para olhar",lockHint:"Clica na vista para capturar o rato · Esc para libertar"}
 };
 function makeTexture(){
  const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=512;const ctx=canvas.getContext("2d");if(!ctx)return null;
@@ -83,8 +83,8 @@ function WarpField() {
   const attribute=geometry.getAttribute("position") as THREE.BufferAttribute;
   const positions=attribute.array as Float32Array;
   for(let i=0;i<positions.length;i+=6){
-   positions[i+2]+=delta*78;
-   positions[i+5]+=delta*78;
+   positions[i+2]+=delta*25;
+   positions[i+5]+=delta*25;
    if(positions[i+2]>35){const z=-100;positions[i+2]=z;positions[i+5]=z+(1.5+((i*13)%70)/10);}
   }
   attribute.needsUpdate=true;
@@ -133,15 +133,15 @@ function FirstPersonFlight() {
   if (input.has("KeyQ")) movement.y -= 1;
 
   const boosting = input.has("ShiftLeft") || input.has("ShiftRight");
-  const targetSpeed = boosting ? 23 : 8;
+  const targetSpeed = boosting ? 5.2 : 2.1;
   const targetVelocity = movement.lengthSq() > 0
    ? movement.normalize().multiplyScalar(targetSpeed)
    : new THREE.Vector3();
-  const response = movement.lengthSq() > 0 ? 3.2 : 1.65;
+  const response = movement.lengthSq() > 0 ? 1.15 : .62;
   velocity.current.lerp(targetVelocity, 1 - Math.exp(-response * delta));
   camera.position.addScaledVector(velocity.current, delta);
 
-  const bank = input.has("KeyA") ? .075 : input.has("KeyD") ? -.075 : 0;
+  const bank = input.has("KeyA") ? .035 : input.has("KeyD") ? -.035 : 0;
   camera.rotation.z = THREE.MathUtils.damp(camera.rotation.z, bank, 3.8, delta);
  });
  const cockpit = useRef<THREE.Group>(null);
@@ -250,11 +250,11 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
   const active = flight.current;
   if (!active) return;
   active.elapsed += Math.min(delta, .05);
-  const progress = THREE.MathUtils.clamp(active.elapsed / 3.25, 0, 1);
+  const progress = THREE.MathUtils.clamp(active.elapsed / 7.5, 0, 1);
   const eased = progress * progress * (3 - 2 * progress);
   camera.position.lerpVectors(active.from, active.to, eased);
-  camera.position.y += Math.sin(progress * Math.PI) * 1.45;
-  camera.position.x += Math.sin(progress * Math.PI * 2) * .48;
+  camera.position.y += Math.sin(progress * Math.PI) * .55;
+  camera.position.x += Math.sin(progress * Math.PI * 2) * .18;
   camera.lookAt(active.target);
   if (progress >= 1) {
    const destination = active.planet;
@@ -265,7 +265,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
  });
  return <>
   <ambientLight intensity={.75}/>
-  <Stars radius={85} depth={55} count={isFlying ? 5600 : 2800} factor={isFlying ? 4.8 : 3} saturation={.25} fade speed={isFlying ? 2.8 : .12}/>
+  <Stars radius={85} depth={55} count={isFlying ? 3600 : 2800} factor={isFlying ? 3.4 : 3} saturation={.25} fade speed={isFlying ? .85 : .12}/>
   {isFlying && <WarpField/>}
   <group ref={galaxyRef} rotation={[-0.34, 0.08, 0]}>
    <points geometry={spiralGeometry}><pointsMaterial color="#8daeff" size={0.075} sizeAttenuation transparent opacity={0.72} depthWrite={false}/></points>
