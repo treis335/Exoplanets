@@ -1828,3 +1828,32 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   .scene-mode-switch .scene-reset-button { min-width:31px; padding-inline:8px; }
   .scene-mode-switch .scene-reset-button span { display:none; }
 }
+
+
+/* Quiet, contextual guidance keeps the galaxy map discoverable without adding UI clutter. */
+.galaxy-controls-hint {
+ position:absolute;
+ z-index:5;
+ right:clamp(20px,4vw,64px);
+ bottom:24px;
+ display:flex;
+ align-items:center;
+ gap:8px;
+ max-width:min(390px,calc(100% - 32px));
+ padding:9px 12px;
+ border:1px solid rgba(151,190,235,.13);
+ border-radius:999px;
+ color:#a2b7d1;
+ background:rgba(7,13,26,.58);
+ backdrop-filter:blur(12px);
+ font-size:9px;
+ letter-spacing:.025em;
+ pointer-events:none;
+}
+.galaxy-controls-hint svg { flex:0 0 auto; color:#8eddec; }
+@media (max-width:760px) {
+ .galaxy-controls-hint { right:12px; bottom:82px; max-width:calc(100% - 150px); gap:6px; padding:7px 9px; font-size:8px; }
+}
+@media (max-width:390px) {
+ .galaxy-controls-hint { max-width:calc(100% - 132px); font-size:7px; }
+}
