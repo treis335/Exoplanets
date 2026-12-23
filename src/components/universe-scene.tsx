@@ -817,14 +817,14 @@ function PlanetAtmosphere({temperature}:{temperature:number|null|undefined}){
  const tint=typeof temperature==="number"&&temperature<220?new THREE.Color("#9bdcff"):typeof temperature==="number"&&temperature>450?new THREE.Color("#ff9a72"):new THREE.Color("#77c9e8");
  const vertexShader=`varying vec3 vNormalWorld;varying vec3 vViewWorld;void main(){vec4 world=modelMatrix*vec4(position,1.0);vNormalWorld=normalize(mat3(modelMatrix)*normal);vViewWorld=cameraPosition-world.xyz;gl_Position=projectionMatrix*viewMatrix*world;}`;
  const fragmentShader=`uniform vec3 uTint;varying vec3 vNormalWorld;varying vec3 vViewWorld;void main(){vec3 n=normalize(vNormalWorld),v=normalize(vViewWorld);float rim=pow(1.0-max(dot(n,v),0.0),2.35);float alpha=smoothstep(.05,.95,rim)*.34;vec3 colour=uTint*(.72+rim*1.35);gl_FragColor=vec4(colour,alpha);}`;
- return <mesh scale={91.9} renderOrder={4} frustumCulled={false}><sphereGeometry args={[1,128,96]}/><shaderMaterial vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uTint:{value:tint}}} transparent side={THREE.BackSide} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false}/></mesh>;
+ return <mesh scale={91.9} renderOrder={4} frustumCulled={false}><sphereGeometry args={[1,128,96]}/><shaderMaterial vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uTint:{value:tint}}} transparent side={THREE.FrontSide} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false}/></mesh>;
 }
 \nfunction SurfaceGeology({seed}:{seed:number}){
  const fields=useMemo(()=>{
   let state=(seed*48271+17)%2147483647;
   const random=()=>{state=(state*16807)%2147483647;return(state-1)/2147483646};
-  const rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.96,metalness:.04}),420);
-  const crystals=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.24,metalness:.28,emissive:"#173e4a",emissiveIntensity:.18}),96);
+  const rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,2),new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.96,metalness:.04}),420);
+  const crystals=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,2),new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.24,metalness:.28,emissive:"#173e4a",emissiveIntensity:.18}),96);
   const dummy=new THREE.Object3D(),colour=new THREE.Color();
   for(let i=0;i<420;i++){
    const x=(random()-.5)*190,z=(random()-.5)*190;
@@ -865,9 +865,9 @@ function SurfaceWorldEnvironment({seed,temperature}:{seed:number;temperature:num
   const podMaterial=new THREE.MeshStandardMaterial({color:cold?"#9eeaff":hot?"#ffb27b":"#9ef2d4",emissive:cold?"#4ba7d2":hot?"#b95d35":"#36a98a",emissiveIntensity:1.15,roughness:.28});
   let state=(seed*7919+104729)%2147483647;
   const random=()=>{state=(state*16807)%2147483647;return(state-1)/2147483646};
-  const ridges=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7,2),ridgeMaterial,84);
-  const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.055,.16,1,7,2),trunkMaterial,190);
-  const crowns=new THREE.InstancedMesh(new THREE.ConeGeometry(.72,1.8,7,2),crownMaterial,cold?380:570);
+  const ridges=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,12,5),ridgeMaterial,84);
+  const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.055,.16,1,12,6),trunkMaterial,190);
+  const crowns=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.72,2),crownMaterial,cold?380:570);
   const pods=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,7),podMaterial,380);
   const dustPositions=new Float32Array(1500*3);for(let i=0;i<1500;i++){const a=random()*Math.PI*2,r=8+random()*95;const dust=surfacePoint(Math.cos(a)*r,-12+Math.sin(a)*r,seed,2+random()*15);dustPositions[i*3]=dust.x;dustPositions[i*3+1]=dust.y;dustPositions[i*3+2]=dust.z;}
   const dustGeometry=new THREE.BufferGeometry();dustGeometry.setAttribute("position",new THREE.BufferAttribute(dustPositions,3));
