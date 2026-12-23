@@ -930,3 +930,178 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 
 .catalogue-status { width:min(1440px,100%); margin:-1px auto 0; padding:11px clamp(20px,5vw,76px); color:#8d9ab3; font-size:11px; letter-spacing:.04em; border-bottom:1px solid rgba(132,157,196,.1); background:rgba(8,13,24,.55); }
 .catalogue-status[role="alert"] { color:#ffb6b6; background:rgba(93,27,38,.16); }
+
+
+/* GALACTIC OBSERVATORY — focused navigation and immersive exploration */
+:root { --exo-ink:#050711; --exo-glass:rgba(9,15,29,.72); --exo-line:rgba(170,198,239,.13); --exo-cyan:#8de7f5; --exo-violet:#9c8bff; }
+html, body { background:#050711; }
+body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at 68% 38%,rgba(48,57,117,.2),transparent 42%),#050711; }
+.galaxy-app { min-height:100vh; min-height:100svh; height:100vh; height:100svh; overflow:hidden; position:relative; isolation:isolate; color:#f1f5ff; background:#050711; }
+.galaxy-topbar { height:70px; position:absolute; inset:0 0 auto 0; z-index:30; display:flex; align-items:center; justify-content:space-between; padding:0 30px 0 26px; border-bottom:1px solid rgba(164,190,232,.1); background:rgba(5,8,18,.66); backdrop-filter:blur(24px); }
+.galaxy-brand { border:0; background:none; color:#f4f7ff; display:flex; align-items:center; gap:12px; text-align:left; cursor:pointer; padding:0; }
+.galaxy-brand-symbol { width:35px; height:35px; border-radius:12px; display:grid; place-items:center; color:#a9edff; background:linear-gradient(145deg,rgba(115,209,255,.18),rgba(145,119,255,.14)); border:1px solid rgba(151,213,255,.32); box-shadow:0 0 26px rgba(106,167,255,.12),inset 0 0 14px rgba(127,194,255,.1); }
+.galaxy-brand>span:last-child { font-size:12px; font-weight:800; letter-spacing:.19em; line-height:1.1; }
+.galaxy-brand>span:last-child>span { color:#91a5c9; font-weight:500; }
+.galaxy-brand small { display:block; margin-top:5px; font-size:7px; color:#7687a5; letter-spacing:.24em; font-weight:600; }
+.galaxy-top-center { display:flex; align-items:center; gap:9px; color:#8191ad; font-size:9px; letter-spacing:.17em; font-weight:700; }
+.status-pip { width:6px; height:6px; border-radius:50%; background:#70e1b4; box-shadow:0 0 12px #70e1b4; }
+.status-pip.is-offline { background:#ff8c9b; box-shadow:0 0 12px #ff8c9b; }
+.galaxy-top-actions { display:flex; align-items:center; gap:22px; }
+.galaxy-world-count { color:#8090ad; font-size:10px; letter-spacing:.04em; }
+.galaxy-language { display:flex; align-items:center; gap:8px; color:#75839d; font-size:10px; }
+.galaxy-language button { border:0; background:none; color:#73829e; padding:5px 2px; font-size:10px; cursor:pointer; }
+.galaxy-language button[aria-pressed=true] { color:#e7f6ff; font-weight:800; }
+.galaxy-rail { position:absolute; z-index:31; top:70px; bottom:0; left:0; width:86px; display:flex; flex-direction:column; align-items:center; gap:9px; padding:23px 10px 16px; background:rgba(6,10,21,.74); border-right:1px solid rgba(164,190,232,.1); backdrop-filter:blur(22px); }
+.rail-caption { font-size:7px; color:#63728d; letter-spacing:.2em; text-transform:uppercase; margin:0 0 9px; }
+.rail-link { position:relative; width:64px; min-height:62px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:6px; border:1px solid transparent; border-radius:14px; background:transparent; color:#71809d; cursor:pointer; transition:background .2s,border .2s,color .2s,transform .2s; }
+.rail-link span { font-size:8px; letter-spacing:.02em; }
+.rail-link small { position:absolute; right:6px; top:5px; font-size:6px; color:#596780; opacity:.65; }
+.rail-link:hover { color:#d5e8ff; background:rgba(145,180,255,.07); transform:translateY(-1px); }
+.rail-link.is-active { color:#a8eaff; border-color:rgba(130,206,255,.2); background:linear-gradient(145deg,rgba(100,164,255,.15),rgba(142,121,255,.1)); box-shadow:inset 0 0 18px rgba(126,176,255,.05),0 8px 26px rgba(0,0,0,.12); }
+.rail-link.is-active:before { content:""; position:absolute; left:-11px; top:18px; height:25px; width:2px; background:#9de8ff; box-shadow:0 0 12px #9de8ff; border-radius:2px; }
+.rail-bottom { margin-top:auto; display:flex; flex-direction:column; align-items:center; gap:7px; color:#7383a1; font-size:6px; letter-spacing:.17em; line-height:1.5; text-align:center; }
+.rail-bottom svg { color:#a9a0ff; }
+.galaxy-explorer { position:absolute; inset:70px 0 0 86px; overflow:hidden; background:radial-gradient(ellipse at 52% 46%,rgba(44,63,122,.16),transparent 48%),#050711; }
+.galaxy-cosmos { position:absolute; inset:0; z-index:0; }
+.galaxy-cosmos>div { position:absolute!important; inset:0!important; }
+.galaxy-cosmos canvas { width:100%!important; height:100%!important; }
+.cosmos-vignette { pointer-events:none; position:absolute; inset:0; z-index:1; background:linear-gradient(90deg,rgba(5,7,17,.42),transparent 38%,transparent 65%,rgba(5,7,17,.22)),linear-gradient(180deg,rgba(5,7,17,.36),transparent 25%,transparent 70%,rgba(5,7,17,.7)); }
+.explore-heading { position:absolute; z-index:3; top:42px; left:clamp(28px,5vw,76px); max-width:490px; pointer-events:none; }
+.cosmic-eyebrow { display:flex; align-items:center; gap:9px; color:#9bdff3; font-size:8px; font-weight:800; letter-spacing:.24em; text-transform:uppercase; }
+.cosmic-eyebrow span { width:18px; height:1px; background:#8be4fa; box-shadow:0 0 10px #8be4fa; }
+.explore-heading h1 { margin:17px 0 9px; max-width:470px; font-size:clamp(34px,4.2vw,60px); line-height:.99; letter-spacing:-.06em; font-weight:500; text-shadow:0 6px 40px rgba(0,0,0,.5); }
+.explore-heading p { color:#a5b1ca; font-size:12px; letter-spacing:.01em; line-height:1.7; margin:0; }
+.galaxy-search-wrap { position:absolute; z-index:10; top:205px; left:clamp(28px,5vw,76px); width:min(390px,calc(100% - 56px)); height:48px; display:flex; align-items:center; gap:12px; padding:0 14px; border:1px solid rgba(174,204,245,.18); border-radius:13px; background:rgba(8,14,29,.72); backdrop-filter:blur(20px); color:#8ca1c2; box-shadow:0 14px 40px rgba(0,0,0,.18); }
+.galaxy-search-wrap:focus-within { border-color:rgba(137,218,255,.55); box-shadow:0 0 0 3px rgba(102,183,255,.08),0 14px 40px rgba(0,0,0,.2); }
+.galaxy-search-wrap input { width:100%; min-width:0; border:0; outline:0; color:#eaf4ff; background:transparent; font-size:11px; }
+.galaxy-search-wrap input::placeholder { color:#7888a5; }
+.galaxy-search-wrap kbd { flex:0 0 auto; padding:4px 6px; border:1px solid rgba(172,195,232,.17); border-radius:5px; color:#7787a3; font-size:8px; }
+.galaxy-search-results { position:absolute; top:55px; left:0; right:0; padding:8px; border:1px solid rgba(170,198,239,.17); border-radius:13px; background:rgba(7,12,25,.96); backdrop-filter:blur(25px); box-shadow:0 24px 70px rgba(0,0,0,.45); }
+.search-results-heading { display:flex; align-items:center; justify-content:space-between; padding:8px 9px; color:#7e91b0; font-size:8px; letter-spacing:.18em; }
+.search-results-heading button { border:0; background:none; color:#8c9ab4; cursor:pointer; }
+.galaxy-search-results>button { width:100%; display:flex; align-items:center; gap:11px; padding:10px; border:0; border-radius:9px; background:transparent; color:#b9c9e3; text-align:left; cursor:pointer; }
+.galaxy-search-results>button:hover { background:rgba(121,165,232,.1); }
+.galaxy-search-results>button>span:nth-child(2) { flex:1; min-width:0; }
+.galaxy-search-results strong,.galaxy-search-results small { display:block; }
+.galaxy-search-results strong { font-size:11px; color:#eef5ff; }
+.galaxy-search-results small { margin-top:4px; color:#8190aa; font-size:9px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.search-world-icon { width:30px; height:30px; display:grid; place-items:center; border-radius:9px; color:#a5e8ff; background:rgba(118,181,255,.1); }
+.galaxy-search-results>p { padding:8px 10px; color:#8d9bb4; font-size:10px; }
+.explore-hint { position:absolute; z-index:3; left:clamp(28px,5vw,76px); bottom:128px; display:flex; align-items:center; gap:9px; color:#8798b5; font-size:8px; letter-spacing:.16em; pointer-events:none; }
+.world-inspector { position:absolute; z-index:4; top:50%; right:clamp(22px,4vw,58px); transform:translateY(-42%); width:285px; padding:20px; border:1px solid rgba(170,198,239,.17); border-radius:18px; background:linear-gradient(145deg,rgba(12,19,37,.82),rgba(7,11,23,.72)); backdrop-filter:blur(22px); box-shadow:0 25px 80px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.035); }
+.inspector-top { display:flex; align-items:center; justify-content:space-between; color:#8292ae; font-size:8px; font-weight:800; letter-spacing:.17em; }
+.inspector-index { color:#5f708e; font-size:7px; }
+.world-inspector h2 { margin:14px 0 4px; color:#f0f5ff; font-size:23px; font-weight:500; letter-spacing:-.045em; overflow-wrap:anywhere; }
+.inspector-host { min-height:28px; margin:0; color:#91a1bc; font-size:10px; line-height:1.5; }
+.inspector-stats { display:grid; grid-template-columns:1fr 1fr; gap:17px 12px; padding:19px 0; margin-top:12px; border-top:1px solid rgba(170,198,239,.12); border-bottom:1px solid rgba(170,198,239,.12); }
+.inspector-stats small,.inspector-stats strong { display:block; }
+.inspector-stats small { color:#7b8ba7; font-size:8px; letter-spacing:.1em; text-transform:uppercase; }
+.inspector-stats strong { margin-top:6px; color:#eaf4ff; font-size:16px; font-weight:500; letter-spacing:-.03em; }
+.inspector-stats i { color:#8a9ab5; font-size:9px; font-style:normal; }
+.inspector-source { display:flex; align-items:center; gap:8px; margin:15px 0; color:#8ca0ba; font-size:8px; letter-spacing:.1em; }
+.inspector-source span { width:6px; height:6px; border-radius:50%; background:#79dfb4; box-shadow:0 0 9px #79dfb4; }
+.inspector-action { width:100%; height:40px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; border:1px solid rgba(133,199,255,.28); border-radius:9px; color:#dff5ff; background:linear-gradient(100deg,rgba(73,134,210,.22),rgba(130,106,210,.17)); font-size:10px; cursor:pointer; transition:background .2s,transform .2s; }
+.inspector-action:hover { background:linear-gradient(100deg,rgba(73,134,210,.35),rgba(130,106,210,.27)); transform:translateY(-1px); }
+.system-dock { position:absolute; z-index:4; left:clamp(28px,5vw,76px); right:clamp(330px,28vw,390px); bottom:32px; min-height:70px; padding:11px 15px; border:1px solid rgba(170,198,239,.14); border-radius:14px; background:rgba(7,12,25,.65); backdrop-filter:blur(18px); }
+.dock-heading { display:flex; justify-content:space-between; color:#8595b0; font-size:8px; letter-spacing:.14em; }
+.dock-heading small { color:#687b9b; font-size:8px; letter-spacing:0; }
+.dock-worlds { display:flex; gap:7px; overflow-x:auto; padding-top:9px; scrollbar-width:thin; scrollbar-color:rgba(135,180,220,.25) transparent; }
+.dock-world { display:flex; align-items:center; gap:7px; flex:0 0 auto; padding:6px 9px; border:1px solid transparent; border-radius:8px; background:rgba(130,160,205,.055); color:#a5b4ce; font-size:9px; cursor:pointer; }
+.dock-world span { width:7px; height:7px; border-radius:50%; background:linear-gradient(135deg,#83c8ed,#a58cff); box-shadow:0 0 9px rgba(135,194,255,.4); }
+.dock-world:hover,.dock-world.is-selected { border-color:rgba(132,208,255,.3); background:rgba(108,167,236,.13); color:#e5f5ff; }
+.explore-bottom-note { position:absolute; z-index:3; right:25px; bottom:9px; max-width:380px; color:#66758f; font-size:7px; letter-spacing:.04em; text-align:right; }
+.galaxy-workspace { position:absolute; inset:70px 0 0 86px; overflow-y:auto; padding:42px clamp(22px,5vw,72px) 80px; background:radial-gradient(ellipse at 70% 0%,rgba(59,76,145,.16),transparent 40%),linear-gradient(180deg,#080d1b,#060914 60%); scrollbar-color:rgba(137,173,225,.2) transparent; }
+.workspace-header { max-width:850px; margin:0 auto 34px; }
+.workspace-breadcrumb { display:flex; align-items:center; gap:8px; color:#788aa9; font-size:9px; letter-spacing:.08em; }
+.workspace-breadcrumb button { padding:0; border:0; background:none; color:#9de5f5; font-size:9px; cursor:pointer; }
+.workspace-header h1 { margin:18px 0 8px; color:#f0f5ff; font-size:clamp(32px,4vw,48px); line-height:1; letter-spacing:-.055em; font-weight:500; }
+.workspace-header>p { max-width:650px; margin:0; color:#9baac4; font-size:12px; line-height:1.75; }
+.workspace-content { width:min(1120px,100%); margin:0 auto; display:flex; flex-direction:column; gap:28px; }
+.workspace-content .section-title { color:#f0f5ff; }
+.workspace-content .section-description { color:#9aa9c2; }
+.selected-world-banner { display:flex; justify-content:space-between; align-items:center; gap:18px; padding:18px 22px; border:1px solid rgba(153,195,239,.15); border-radius:15px; background:linear-gradient(110deg,rgba(54,91,151,.17),rgba(102,83,164,.1)); }
+.selected-world-banner small { color:#8296b4; font-size:8px; letter-spacing:.16em; }
+.selected-world-banner h2 { margin:5px 0 2px; color:#eff6ff; font-size:20px; font-weight:500; }
+.selected-world-banner p { margin:0; color:#8c9cb7; font-size:10px; }
+.selected-world-banner button { display:flex; align-items:center; gap:8px; padding:9px 12px; border:1px solid rgba(139,201,245,.25); border-radius:8px; background:rgba(96,150,214,.12); color:#ccecff; font-size:9px; cursor:pointer; }
+.data-source-strip { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.data-source-strip>div { display:flex; align-items:center; gap:13px; padding:17px; border:1px solid rgba(154,190,236,.15); border-radius:13px; background:rgba(15,24,44,.7); color:#9bdff3; }
+.data-source-strip strong,.data-source-strip small { display:block; }
+.data-source-strip strong { color:#e2edff; font-size:10px; letter-spacing:.1em; }
+.data-source-strip small { margin-top:5px; color:#8292ad; font-size:9px; }
+.data-provenance-note { padding:14px 17px; border-left:2px solid rgba(135,197,255,.55); background:rgba(93,130,194,.06); }
+.data-provenance-note strong { color:#a7dff5; font-size:8px; letter-spacing:.17em; }
+.data-provenance-note p { margin:6px 0 0; color:#93a3bd; font-size:10px; line-height:1.6; }
+.tools-workspace,.data-workspace,.science-workspace,.academy-workspace { padding-bottom:40px; }
+.galaxy-app .science-academy,.galaxy-app .stellar-directory,.galaxy-app .scientific-workbench,.galaxy-app .discovery-lab,.galaxy-app .exoplanet-eu-explorer,.galaxy-app .catalogue-crosscheck,.galaxy-app .mission-control,.galaxy-app .system-atlas { color:#eaf1ff; }
+.galaxy-app .science-academy,.galaxy-app .stellar-directory { margin:0; }
+.galaxy-app .section-kicker { color:#9bdef0; }
+.galaxy-app .academy-heading,.galaxy-app .stellar-directory-heading { margin-bottom:18px; }
+.galaxy-app input,.galaxy-app select { color-scheme:dark; }
+@media (max-width: 1050px) {
+  .world-inspector { width:255px; right:20px; padding:16px; }
+  .system-dock { right:295px; }
+  .explore-heading h1 { font-size:46px; }
+}
+@media (max-width: 760px) {
+  .galaxy-app { height:100svh; min-height:620px; }
+  .galaxy-topbar { height:58px; padding:0 13px; }
+  .galaxy-brand { gap:8px; }
+  .galaxy-brand-symbol { width:30px; height:30px; border-radius:10px; }
+  .galaxy-brand>span:last-child { font-size:10px; }
+  .galaxy-brand small { font-size:6px; letter-spacing:.14em; }
+  .galaxy-top-center { display:none; }
+  .galaxy-top-actions { gap:10px; }
+  .galaxy-world-count { display:none; }
+  .galaxy-rail { top:auto; bottom:0; left:0; right:0; width:auto; height:67px; padding:5px 7px max(5px,env(safe-area-inset-bottom)); flex-direction:row; justify-content:space-around; gap:2px; border-right:0; border-top:1px solid rgba(164,190,232,.12); background:rgba(5,9,20,.91); }
+  .rail-caption,.rail-bottom { display:none; }
+  .rail-link { width:auto; min-width:0; flex:1; min-height:54px; gap:4px; border-radius:10px; }
+  .rail-link svg { width:17px; height:17px; }
+  .rail-link span { font-size:7px; }
+  .rail-link small { display:none; }
+  .rail-link.is-active:before { left:calc(50% - 10px); top:-6px; width:20px; height:2px; }
+  .galaxy-explorer { inset:58px 0 67px; }
+  .galaxy-workspace { inset:58px 0 67px; padding:27px 16px 42px; }
+  .explore-heading { top:22px; left:18px; right:18px; max-width:340px; }
+  .explore-heading h1 { margin:12px 0 6px; font-size:clamp(32px,9vw,43px); }
+  .explore-heading p { max-width:280px; font-size:10px; }
+  .cosmic-eyebrow { font-size:7px; }
+  .galaxy-search-wrap { top:154px; left:18px; width:calc(100% - 36px); height:43px; }
+  .galaxy-search-wrap kbd { display:none; }
+  .world-inspector { top:auto; right:12px; bottom:105px; transform:none; width:min(205px,56vw); padding:12px; border-radius:13px; }
+  .inspector-top { font-size:6px; }
+  .inspector-index { display:none; }
+  .world-inspector h2 { margin:8px 0 3px; font-size:17px; }
+  .inspector-host { min-height:0; font-size:8px; }
+  .inspector-stats { gap:9px 6px; padding:11px 0; margin-top:8px; }
+  .inspector-stats small { font-size:6px; }
+  .inspector-stats strong { margin-top:4px; font-size:12px; }
+  .inspector-stats i { font-size:7px; }
+  .inspector-source { margin:9px 0; font-size:6px; }
+  .inspector-action { height:32px; padding:0 8px; font-size:8px; }
+  .explore-hint { left:18px; bottom:91px; max-width:130px; font-size:6px; line-height:1.5; }
+  .system-dock { left:12px; right:12px; bottom:10px; min-height:58px; padding:8px 10px; border-radius:11px; }
+  .dock-heading { font-size:7px; }
+  .dock-worlds { padding-top:6px; }
+  .dock-world { padding:5px 7px; font-size:8px; }
+  .explore-bottom-note { display:none; }
+  .galaxy-search-results { max-height:50vh; overflow:auto; }
+  .workspace-header { margin-bottom:24px; }
+  .workspace-header h1 { margin-top:14px; font-size:34px; }
+  .workspace-header>p { font-size:11px; }
+  .workspace-content { gap:20px; }
+  .data-source-strip { grid-template-columns:1fr; }
+  .selected-world-banner { align-items:flex-start; flex-direction:column; padding:15px; }
+  .selected-world-banner button { align-self:flex-start; }
+  .galaxy-app .academy-layout { grid-template-columns:1fr; }
+  .galaxy-app .stellar-directory-toolbar { flex-direction:column; align-items:stretch; }
+  .galaxy-app .stellar-directory-counts { justify-content:flex-start; }
+}
+@media (max-width: 390px) {
+  .galaxy-brand small { display:none; }
+  .galaxy-brand>span:last-child { letter-spacing:.12em; }
+  .galaxy-language { gap:5px; }
+  .world-inspector { width:190px; }
+  .inspector-stats { grid-template-columns:1fr 1fr; }
+  .rail-link span { font-size:6px; }
+}
