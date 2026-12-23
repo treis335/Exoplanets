@@ -325,8 +325,66 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
  {system.map((item,i)=><Planet key={item.pl_name} item={item} index={i} texture={texture} selected={item.pl_name===planet?.pl_name} orbits={orbits} onSelect={(position)=>{focusWorld(item,position);onSelect?.(item as Exoplanet)}}/>)}</group>
  <OrbitControls ref={controls} enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.62} zoomSpeed={.78} autoRotate={auto} autoRotateSpeed={.48} minDistance={.65} maxDistance={18} minPolarAngle={Math.PI/3.2} maxPolarAngle={Math.PI/1.65}/></>
 }
+
+function surfaceHeight(x:number,z:number){
+ const broad=Math.sin(x*.038+Math.sin(z*.021)*1.8)*1.25+Math.cos(z*.047-x*.018)*.82;
+ const ridges=Math.sin(x*.105+z*.072)*.34+Math.cos(x*.16-z*.12)*.2;
+ const mountain=Math.pow(Math.max(0,Math.sin(x*.014+z*.009)*Math.cos(z*.018-x*.006)),2)*5.8;
+ const craterA=Math.max(0,1-Math.hypot(x-22,z+28)/12);
+ const craterB=Math.max(0,1-Math.hypot(x+34,z+62)/8);
+ return broad+ ridges + mountain - craterA*2.6 - craterB*1.7;
+}
+function PlanetSurface({planet,language}:{planet:Exoplanet;language:"en"|"pt"}){
+ const camera=useThree(state=>state.camera);
+ const keys=useRef(new Set<string>());
+ const geometry=useMemo(()=>{
+  const value=new THREE.PlaneGeometry(220,220,220,220);
+  const positions=value.attributes.position as THREE.BufferAttribute;
+  const colours:number[]=[];
+  const low=new THREE.Color("#263d45"),mid=new THREE.Color("#64715f"),high=new THREE.Color("#9b8872"),peak=new THREE.Color("#d0c7b4");
+  for(let i=0;i<positions.count;i++){
+   const x=positions.getX(i),z=-positions.getY(i),h=surfaceHeight(x,z);
+   positions.setZ(i,h);
+   const colour=h<-.4?low.clone().lerp(mid,THREE.MathUtils.clamp((h+2)/2,0,1)):h<2?mid.clone().lerp(high,(h+.4)/2.4):high.clone().lerp(peak,THREE.MathUtils.clamp((h-2)/4,0,1));
+   colours.push(colour.r,colour.g,colour.b);
+  }
+  value.setAttribute("color",new THREE.Float32BufferAttribute(colours,3));
+  value.rotateX(-Math.PI/2);value.computeVertexNormals();return value;
+ },[]);
+ useEffect(()=>()=>geometry.dispose(),[geometry]);
+ const rocks=useMemo(()=>Array.from({length:95},(_,i)=>{
+  const a=i*2.3999632297,r=7+(i%17)*4.1,x=Math.cos(a)*r,z=-12-Math.sin(a)*r*1.25;
+  return {x,z,y:surfaceHeight(x,z),scale:.35+(i%5)*.24,rotation:i*.71};
+ }),[]);
+ useEffect(()=>{
+  camera.position.set(0,surfaceHeight(0,14)+1.72,14);camera.rotation.set(-.04,0,0);
+  const down=(e:KeyboardEvent)=>{if(["KeyW","KeyA","KeyS","KeyD","ShiftLeft","ShiftRight"].includes(e.code)){e.preventDefault();keys.current.add(e.code)}};
+  const up=(e:KeyboardEvent)=>keys.current.delete(e.code),clear=()=>keys.current.clear();
+  window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("blur",clear);
+  return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("blur",clear);keys.current.clear()};
+ },[camera]);
+ useFrame((_,rawDelta)=>{
+  const dt=Math.min(rawDelta,.05),input=keys.current,forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();
+  const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize(),move=new THREE.Vector3();
+  if(input.has("KeyW"))move.add(forward);if(input.has("KeyS"))move.sub(forward);if(input.has("KeyD"))move.add(right);if(input.has("KeyA"))move.sub(right);
+  if(move.lengthSq()){move.normalize().multiplyScalar((input.has("ShiftLeft")||input.has("ShiftRight")?13:5.2)*dt);camera.position.add(move)}
+  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-96,96);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-142,68);
+  const floor=surfaceHeight(camera.position.x,camera.position.z)+1.72;
+  camera.position.y=THREE.MathUtils.damp(camera.position.y,floor,10,dt);
+ });
+ const title=planet.pl_name;
+ return <><color attach="background" args={["#111d2a"]}/><fog attach="fog" args={["#111d2a",34,158]}/>
+  <ambientLight intensity={.48}/><directionalLight position={[-24,32,-35]} intensity={2.2} color="#ffe1b5"/>
+  <mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color="#ffd8a1"/></mesh>
+  <Stars radius={190} depth={90} count={4200} factor={4} saturation={.25} fade speed={.12}/>
+  <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={.96} metalness={.03}/></mesh>
+  {rocks.map((rock,i)=><mesh key={i} position={[rock.x,rock.y+rock.scale*.42,rock.z]} rotation={[.1,rock.rotation,.12]} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}
+  <PointerLockControls/>
+ </>;
+}
+
 export default function UniverseScene({planet,planets,visitedHosts,language,onSelect}:Props){
- const [mode,setMode]=useState<"galaxy"|"system">("galaxy");
+ const [mode,setMode]=useState<"galaxy"|"system"|"surface">("galaxy");
  const [sceneRevision,setSceneRevision]=useState(0);
  const [renderDpr,setRenderDpr]=useState(1.25);
  const [travelling,setTravelling]=useState(false);
@@ -345,14 +403,14 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  return()=>controller.abort()},[planet?.hostname]);
  return (
   <div className="universe-scene-shell" ref={shellRef}>
-   <Canvas key={`${mode}-${sceneRevision}`} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : { position: [0, 3.2, 10.5], fov: 39 }} dpr={renderDpr} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
+   <Canvas key={`${mode}-${sceneRevision}`} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : mode === "system" ? { position: [0, 3.2, 10.5], fov: 39 } : { position: [0, 2.2, 14], fov: 68 }} dpr={renderDpr} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
     <PerformanceMonitor flipflops={2} onDecline={() => setRenderDpr(1)} onIncline={() => setRenderDpr(1.35)} onFallback={() => setRenderDpr(1)}/>
     {mode === "galaxy"
      ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} flightMode={flightMode} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
      : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/>}
-    {mode === "galaxy" && flightMode && <FirstPersonFlight/>}
+    {mode === "galaxy" && flightMode && <FirstPersonFlight/>}\n    {mode === "surface" && focusedPlanet && <PlanetSurface planet={focusedPlanet} language={language}/>}
    </Canvas>
-   {mode === "galaxy" && !flightMode && <button type="button" className="cockpit-enter-button" onClick={enterCockpit}><Maximize2 size={14}/>{t.cockpit}</button>}
+   {mode === "surface" && focusedPlanet && <aside className="planet-surface-hud"><span>{language==="pt"?"ODYSSEY / EXPLORAÇÃO À SUPERFÍCIE":"ODYSSEY / SURFACE EXPLORATION"}</span><strong>{focusedPlanet.pl_name}</strong><small>{language==="pt"?"Terreno procedural artístico · não representa uma superfície observada":"Procedural artistic terrain · not an observed surface"}</small><button type="button" onClick={()=>setMode("system")}><Orbit size={14}/>{language==="pt"?"Regressar à órbita":"Return to orbit"}</button></aside>}\n   {mode === "galaxy" && !flightMode && <button type="button" className="cockpit-enter-button" onClick={enterCockpit}><Maximize2 size={14}/>{t.cockpit}</button>}
    {mode === "galaxy" && flightMode && <><div className="cockpit-reticle" aria-hidden="true"><i/><b/></div><div className="cockpit-flight-hud"><span>ODYSSEY / MANUAL FLIGHT</span><strong>{t.flightHint}</strong><small>{t.lockHint}</small></div><button type="button" className="cockpit-exit-button" onClick={exitCockpit}><X size={14}/>{t.exitCockpit}</button></>}
    {mode === "galaxy" && destination && !travelling && !flightMode && <aside className="galaxy-destination-card" aria-live="polite"><div className="galaxy-destination-copy"><small>{t.destination}</small><strong>{destination.planet.hostname}</strong><span>{typeof destination.planet.sy_dist === "number" ? (destination.planet.sy_dist * 3.26156).toLocaleString(language === "pt" ? "pt-PT" : "en-US",{maximumFractionDigits:1}) + " ly" : (language === "pt" ? "Distância indisponível" : "Distance unavailable")}</span></div><button type="button" onClick={destination.travel}><Sparkles size={14}/>{t.travel}</button><button type="button" className="galaxy-destination-close" onClick={() => { setDestination(null); }} aria-label={language === "pt" ? "Cancelar destino" : "Clear destination"}><X size={15}/></button></aside>}
    {travelling && <div className="space-travel-overlay" role="status" aria-live="polite"><div className="travel-warp-lines"/><div className="travel-core"><span className="travel-orbit"><i/></span><Sparkles size={20}/><strong>{language === "pt" ? "SALTO INTERESTELAR" : "INTERSTELLAR JUMP"}</strong><small>{language === "pt" ? "A ODYSSEY está a aproximar-se do destino" : "ODYSSEY is approaching your destination"}</small><span className="travel-progress"><i/></span></div></div>}
@@ -370,7 +428,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
    {mode === "galaxy" && <div className="odyssey-status"><span className="odyssey-status-light"/><span className="odyssey-status-name">ODYSSEY</span><span className="odyssey-status-divider"/><span className="odyssey-status-detail">{language === "pt" ? "NAVE DE EXPLORAÇÃO · NAVEGAÇÃO ONLINE" : "DEEP-SPACE VESSEL · NAV ONLINE"}</span></div>}
    <div className="scene-mode-switch" role="group" aria-label={language === "pt" ? "Modo de exploração" : "Exploration mode"}>
     <button type="button" className={mode === "galaxy" ? "is-active" : ""} onClick={() => {setFocusedPlanet(null);setMode("galaxy")}} aria-pressed={mode === "galaxy"}><Sparkles size={13}/>{t.galaxyMode}</button>
-    <button type="button" className={mode === "system" ? "is-active" : ""} onClick={() => setMode("system")} aria-pressed={mode === "system"}><Orbit size={13}/>{t.systemMode}</button>
+    <button type="button" className={mode !== "galaxy" ? "is-active" : ""} onClick={() => {setMode("system");}} aria-pressed={mode === "system"}><Orbit size={13}/>{t.systemMode}</button>
     <button type="button" className="scene-reset-button" onClick={() => {setFocusedPlanet(null);setSceneRevision(value => value + 1)}} disabled={travelling} aria-label={t.reset} title={t.reset}><RotateCcw size={13}/><span>{t.reset}</span></button>
    </div>
    {mode === "galaxy" && <div className="scene-fallback-note galaxy-map-note"><Sparkles size={13}/><span>{planets.length ? new Set(planets.filter(p => p.hostname && typeof p.ra === "number" && typeof p.dec === "number" && typeof p.sy_dist === "number").map(p => p.hostname)).size.toLocaleString(language === "pt" ? "pt-PT" : "en-US") + " " + t.mapped : t.referenceNote}<br/>{t.projection}</span></div>}
@@ -384,7 +442,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
    </div>}
    {mode === "system" && focusedPlanet && <aside className="planet-orbit-profile" aria-live="polite" aria-label={language==="pt"?"Ficha educativa do planeta":"Planet learning panel"}>
 <div className="planet-profile-top"><span><Sparkles size={13}/>{language==="pt"?"DIÁRIO DE EXPLORAÇÃO":"EXPLORER FIELD NOTES"}</span><button type="button" onClick={()=>setFocusedPlanet(null)} aria-label={language==="pt"?"Fechar ficha":"Close planet panel"}><X size={16}/></button></div>
-<div className="planet-profile-kicker">{language==="pt"?"PLANETA VISITADO":"PLANET VISITED"}</div>
+<div className="planet-profile-kicker">{language==="pt"?"PLANETA VISITADO":"PLANET VISITED"}</div>\n<button type="button" className="planet-surface-launch" onClick={()=>setMode("surface")}><Sparkles size={14}/><span>{language==="pt"?"EXPLORAR SUPERFÍCIE":"EXPLORE SURFACE"}</span><strong>↗</strong></button>
 <h3>{focusedPlanet.pl_name}</h3>
 <p className="planet-profile-host">{language==="pt"?"Estrela hospedeira":"Host star"} · {focusedPlanet.hostname??"—"}</p>
 <div className="planet-profile-stats">
