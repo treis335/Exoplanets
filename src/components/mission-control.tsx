@@ -1,36 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Award, Check, Compass, LockKeyhole, Rocket, Sparkles, Telescope } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
 
 type Language = "en" | "pt";
 type Mission = { id: string; title: string; description: string; reward: number; icon: typeof Rocket; target: Exoplanet | null; action: string };
 
-export default function MissionControl({ planets, selected, language, onSelect }: {
+export default function MissionControl({ planets, selected, language, onSelect, xp, visitedHosts, multiSystemVisited, methodDiscovered }: {
   planets: Exoplanet[];
   selected: Exoplanet | null;
   language: Language;
   onSelect: (planet: Exoplanet) => void;
+  xp: number;
+  visitedHosts: string[];
+  multiSystemVisited: boolean;
+  methodDiscovered: boolean;
 }) {
   const pt = language === "pt";
-  const [completed, setCompleted] = useState<string[]>([]);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("exoplanets-missions-v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) setCompleted(parsed.filter((id): id is string => typeof id === "string"));
-      }
-    } catch { /* Progress starts fresh if local storage is unavailable. */ }
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (ready) window.localStorage.setItem("exoplanets-missions-v1", JSON.stringify(completed));
-  }, [completed, ready]);
 
   const targets = useMemo(() => {
     const multi = planets.find((planet) => Number(planet.sy_pnum ?? 0) > 1) ?? null;
@@ -42,15 +29,17 @@ export default function MissionControl({ planets, selected, language, onSelect }
     ] satisfies Mission[];
   }, [planets, pt]);
 
-  const xp = completed.reduce((total, id) => total + (targets.find((mission) => mission.id === id)?.reward ?? 0), 0);
-  const nextLevel = Math.floor(xp / 300) + 1;
-  const levelProgress = xp % 300;
-  const rank = nextLevel >= 3 ? (pt ? "Cartógrafo galáctico" : "Galactic cartographer") : nextLevel === 2 ? (pt ? "Explorador" : "Explorer") : (pt ? "Cadete espacial" : "Space cadet");
+  const completed = new Set<string>();
+  if (visitedHosts.length > 0) completed.add("first-contact");
+  if (multiSystemVisited) completed.add("system-hunter");
+  if (methodDiscovered) completed.add("transit-detective");
+  const nextLevel = Math.floor(xp / 360) + 1;
+  const levelProgress = xp % 360;
+  const rank = nextLevel >= 6 ? (pt ? "Cartógrafo cósmico" : "Cosmic cartographer") : nextLevel >= 4 ? (pt ? "Pioneiro estelar" : "Stellar pioneer") : nextLevel >= 2 ? (pt ? "Navegador" : "Star navigator") : (pt ? "Cadete espacial" : "Space cadet");
 
   function launch(mission: Mission) {
     if (!mission.target) return;
     onSelect(mission.target);
-    setCompleted((current) => current.includes(mission.id) ? current : [...current, mission.id]);
   }
 
   return (
@@ -62,10 +51,10 @@ export default function MissionControl({ planets, selected, language, onSelect }
         <div className="mission-rank"><Award size={22} /><span>{pt ? "NÍVEL" : "LEVEL"} {nextLevel}</span><strong>{rank}</strong><small>{xp.toLocaleString(pt ? "pt-PT" : "en-US")} XP</small></div>
       </div>
       <div className="xp-track" aria-label={pt ? "Progresso de experiência" : "Experience progress"}><span style={{ width: `${(levelProgress / 300) * 100}%` }} /></div>
-      <div className="xp-caption"><span>{pt ? "Progresso para o próximo nível" : "Progress to next level"}</span><strong>{levelProgress} / 300 XP</strong></div>
+      <div className="xp-caption"><span>{pt ? "Progresso para o próximo nível" : "Progress to next level"}</span><strong>{levelProgress} / 360 XP</strong></div>
       <div className="mission-grid">
         {targets.map((mission) => {
-          const done = completed.includes(mission.id);
+          const done = completed.has(mission.id);
           const Icon = mission.icon;
           return <article className={`mission-card ${done ? "is-complete" : ""}`} key={mission.id}>
             <div className="mission-card-head"><span className="mission-icon"><Icon size={19} /></span><span className="mission-reward">{done ? <Check size={13} /> : <Sparkles size={12} />}{done ? (pt ? "Concluída" : "Completed") : `+ ${mission.reward} XP`}</span></div>
