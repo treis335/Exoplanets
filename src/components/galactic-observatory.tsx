@@ -90,18 +90,27 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   const [discoveredPlanets, setDiscoveredPlanets] = useState<string[]>([]);
   const [scannedPlanets, setScannedPlanets] = useState<string[]>([]);
   const [scanReady, setScanReady] = useState(false);
+  const [flightGuideOpen, setFlightGuideOpen] = useState(false);
+  const [flightGuideReady, setFlightGuideReady] = useState(false);
   const [codexReady, setCodexReady] = useState(false);
   const [codexFilter, setCodexFilter] = useState<"all" | "discovered">("discovered");
   const [codexLimit, setCodexLimit] = useState(24);
   const t = labels[language];
   const missionChecks = [visitedHosts.length > 0, scienceVisited, multiSystemVisited, methodDiscovered, scannedPlanets.length > 0];
   const completedMissions = missionChecks.filter(Boolean).length;
+  const flightGuideStep = !selected ? 0 : !scannedPlanets.includes(selected.pl_name) ? 1 : !scienceVisited ? 2 : 3;
   const codexEntries = useMemo(() => planets.filter((planet) => codexFilter === "all" || discoveredPlanets.includes(planet.pl_name)), [planets, discoveredPlanets, codexFilter]);
   const visibleCodexEntries = codexEntries.slice(0, codexLimit);
   const expeditionXp = visitedHosts.length * 120 + discoveredPlanets.length * 20 + scannedPlanets.length * 35 + completedMissions * 80;
   const expeditionLevel = Math.floor(expeditionXp / 360) + 1;
   const levelProgress = (expeditionXp % 360) / 360 * 100;
   const expeditionRank = expeditionLevel >= 6 ? (language === "pt" ? "CARTÓGRAFO CÓSMICO" : "COSMIC CARTOGRAPHER") : expeditionLevel >= 4 ? (language === "pt" ? "PIONEIRO ESTELAR" : "STELLAR PIONEER") : expeditionLevel >= 2 ? (language === "pt" ? "NAVEGADOR" : "STAR NAVIGATOR") : (language === "pt" ? "CADETE ESPACIAL" : "SPACE CADET");
+
+  useEffect(() => {
+    try { setFlightGuideOpen(window.localStorage.getItem("exo-flight-guide-v1") !== "closed"); }
+    catch { setFlightGuideOpen(true); }
+    setFlightGuideReady(true);
+  }, []);
 
   useEffect(() => {
     try {
@@ -261,6 +270,23 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
             <h1>{t.title}</h1>
             <p>{t.subtitle}</p>
           </div>
+          {flightGuideReady && (flightGuideOpen ? (
+            <aside aria-label={language === "pt" ? "Guia de voo" : "Flight guide"} style={{position:"absolute",zIndex:12,left:"clamp(18px,4vw,64px)",bottom:76,width:"min(330px,calc(100vw - 36px))",padding:"15px 16px",border:"1px solid rgba(126,205,238,.28)",borderRadius:15,color:"#e5f4ff",background:"linear-gradient(145deg,rgba(10,25,46,.94),rgba(5,12,27,.94))",boxShadow:"0 18px 55px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.05)",backdropFilter:"blur(20px)"}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginBottom:11}}>
+                <span style={{display:"flex",alignItems:"center",gap:8,color:"#8bdcf4",fontSize:8,fontWeight:800,letterSpacing:".16em"}}><Orbit size={14}/>{language === "pt" ? "GUIA DE VOO · ODYSSEY" : "FLIGHT GUIDE · ODYSSEY"}</span>
+                <button type="button" aria-label={language === "pt" ? "Fechar guia" : "Close guide"} onClick={() => {setFlightGuideOpen(false);try{window.localStorage.setItem("exo-flight-guide-v1","closed");}catch{}}} style={{display:"grid",placeItems:"center",width:27,height:27,border:"1px solid rgba(143,180,218,.18)",borderRadius:8,color:"#9db6d0",background:"rgba(255,255,255,.04)"}}><X size={14}/></button>
+              </div>
+              <div style={{display:"flex",alignItems:"center",gap:5,marginBottom:11}}>
+                {[0,1,2].map((step) => <span key={step} style={{height:3,flex:1,borderRadius:8,background:flightGuideStep>step?"#7ce6d0":"rgba(139,174,207,.2)",boxShadow:flightGuideStep>step?"0 0 9px rgba(124,230,208,.45)":"none"}}/>)}
+              </div>
+              <div style={{color:"#7899bb",fontSize:7,fontWeight:800,letterSpacing:".15em",marginBottom:6}}>{language === "pt" ? (flightGuideStep===3?"ROTA CONCLUÍDA":`PASSO ${flightGuideStep+1} DE 3`) : (flightGuideStep===3?"ROUTE COMPLETE":`STEP ${flightGuideStep+1} OF 3`)}</div>
+              <strong style={{display:"block",fontSize:15,fontWeight:600,letterSpacing:".01em",marginBottom:5}}>{flightGuideStep===0?(language==="pt"?"Encontra o teu primeiro mundo":"Find your first world"):flightGuideStep===1?(language==="pt"?"Analisa o planeta":"Scan the planet"):flightGuideStep===2?(language==="pt"?"Descobre a ciência":"Unlock the science"):(language==="pt"?"Estás pronto para explorar!":"You're ready to explore!")}</strong>
+              <p style={{margin:"0 0 13px",color:"#9bb0c9",fontSize:10,lineHeight:1.55}}>{flightGuideStep===0?(language==="pt"?"Seleciona uma estrela ou planeta no mapa 3D. A ODYSSEY leva-te até ao sistema.":"Select a star or planet in the 3D map. ODYSSEY will take you into its system."):flightGuideStep===1?(language==="pt"?"Abre o painel do mundo e inicia uma análise aos parâmetros que o catálogo científico realmente contém.":"Open the world panel and scan the parameters that the scientific catalogue actually contains."):flightGuideStep===2?(language==="pt"?"Abre o perfil científico para explorar medições publicadas, métodos de deteção e evidência.":"Open the scientific profile to explore published measurements, detection methods and evidence."):(language==="pt"?"Primeira sequência concluída. Continua a viajar, descobrir sistemas e construir o teu Codex.":"First-contact sequence complete. Keep travelling, discovering systems and building your Codex.")}</p>
+              {flightGuideStep===1 ? <button type="button" onClick={()=>setInspectorExpanded(true)} style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%",minHeight:36,padding:"0 11px",border:"1px solid rgba(117,216,239,.32)",borderRadius:8,color:"#d9f7ff",background:"rgba(65,128,185,.18)",fontSize:8,fontWeight:800,letterSpacing:".1em"}}>{language==="pt"?"MOSTRAR ANALISADOR":"SHOW SCANNER"}<ScanLine size={14}/></button> : flightGuideStep===2 ? <button type="button" onClick={()=>{setScienceVisited(true);setView("science");}} style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%",minHeight:36,padding:"0 11px",border:"1px solid rgba(117,216,239,.32)",borderRadius:8,color:"#d9f7ff",background:"rgba(65,128,185,.18)",fontSize:8,fontWeight:800,letterSpacing:".1em"}}>{language==="pt"?"ABRIR PERFIL CIENTÍFICO":"OPEN SCIENTIFIC PROFILE"}<ChevronRight size={14}/></button> : flightGuideStep===0 ? <div style={{color:"#8cb2d1",fontSize:8,fontWeight:700,letterSpacing:".08em"}}>{language==="pt"?"USA O RATO OU TOCA NO ECRÃ PARA ESCOLHER":"CLICK OR TAP THE MAP TO SELECT"}</div> : <button type="button" onClick={()=>{setFlightGuideOpen(false);try{window.localStorage.setItem("exo-flight-guide-v1","closed");}catch{}}} style={{display:"flex",alignItems:"center",justifyContent:"space-between",width:"100%",minHeight:36,padding:"0 11px",border:"1px solid rgba(124,230,197,.3)",borderRadius:8,color:"#baf5df",background:"rgba(40,143,119,.14)",fontSize:8,fontWeight:800,letterSpacing:".1em"}}>{language==="pt"?"CONTINUAR A EXPLORAR":"CONTINUE EXPLORING"}<Sparkles size={14}/></button>}
+            </aside>
+          ) : (
+            <button type="button" onClick={()=>{setFlightGuideOpen(true);try{window.localStorage.removeItem("exo-flight-guide-v1");}catch{}}} style={{position:"absolute",zIndex:12,left:"clamp(18px,4vw,64px)",bottom:76,display:"flex",alignItems:"center",gap:8,minHeight:35,padding:"0 12px",border:"1px solid rgba(126,205,238,.25)",borderRadius:9,color:"#b9d8f1",background:"rgba(7,13,27,.78)",boxShadow:"0 8px 28px rgba(0,0,0,.2)",backdropFilter:"blur(14px)",fontSize:8,fontWeight:800,letterSpacing:".12em"}}><Orbit size={14}/>{language==="pt"?"GUIA DE VOO":"FLIGHT GUIDE"}<ChevronRight size={13}/></button>
+          ))}
           <aside className={hudExpanded ? "expedition-hud is-expanded" : "expedition-hud"} aria-label={language === "pt" ? "Progresso da expedição" : "Expedition progress"}>
             <button type="button" className="expedition-hud-toggle" onClick={() => setHudExpanded((expanded) => !expanded)} aria-expanded={hudExpanded}>
               <span className="expedition-emblem"><Orbit size={17}/></span>
