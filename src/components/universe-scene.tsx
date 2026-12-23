@@ -286,13 +286,37 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
  }, [planets]);
  const [approaching, setApproaching] = useState<(typeof systems)[number] | null>(null);
  const [hovered, setHovered] = useState<number | null>(null);
- const geometry = useMemo(() => {
-  const value = new THREE.BufferGeometry();
-  value.setAttribute("position", new THREE.Float32BufferAttribute(systems.flatMap(s => [s.x, s.y, s.z]), 3));
-  value.setAttribute("color", new THREE.Float32BufferAttribute(systems.flatMap(s => visitedHosts.includes(s.planet.hostname ?? "") ? [0.58, 0.94, 1] : [0.34, 0.53, 0.78]), 3));
-  return value;
- }, [systems, visitedHosts]);
- useEffect(() => () => geometry.dispose(), [geometry]);
+ const starMarkerMesh = useRef<THREE.InstancedMesh>(null);
+ const starMarkerGeometry = useMemo(() => new THREE.SphereGeometry(0.12, 16, 12), []);
+ const starMarkerMaterial = useMemo(() => new THREE.MeshStandardMaterial({
+  color: "#ffffff",
+  roughness: 0.42,
+  metalness: 0.12,
+  emissive: "#173d72",
+  emissiveIntensity: 0.72,
+ }), []);
+ useEffect(() => {
+  const mesh = starMarkerMesh.current;
+  if (!mesh) return;
+  const transform = new THREE.Object3D();
+  const tint = new THREE.Color();
+  systems.forEach((entry, index) => {
+   const isSelected = entry.planet.hostname === selected?.hostname;
+   transform.position.set(entry.x, entry.y, entry.z);
+   transform.scale.setScalar(isSelected ? 1.9 : 1);
+   transform.updateMatrix();
+   mesh.setMatrixAt(index, transform.matrix);
+   tint.set(isSelected ? "#d9f8ff" : visitedHosts.includes(entry.planet.hostname ?? "") ? "#91efff" : "#7298d2");
+   mesh.setColorAt(index, tint);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.computeBoundingSphere();
+ }, [systems, visitedHosts, selected?.hostname]);
+ useEffect(() => () => {
+  starMarkerGeometry.dispose();
+  starMarkerMaterial.dispose();
+ }, [starMarkerGeometry, starMarkerMaterial]);
  const spiralGeometry = useMemo(() => {
   const positions: number[] = [];
   let seed = 739391;
@@ -395,9 +419,23 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
    <pointLight intensity={1.8} distance={13} color="#6e9fff"/>
   </group>
   {viewport.width <= 760 && systems.length > 0 && <instancedMesh ref={touchTargets} args={[touchTargetGeometry, touchTargetMaterial, systems.length]} frustumCulled={false} onClick={event => { const wasDragged = draggedMap.current || event.delta > 7; draggedMap.current = false; dragOrigin.current = null; if (flightMode || wasDragged) return; const entry = typeof event.instanceId === "number" ? systems[event.instanceId] : undefined; if (!entry) return; event.stopPropagation(); onDestinationSelect?.(entry.planet, () => beginTravel(entry)); }} />}
-  <points geometry={geometry} onClick={event => { const wasDragged = draggedMap.current || event.delta > 7; draggedMap.current = false; dragOrigin.current = null; if (flightMode || wasDragged) return; event.stopPropagation(); const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) onDestinationSelect?.(entry.planet, () => beginTravel(entry)); }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
-   <pointsMaterial vertexColors size={viewport.width <= 760 ? .58 : .34} sizeAttenuation transparent opacity={.98} depthWrite={false}/>
-  </points>
+  <instancedMesh ref={starMarkerMesh} args={[starMarkerGeometry, starMarkerMaterial, systems.length]} frustumCulled={false}
+   onClick={event => {
+    const wasDragged = draggedMap.current || event.delta > 7;
+    draggedMap.current = false;
+    dragOrigin.current = null;
+    if (flightMode || wasDragged) return;
+    const entry = typeof event.instanceId === "number" ? systems[event.instanceId] : undefined;
+    if (!entry) return;
+    event.stopPropagation();
+    onDestinationSelect?.(entry.planet, () => beginTravel(entry));
+   }}
+   onPointerMove={event => {
+    setHovered(typeof event.instanceId === "number" ? event.instanceId : null);
+    document.body.style.cursor = "pointer";
+   }}
+   onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}
+  />
   {hoveredSystem && <Html position={[hoveredSystem.x, hoveredSystem.y + .42, hoveredSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{hoveredSystem.planet.hostname}</span></Html>}
   {selectedSystem && <mesh position={[selectedSystem.x, selectedSystem.y, selectedSystem.z]}>
    <sphereGeometry args={[.24,20,20]}/><meshBasicMaterial color="#e5fbff" transparent opacity={.95}/>
