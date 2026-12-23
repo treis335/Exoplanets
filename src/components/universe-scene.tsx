@@ -38,7 +38,7 @@ function Planet({item,index,texture,selected,orbits,onSelect}:{item:SystemPlanet
 function ExplorationCraft() {
  const craft = useRef<THREE.Group>(null);
  const engineGlow = useRef<THREE.MeshBasicMaterial>(null);
- useFrame(({ clock }, delta) => {
+ useFrame(({ clock }) => {
   if (craft.current) {
    craft.current.position.y = -3.55 + Math.sin(clock.elapsedTime * .7) * .045;
    craft.current.rotation.z = Math.sin(clock.elapsedTime * .32) * .012;
@@ -108,16 +108,18 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick }: { onTelemetry:
  const keys = useRef(new Set<string>());
  const velocity = useRef(new THREE.Vector3());
  useEffect(() => {
+  const pressedKeys = keys.current;
+  const currentVelocity = velocity.current;
   camera.position.set(0, 2.2, 24);
   camera.lookAt(0, 0, 0);
   const down = (event: KeyboardEvent) => {
    if (["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","ShiftLeft","ShiftRight"].includes(event.code)) {
     event.preventDefault();
-    keys.current.add(event.code);
+    pressedKeys.add(event.code);
    }
   };
-  const up = (event: KeyboardEvent) => keys.current.delete(event.code);
-  const clear = () => keys.current.clear();
+  const up = (event: KeyboardEvent) => pressedKeys.delete(event.code);
+  const clear = () => pressedKeys.clear();
   window.addEventListener("keydown", down);
   window.addEventListener("keyup", up);
   window.addEventListener("blur", clear);
@@ -125,8 +127,8 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick }: { onTelemetry:
    window.removeEventListener("keydown", down);
    window.removeEventListener("keyup", up);
    window.removeEventListener("blur", clear);
-   keys.current.clear();
-   velocity.current.set(0, 0, 0);
+   pressedKeys.clear();
+   currentVelocity.set(0, 0, 0);
   };
  }, [camera]);
  useFrame((_, rawDelta) => {
@@ -415,7 +417,7 @@ function PlanetSurface({planet,moveStick,lookStick}:{planet:Exoplanet;moveStick:
  const geometry=useMemo(()=>{const value=new THREE.PlaneGeometry(220,220,180,180),p=value.attributes.position as THREE.BufferAttribute,colours:number[]=[];const [a,b,c,d]=palette,low=new THREE.Color(a),mid=new THREE.Color(b),high=new THREE.Color(c),peak=new THREE.Color(d);for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i),h=surfaceHeight(x,z,seed);p.setZ(i,h);const col=h<-.4?low.clone().lerp(mid,THREE.MathUtils.clamp((h+2)/2,0,1)):h<2?mid.clone().lerp(high,(h+.4)/2.4):high.clone().lerp(peak,THREE.MathUtils.clamp((h-2)/4,0,1));colours.push(col.r,col.g,col.b)}value.setAttribute("color",new THREE.Float32BufferAttribute(colours,3));value.rotateX(-Math.PI/2);value.computeVertexNormals();return value},[palette,seed]);
  useEffect(()=>()=>geometry.dispose(),[geometry]);
  const rocks=useMemo(()=>Array.from({length:78},(_,i)=>{const a=i*2.3999632297,r=7+(i%17)*4.1,x=Math.cos(a)*r,z=-12-Math.sin(a)*r*1.25;return{x,z,y:surfaceHeight(x,z,seed),scale:.35+(i%5)*.24,rotation:i*.71}}),[seed]);
- useEffect(()=>{camera.position.set(0,surfaceHeight(0,14,seed)+4.8,21);camera.lookAt(0,surfaceHeight(0,14,seed)+1.2,14);yaw.current=0;pitch.current=0;const down=(e:KeyboardEvent)=>{if(["KeyW","KeyA","KeyS","KeyD","ShiftLeft","ShiftRight"].includes(e.code)){e.preventDefault();keys.current.add(e.code)}};const up=(e:KeyboardEvent)=>keys.current.delete(e.code),clear=()=>keys.current.clear();window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("blur",clear);return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("blur",clear);keys.current.clear()}},[camera,seed]);
+ useEffect(()=>{const pressedKeys=keys.current;camera.position.set(0,surfaceHeight(0,14,seed)+4.8,21);camera.lookAt(0,surfaceHeight(0,14,seed)+1.2,14);yaw.current=0;pitch.current=0;const down=(e:KeyboardEvent)=>{if(["KeyW","KeyA","KeyS","KeyD","ShiftLeft","ShiftRight"].includes(e.code)){e.preventDefault();pressedKeys.add(e.code)}};const up=(e:KeyboardEvent)=>pressedKeys.delete(e.code),clear=()=>pressedKeys.clear();window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("blur",clear);return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("blur",clear);pressedKeys.clear()}},[camera,seed]);
  useFrame((_,rawDelta)=>{const dt=Math.min(rawDelta,.05),input=keys.current;if(Math.abs(lookStick.current.x)+Math.abs(lookStick.current.y)>.001){yaw.current-=lookStick.current.x*dt*1.8;pitch.current=THREE.MathUtils.clamp(pitch.current-lookStick.current.y*dt*1.35,-.62,.62)}else if(document.pointerLockElement){const mouseView=new THREE.Vector3();camera.getWorldDirection(mouseView);yaw.current=Math.atan2(mouseView.x,-mouseView.z);pitch.current=Math.asin(THREE.MathUtils.clamp(mouseView.y,-1,1))}const view=new THREE.Vector3(Math.sin(yaw.current)*Math.cos(pitch.current),Math.sin(pitch.current),-Math.cos(yaw.current)*Math.cos(pitch.current)),forward=new THREE.Vector3(view.x,0,view.z).normalize(),right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize(),move=new THREE.Vector3();if(input.has("KeyW"))move.add(forward);if(input.has("KeyS"))move.sub(forward);if(input.has("KeyD"))move.add(right);if(input.has("KeyA"))move.sub(right);move.addScaledVector(right,moveStick.current.x);move.addScaledVector(forward,-moveStick.current.y);const moving=move.lengthSq()>0,sprint=input.has("ShiftLeft")||input.has("ShiftRight");if(moving){move.normalize().multiplyScalar((sprint?7:3.6)*dt);astronaut.current?.position.add(move);if(astronaut.current)astronaut.current.rotation.y=Math.atan2(-forward.x,-forward.z)}if(astronaut.current){const p=astronaut.current;p.position.x=THREE.MathUtils.clamp(p.position.x,-96,96);p.position.z=THREE.MathUtils.clamp(p.position.z,-142,68);p.position.y=surfaceHeight(p.position.x,p.position.z,seed);const gait=moving?Math.sin(Date.now()*.012*(sprint?1.5:1))*.58:0;if(leftLeg.current)leftLeg.current.rotation.x=gait;if(rightLeg.current)rightLeg.current.rotation.x=-gait;if(leftArm.current)leftArm.current.rotation.x=-gait*.72;if(rightArm.current)rightArm.current.rotation.x=gait*.72;const desired=p.position.clone().add(forward.clone().multiplyScalar(-7.2)).add(new THREE.Vector3(0,3.05,0));camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.lookAt(p.position.clone().add(new THREE.Vector3(0,1.35,0)).add(view.multiplyScalar(5)))}});
  return <><color attach="background" args={["#111d2a"]}/><fog attach="fog" args={["#111d2a",34,158]}/><ambientLight intensity={.48}/><directionalLight position={[-24,32,-35]} intensity={2.2} color="#ffe1b5"/><mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color={typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?"#b6e4ff":typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?"#ff9b72":"#ffd8a1"}/></mesh><Stars radius={190} depth={90} count={3000} factor={4} saturation={.25} fade speed={.12}/><mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={.96} metalness={.03}/></mesh>{rocks.map((rock,i)=><mesh key={i} position={[rock.x,rock.y+rock.scale*.42,rock.z]} rotation={[.1,rock.rotation,.12]} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}<group ref={astronaut} position={[0,surfaceHeight(0,14,seed),14]}><mesh position={[0,1.08,0]}><capsuleGeometry args={[.34,.66,5,12]}/><meshStandardMaterial color="#dce8ee" metalness={.22} roughness={.48}/></mesh><mesh position={[0,2.02,0]}><sphereGeometry args={[.34,28,20]}/><meshStandardMaterial color="#edf4f7" metalness={.18} roughness={.28}/></mesh><mesh position={[0,2.02,-.255]} scale={[.245,.19,.105]}><sphereGeometry args={[1,24,16]}/><meshPhysicalMaterial color="#173b52" metalness={.72} roughness={.12} clearcoat={1} emissive="#1c7193" emissiveIntensity={.18}/></mesh><mesh position={[0,1.1,.37]}><boxGeometry args={[.48,.65,.25]}/><meshStandardMaterial color="#647d91" metalness={.55} roughness={.52}/></mesh><group ref={leftArm} position={[-.43,1.42,0]}><mesh position={[0,-.28,0]}><capsuleGeometry args={[.105,.48,4,8]}/><meshStandardMaterial color="#cbd9e1" roughness={.58}/></mesh></group><group ref={rightArm} position={[.43,1.42,0]}><mesh position={[0,-.28,0]}><capsuleGeometry args={[.105,.48,4,8]}/><meshStandardMaterial color="#cbd9e1" roughness={.58}/></mesh></group><group ref={leftLeg} position={[-.19,.67,0]}><mesh position={[0,-.28,0]}><capsuleGeometry args={[.13,.48,4,8]}/><meshStandardMaterial color="#aebfca" roughness={.62}/></mesh><mesh position={[0,-.57,-.08]}><boxGeometry args={[.25,.13,.4]}/><meshStandardMaterial color="#273b4d" metalness={.42}/></mesh></group><group ref={rightLeg} position={[.19,.67,0]}><mesh position={[0,-.28,0]}><capsuleGeometry args={[.13,.48,4,8]}/><meshStandardMaterial color="#aebfca" roughness={.62}/></mesh><mesh position={[0,-.57,-.08]}><boxGeometry args={[.25,.13,.4]}/><meshStandardMaterial color="#273b4d" metalness={.42}/></mesh></group></group><PointerLockControls/></>
 }
@@ -430,6 +432,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  const shellRef=useRef<HTMLDivElement>(null);
   const [destination,setDestination]=useState<{planet:Exoplanet;travel:()=>void}|null>(null);
  const [bridgeOpen,setBridgeOpen]=useState(false);
+ const [surfaceHudOpen,setSurfaceHudOpen]=useState(false);
  const [focusedPlanet,setFocusedPlanet]=useState<Exoplanet|null>(null);
  const [system,setSystem]=useState<SystemPlanet[]>([]);const [auto,setAuto]=useState(true);const [orbits,setOrbits]=useState(true);const t=text[language];const latestPlanet=useRef(planet);
  useEffect(()=>{latestPlanet.current=planet},[planet]);
