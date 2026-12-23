@@ -2045,3 +2045,20 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .surface-return-orbit kbd { display:none; }
 }
 @media(max-width:390px) { .surface-return-orbit { right:9px; bottom:calc(62px + env(safe-area-inset-bottom)); gap:7px; min-height:42px; padding:0 9px; } .planet-surface-hud { width:178px; } }
+
+
+/* Surface mode has its own focused layout: no galaxy/system controls may sit above it. */
+.universe-scene-shell.is-surface-exploration .scene-mode-switch,
+.universe-scene-shell.is-surface-exploration .odyssey-bridge-trigger,
+.universe-scene-shell.is-surface-exploration .odyssey-bridge-panel,
+.universe-scene-shell.is-surface-exploration .scene-controls,
+.universe-scene-shell.is-surface-exploration .scene-system-dock,
+.universe-scene-shell.is-surface-exploration .planet-orbit-profile,
+.universe-scene-shell.is-surface-exploration .cockpit-enter-button,
+.universe-scene-shell.is-surface-exploration .cockpit-exit-button { display:none !important; }
+.universe-scene-shell.is-surface-exploration { isolation:isolate; }
+.universe-scene-shell.is-surface-exploration canvas { touch-action:none; }
+.universe-scene-shell.is-surface-exploration .planet-surface-hud,
+.universe-scene-shell.is-surface-exploration .surface-return-orbit { position:absolute; }
+.universe-scene-shell.is-surface-exploration .surface-return-orbit { z-index:50; }
+.universe-scene-shell.is-surface-exploration .planet-surface-hud { z-index:30; }
