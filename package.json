@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "catalogue:sync": "node scripts/sync-catalogue.mjs"
+    "catalogue:sync": "node scripts/sync-catalogue.mjs",
+    "assets:import": "node scripts/import-polyhaven-assets.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.6",
