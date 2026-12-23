@@ -98,11 +98,29 @@ export default function UniverseScene({planet,planets,language,onSelect}:Props){
  useEffect(()=>{const current=latestPlanet.current;if(!current?.hostname){setSystem([]);return}const controller=new AbortController();const fallback=[current];setSystem(fallback);
  fetch(`/api/system?host=${encodeURIComponent(current.hostname)}`,{signal:controller.signal}).then(async r=>{if(!r.ok)throw new Error("System lookup failed");return r.json()}).then((data:{planets?:SystemPlanet[]})=>{if(Array.isArray(data.planets)&&data.planets.length)setSystem(data.planets)}).catch((e:unknown)=>{if(e instanceof Error&&e.name!=="AbortError")setSystem(fallback)});
  return()=>controller.abort()},[planet?.hostname]);
- return <div className="universe-scene-shell"><Canvas camera={{position:[0,3.2,10.5],fov:39}} dpr={[1,1.5]} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}><Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? onSelect : undefined}/></Canvas>
- {mode === "galaxy" && <div className="scene-fallback-note galaxy-map-note"><Sparkles size={13}/><span>{planets.length ? `${Math.max(0, new Set(planets.filter(p => p.hostname && typeof p.ra === "number" && typeof p.dec === "number" && typeof p.sy_dist === "number").map(p => p.hostname)).size).toLocaleString(language === "pt" ? "pt-PT" : "en-US")} ${t.mapped}` : t.referenceNote}<br/>{t.projection}</span></div>}
- {mode === "system" && !planet&&<div className="scene-fallback-note"><Sparkles size={13}/><span>{t.referenceNote}</span></div>}
- {mode === "system" && <div className="scene-system-dock"><div className="scene-dock-heading"><span><Sparkles size={12}/>{planet ? t.system : t.reference}</span><small>{system.length} {t.worlds}</small></div><div className="scene-dock-planets">{system.map(item=><button type="button" key={item.pl_name} className={item.pl_name===planet?.pl_name?"is-active":""} onClick={()=>{if(planet)onSelect?.(item as Exoplanet)}} disabled={!planet} title={typeof item.pl_rade==="number"&&item.pl_rade>0?`${item.pl_name} · ${item.pl_rade} R⊕`:`${item.pl_name} · ${t.noRadius}`} aria-pressed={item.pl_name===planet?.pl_name}><i style={{background:colour(item.pl_eqt,typeof item.pl_rade==="number"&&item.pl_rade>0)}}/><span>{item.pl_name}</span></button>)}</div><p>{t.scale}</p></div>
- <div className="scene-mode-switch" role="group" aria-label={language === "pt" ? "Modo de exploração" : "Exploration mode"}><button type="button" className={mode === "galaxy" ? "is-active" : ""} onClick={() => setMode("galaxy")} aria-pressed={mode === "galaxy"}><Sparkles size={13}/>{t.galaxyMode}</button><button type="button" className={mode === "system" ? "is-active" : ""} onClick={() => setMode("system")} aria-pressed={mode === "system"}><Orbit size={13}/>{t.systemMode}</button></div>
- </div>}
- <div className="scene-controls" role="group" aria-label={language==="pt"?"Controlos da cena 3D":"3D scene controls"}><button type="button" onClick={()=>setAuto(v=>!v)} aria-pressed={auto}>{auto?<Pause size={14}/>:<Play size={14}/>}<span>{auto?t.pause:t.auto}</span></button><button type="button" onClick={()=>setOrbits(v=>!v)} aria-pressed={orbits}>{orbits?<Eye size={14}/>:<EyeOff size={14}/>}<span>{orbits?t.orbits:t.hidden}</span></button><span className="scene-control-hint"><Orbit size={12}/>{t.drag}</span></div></div>
+ return (
+  <div className="universe-scene-shell">
+   <Canvas key={mode} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : { position: [0, 3.2, 10.5], fov: 39 }} dpr={[1,1.5]} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
+    {mode === "galaxy"
+     ? <GalaxyMap planets={planets} selected={planet} onSelect={(next) => { onSelect?.(next); setMode("system"); }} language={language}/>
+     : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? onSelect : undefined}/>}
+   </Canvas>
+   <div className="scene-mode-switch" role="group" aria-label={language === "pt" ? "Modo de exploração" : "Exploration mode"}>
+    <button type="button" className={mode === "galaxy" ? "is-active" : ""} onClick={() => setMode("galaxy")} aria-pressed={mode === "galaxy"}><Sparkles size={13}/>{t.galaxyMode}</button>
+    <button type="button" className={mode === "system" ? "is-active" : ""} onClick={() => setMode("system")} aria-pressed={mode === "system"}><Orbit size={13}/>{t.systemMode}</button>
+   </div>
+   {mode === "galaxy" && <div className="scene-fallback-note galaxy-map-note"><Sparkles size={13}/><span>{planets.length ? new Set(planets.filter(p => p.hostname && typeof p.ra === "number" && typeof p.dec === "number" && typeof p.sy_dist === "number").map(p => p.hostname)).size.toLocaleString(language === "pt" ? "pt-PT" : "en-US") + " " + t.mapped : t.referenceNote}<br/>{t.projection}</span></div>}
+   {mode === "system" && !planet && <div className="scene-fallback-note"><Sparkles size={13}/><span>{t.referenceNote}</span></div>}
+   {mode === "system" && <div className="scene-system-dock">
+    <div className="scene-dock-heading"><span><Sparkles size={12}/>{planet ? t.system : t.reference}</span><small>{system.length} {t.worlds}</small></div>
+    <div className="scene-dock-planets">{system.map(item => <button type="button" key={item.pl_name} className={item.pl_name === planet?.pl_name ? "is-active" : ""} onClick={() => { if (planet) onSelect?.(item as Exoplanet); }} disabled={!planet} title={typeof item.pl_rade === "number" && item.pl_rade > 0 ? `${item.pl_name} · ${item.pl_rade} R⊕` : `${item.pl_name} · ${t.noRadius}`} aria-pressed={item.pl_name === planet?.pl_name}><i style={{background:colour(item.pl_eqt,typeof item.pl_rade === "number" && item.pl_rade > 0)}}/><span>{item.pl_name}</span></button>)}</div>
+    <p>{t.scale}</p>
+   </div>}
+   {mode === "system" && <div className="scene-controls" role="group" aria-label={language === "pt" ? "Controlos da cena 3D" : "3D scene controls"}>
+    <button type="button" onClick={() => setAuto(v => !v)} aria-pressed={auto}>{auto ? <Pause size={14}/> : <Play size={14}/>}<span>{auto ? t.pause : t.auto}</span></button>
+    <button type="button" onClick={() => setOrbits(v => !v)} aria-pressed={orbits}>{orbits ? <Eye size={14}/> : <EyeOff size={14}/>}<span>{orbits ? t.orbits : t.hidden}</span></button>
+    <span className="scene-control-hint"><Orbit size={12}/>{t.drag}</span>
+   </div>}
+  </div>
+ );
 }
