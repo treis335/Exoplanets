@@ -1992,3 +1992,6 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 }
 
 .planet-surface-controls { padding-top:2px; color:#b5d3e6 !important; font-size:8px !important; letter-spacing:.025em; }
+
+/* Quiet, deliberate deep-space flight: let the starfield breathe. */
+.cockpit-flight-hud small { color:rgba(177,211,235,.78); }
