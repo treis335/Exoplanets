@@ -452,12 +452,13 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
    const control = controls.current;
    if (!control || flight.current) return;
    if (Math.abs(input.x) <= .015 && Math.abs(input.y) <= .015) return;
-   const offset = camera.position.clone().sub(control.target);
-   const spherical = new THREE.Spherical().setFromVector3(offset);
-   // Drive OrbitControls itself so its internal spherical state stays in sync.
-   if (Math.abs(input.x) > .015) control.rotateLeft(input.x * delta * 1.25);
-   if (input.y < -.015) control.dollyIn(1 + Math.min(.08, (-input.y) * delta * 1.7));
-   else if (input.y > .015) control.dollyOut(1 + Math.min(.08, input.y * delta * 1.7));
+   const spherical = new THREE.Spherical().setFromVector3(camera.position.clone().sub(control.target));
+   spherical.theta -= input.x * delta * 1.25;
+   if (input.y < -.015) spherical.radius *= 1 - Math.min(.08, (-input.y) * delta * 1.7);
+   else if (input.y > .015) spherical.radius *= 1 + Math.min(.08, input.y * delta * 1.7);
+   spherical.radius = THREE.MathUtils.clamp(spherical.radius, 4, 58);
+   camera.position.copy(control.target).add(new THREE.Vector3().setFromSpherical(spherical));
+   camera.lookAt(control.target);
    control.update();
   });
  const beginTravel = (entry: typeof systems[number]) => {
@@ -591,7 +592,7 @@ function PlanetSurface({planet,moveStick,lookStick,sprint,language,onBoardShip}:
  const [journalOpen,setJournalOpen]=useState(false);
  const waypointClock=useRef(0);
  const closeSurfacePanels=()=>{keys.current.clear();moveStick.current={x:0,y:0};lookStick.current={x:0,y:0};sprint.current=false;lookPointer.current=null;setOpenedObject(null);setJournalOpen(false)};
- useEffect(()=>{const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape"&&(openedObject||journalOpen)){event.preventDefault();closeSurfacePanels()}};window.addEventListener("keydown",onKeyDown);return()=>window.removeEventListener("keydown",onKeyDown)},[openedObject,journalOpen]);
+ useEffect(()=>{const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape"&&(openedObject||journalOpen)){event.preventDefault();keys.current.clear();moveStick.current={x:0,y:0};lookStick.current={x:0,y:0};sprint.current=false;lookPointer.current=null;setOpenedObject(null);setJournalOpen(false)}};window.addEventListener("keydown",onKeyDown);return()=>window.removeEventListener("keydown",onKeyDown)},[openedObject,journalOpen,moveStick,lookStick,sprint]);
  const progressKey=`exo-surface-discoveries-v1:${planet.hostname??planet.pl_name}`;
  const recoveryKey=`exo-surface-samples-v1:${planet.hostname??planet.pl_name}`;
  const scanKey=`exo-surface-scans-v1:${planet.hostname??planet.pl_name}`;
