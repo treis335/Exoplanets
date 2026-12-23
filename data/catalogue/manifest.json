@@ -1,0 +1,34 @@
+{
+  "status": "pending",
+  "generatedAt": null,
+  "totalRecords": 0,
+  "sources": {
+    "nasa": {
+      "sourceId": "nasa-exoplanet-archive",
+      "sourceName": "NASA Exoplanet Archive · PSCompPars",
+      "sourceUrl": "https://exoplanetarchive.ipac.caltech.edu/",
+      "snapshotFile": "nasa-pscomppars.json",
+      "retrievedAt": null,
+      "records": 0,
+      "columns": 0
+    },
+    "nasaPublications": {
+      "sourceId": "nasa-exoplanet-archive-ps",
+      "sourceName": "NASA Exoplanet Archive · Planetary Systems",
+      "sourceUrl": "https://exoplanetarchive.ipac.caltech.edu/",
+      "snapshotFile": "nasa-ps.json",
+      "retrievedAt": null,
+      "records": 0,
+      "columns": 0
+    },
+    "exoplanetEu": {
+      "sourceId": "exoplanet-eu",
+      "sourceName": "The Extrasolar Planets Encyclopaedia",
+      "sourceUrl": "https://exoplanet.eu/catalog/",
+      "snapshotFile": "exoplanet-eu.json",
+      "retrievedAt": null,
+      "records": 0,
+      "columns": 0
+    }
+  }
+}

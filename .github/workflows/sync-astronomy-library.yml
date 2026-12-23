@@ -1,0 +1,47 @@
+name: Sync astronomy library
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/sync-astronomy-library.yml"
+      - "scripts/sync-catalogue.mjs"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: astronomy-library-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download and normalize official catalogues
+        run: node scripts/sync-catalogue.mjs
+      - name: Commit refreshed internal library
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- data/catalogue; then
+            echo "The internal astronomy library is already up to date."
+            exit 0
+          fi
+          git add data/catalogue
+          git commit -m "data: refresh official astronomy library"
+          git push origin main
