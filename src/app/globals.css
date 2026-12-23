@@ -1872,3 +1872,24 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 @media(max-width:760px) { .galaxy-destination-card { left:12px; bottom:calc(116px + env(safe-area-inset-bottom)); width:calc(100% - 24px); gap:9px; padding:11px; } .galaxy-destination-copy strong { font-size:13px; } .galaxy-destination-card>button:not(.galaxy-destination-close) { min-height:36px; padding-inline:9px; font-size:8px; } }
 @media(max-width:390px) { .galaxy-destination-card { gap:7px; padding:9px; } .galaxy-destination-copy small { font-size:6px; } .galaxy-destination-copy strong { font-size:11px; } .galaxy-destination-card>button:not(.galaxy-destination-close) { gap:4px; padding-inline:7px; font-size:7px; } }
 @media(prefers-reduced-motion:reduce) { .galaxy-destination-card { animation:none; } }
+
+
+/* Immersive first-person ODYSSEY cockpit and desktop fullscreen mode. */
+.universe-scene-shell:fullscreen { width:100vw; height:100dvh; min-height:100dvh; background:#020611; }
+.universe-scene-shell:fullscreen canvas { cursor:crosshair; }
+.cockpit-enter-button,.cockpit-exit-button { position:absolute; z-index:18; top:18px; right:18px; display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 14px; border:1px solid rgba(119,220,245,.32); border-radius:10px; color:#d9f7ff; background:rgba(6,17,31,.82); box-shadow:0 8px 30px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.06); backdrop-filter:blur(16px); font-size:9px; font-weight:800; letter-spacing:.09em; transition:background .18s,border-color .18s,transform .18s; }
+.cockpit-enter-button:hover,.cockpit-exit-button:hover { transform:translateY(-1px); border-color:rgba(129,234,255,.72); background:rgba(15,43,62,.94); }
+.cockpit-enter-button svg,.cockpit-exit-button svg { color:#8feaff; }
+.cockpit-exit-button { top:18px; right:18px; }
+.cockpit-reticle { position:absolute; z-index:8; top:50%; left:50%; width:30px; height:30px; transform:translate(-50%,-50%); pointer-events:none; opacity:.72; }
+.cockpit-reticle i,.cockpit-reticle b { position:absolute; display:block; background:rgba(151,235,255,.88); box-shadow:0 0 8px rgba(91,214,255,.5); }
+.cockpit-reticle i { left:14px; top:0; width:1px; height:30px; }
+.cockpit-reticle b { top:14px; left:0; width:30px; height:1px; }
+.cockpit-flight-hud { position:absolute; z-index:8; left:24px; bottom:24px; display:grid; gap:7px; max-width:min(430px,calc(100% - 48px)); padding:13px 16px; border:1px solid rgba(118,208,238,.18); border-radius:10px; color:#a7c7d9; background:linear-gradient(120deg,rgba(5,18,32,.78),rgba(7,12,26,.48)); backdrop-filter:blur(14px); pointer-events:none; }
+.cockpit-flight-hud span { color:#7ee3f5; font-size:8px; font-weight:800; letter-spacing:.16em; }
+.cockpit-flight-hud strong { color:#e0f3ff; font-size:10px; font-weight:600; }
+.cockpit-flight-hud small { color:#829cb3; font-size:8px; }
+.universe-scene-shell:fullscreen .scene-mode-switch,.universe-scene-shell:fullscreen .galaxy-map-note,.universe-scene-shell:fullscreen .galaxy-controls-hint,.universe-scene-shell:fullscreen .galaxy-progress-legend,.universe-scene-shell:fullscreen .odyssey-status { opacity:.28; transition:opacity .2s; }
+.universe-scene-shell:fullscreen .scene-mode-switch:hover,.universe-scene-shell:fullscreen .galaxy-map-note:hover,.universe-scene-shell:fullscreen .galaxy-controls-hint:hover,.universe-scene-shell:fullscreen .galaxy-progress-legend:hover,.universe-scene-shell:fullscreen .odyssey-status:hover { opacity:1; }
+@media(max-width:760px) { .cockpit-enter-button,.cockpit-exit-button { display:none; } .cockpit-flight-hud { left:12px; bottom:12px; max-width:calc(100% - 24px); padding:10px 12px; } .cockpit-flight-hud strong { font-size:9px; } }
+@media(prefers-reduced-motion:reduce) { .cockpit-enter-button,.cockpit-exit-button { transition:none; } }
