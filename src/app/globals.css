@@ -1755,3 +1755,51 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   .galaxy-world-count { display:none; }
   .galaxy-search-wrap { top:156px; }
 }
+
+
+/* Navigation interaction polish: clear hierarchy, keyboard focus and smooth entry. */
+.rail-more-menu {
+  transform-origin: top left;
+  animation: rail-menu-enter .18s cubic-bezier(.2,.8,.2,1) both;
+  contain: layout paint;
+}
+@keyframes rail-menu-enter {
+  from { opacity:0; transform:translate3d(-7px,5px,0) scale(.985); }
+  to { opacity:1; transform:translate3d(0,0,0) scale(1); }
+}
+.rail-more-menu button {
+  position:relative;
+  min-width:0;
+  text-align:left;
+  transition:background .16s ease,color .16s ease,transform .16s ease;
+}
+.rail-more-menu button:hover { transform:translateX(2px); }
+.rail-more-menu button:focus-visible {
+  outline:2px solid #8de7f5;
+  outline-offset:-2px;
+  color:#f0fbff;
+  background:rgba(117,216,239,.12);
+}
+.rail-menu-current {
+  margin-left:auto;
+  color:#8de7f5;
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.1em;
+  white-space:nowrap;
+}
+.rail-more[aria-expanded="true"] { color:#e7f8ff; border-color:rgba(130,206,255,.28); background:rgba(100,164,255,.12); }
+.rail-more[aria-expanded="true"]>svg:last-child { transform:rotate(180deg); }
+.rail-more>svg:last-child { transition:transform .18s ease; }
+@media (max-width:760px) {
+  .rail-more-menu { transform-origin:bottom center; animation-name:rail-menu-enter-mobile; }
+  @keyframes rail-menu-enter-mobile {
+    from { opacity:0; transform:translate3d(0,8px,0) scale(.985); }
+    to { opacity:1; transform:translate3d(0,0,0) scale(1); }
+  }
+  .rail-more-menu button:hover { transform:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .rail-more-menu { animation:none; }
+  .rail-more-menu button,.rail-more>svg:last-child { transition:none; }
+}
