@@ -148,7 +148,7 @@ function ExplorationCraft() {
   </mesh>
   <mesh position={[0,.28,-.35]} scale={[.43,.34,.72]} castShadow>
    <sphereGeometry args={[1,32,24]}/>
-   <meshPhysicalMaterial color="#8feaff" metalness:.18 roughness:.12 transmission:.22 transparent opacity={.88} clearcoat={1} clearcoatRoughness={.08}/>
+   <meshPhysicalMaterial color="#8feaff" metalness={.18} roughness={.12} transmission={.22} transparent opacity={.88} clearcoat={1} clearcoatRoughness={.08}/>
   </mesh>
   <mesh position={[0,.3,-.35]} scale={[.46,.035,.76]} rotation={[0,0,0]}>
    <sphereGeometry args={[1,24,12]}/>
@@ -204,7 +204,7 @@ function ExplorationCraft() {
   </mesh>
   <mesh position={[0,.28,-.98]}>
    <sphereGeometry args={[.055,12,12]}/>
-   <meshBasicMaterial color="#ffad72" emissive="#ff7a42" emissiveIntensity={1.5}/>
+   <meshStandardMaterial color="#ffad72" emissive="#ff7a42" emissiveIntensity={1.5}/>
   </mesh>
   <pointLight position={[0,.12,1.55]} color="#55cfff" intensity={1.3} distance={4}/>
   <pointLight position={[0,.3,-.9]} color="#ffad72" intensity={.35} distance={2}/>
