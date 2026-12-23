@@ -382,20 +382,23 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
     <div className="scene-dock-planets">{system.map(item => <button type="button" key={item.pl_name} className={item.pl_name === planet?.pl_name ? "is-active" : ""} onClick={() => { if (planet) { const complete=planets.find(entry=>entry.pl_name===item.pl_name)??item as Exoplanet; onSelect?.(complete); setFocusedPlanet(complete); } }} disabled={!planet} title={typeof item.pl_rade === "number" && item.pl_rade > 0 ? `${item.pl_name} · ${item.pl_rade} R⊕` : `${item.pl_name} · ${t.noRadius}`} aria-pressed={item.pl_name === planet?.pl_name}><i style={{background:colour(item.pl_eqt,typeof item.pl_rade === "number" && item.pl_rade > 0)}}/><span>{item.pl_name}</span></button>)}</div>
     <p>{t.scale}</p>
    </div>}
-   {mode === "system" && focusedPlanet && <aside className="planet-orbit-profile" aria-live="polite">
-    <div className="planet-profile-top"><span><Sparkles size={13}/>{language==="pt"?"EXPLORAÇÃO ORBITAL":"ORBITAL EXPLORATION"}</span><button type="button" onClick={()=>setFocusedPlanet(null)} aria-label={language==="pt"?"Fechar perfil":"Close profile"}><X size={16}/></button></div>
-    <div className="planet-profile-kicker">{language==="pt"?"MUNDO SELECIONADO":"SELECTED WORLD"}</div>
-    <h3>{focusedPlanet.pl_name}</h3>
-    <p className="planet-profile-host">{focusedPlanet.hostname}</p>
-    <div className="planet-profile-stats">
-     <div><small>{language==="pt"?"RAIO":"RADIUS"}</small><strong>{typeof focusedPlanet.pl_rade==="number"?focusedPlanet.pl_rade.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:2})+" R⊕":"—"}</strong></div>
-     <div><small>{language==="pt"?"MASSA":"MASS"}</small><strong>{typeof focusedPlanet.pl_bmasse==="number"?focusedPlanet.pl_bmasse.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:2})+" M⊕":"—"}</strong></div>
-     <div><small>{language==="pt"?"PERÍODO ORBITAL":"ORBITAL PERIOD"}</small><strong>{typeof focusedPlanet.pl_orbper==="number"?focusedPlanet.pl_orbper.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:2})+(language==="pt"?" dias":" days"):"—"}</strong></div>
-     <div><small>{language==="pt"?"DISTÂNCIA ORBITAL":"ORBITAL DISTANCE"}</small><strong>{typeof focusedPlanet.pl_orbsmax==="number"?focusedPlanet.pl_orbsmax.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:3})+" AU":"—"}</strong></div>
-     <div><small>{language==="pt"?"TEMP. DE EQUILÍBRIO":"EQUILIBRIUM TEMP."}</small><strong>{typeof focusedPlanet.pl_eqt==="number"?Math.round(focusedPlanet.pl_eqt)+" K":"—"}</strong></div>
-    </div>
-    <p className="planet-profile-note">{language==="pt"?"Valores publicados no catálogo. A aparência 3D é uma visualização artística, não uma fotografia nem uma reconstrução da superfície.":"Published catalogue values. The 3D appearance is an artistic visualization, not a photograph or a reconstruction of the surface."}</p>
-   </aside>}
+   {mode === "system" && focusedPlanet && <aside className="planet-orbit-profile" aria-live="polite" aria-label={language==="pt"?"Ficha educativa do planeta":"Planet learning panel"}>
+<div className="planet-profile-top"><span><Sparkles size={13}/>{language==="pt"?"DIÁRIO DE EXPLORAÇÃO":"EXPLORER FIELD NOTES"}</span><button type="button" onClick={()=>setFocusedPlanet(null)} aria-label={language==="pt"?"Fechar ficha":"Close planet panel"}><X size={16}/></button></div>
+<div className="planet-profile-kicker">{language==="pt"?"PLANETA VISITADO":"PLANET VISITED"}</div>
+<h3>{focusedPlanet.pl_name}</h3>
+<p className="planet-profile-host">{language==="pt"?"Estrela hospedeira":"Host star"} · {focusedPlanet.hostname??"—"}</p>
+<div className="planet-profile-stats">
+<div><small>{language==="pt"?"RAIO":"RADIUS"}</small><strong>{typeof focusedPlanet.pl_rade==="number"?focusedPlanet.pl_rade.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:2})+" R⊕":"—"}</strong><span>{language==="pt"?"Tamanho comparado com a Terra":"Size compared with Earth"}</span></div>
+<div><small>{language==="pt"?"MASSA":"MASS"}</small><strong>{typeof focusedPlanet.pl_bmasse==="number"?focusedPlanet.pl_bmasse.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:2})+" M⊕":"—"}</strong><span>{language==="pt"?"Massa comparada com a Terra":"Mass compared with Earth"}</span></div>
+<div><small>{language==="pt"?"ANO ORBITAL":"ORBITAL PERIOD"}</small><strong>{typeof focusedPlanet.pl_orbper==="number"?focusedPlanet.pl_orbper.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:2})+(language==="pt"?" dias":" days"):"—"}</strong><span>{language==="pt"?"Tempo para dar uma volta à estrela":"Time to orbit its star once"}</span></div>
+<div><small>{language==="pt"?"DISTÂNCIA À ESTRELA":"STAR DISTANCE"}</small><strong>{typeof focusedPlanet.pl_orbsmax==="number"?focusedPlanet.pl_orbsmax.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:3})+" AU":"—"}</strong><span>{language==="pt"?"1 AU é a distância Terra–Sol":"1 AU is the Earth–Sun distance"}</span></div>
+<div><small>{language==="pt"?"TEMP. DE EQUILÍBRIO":"EQUILIBRIUM TEMP."}</small><strong>{typeof focusedPlanet.pl_eqt==="number"?Math.round(focusedPlanet.pl_eqt)+" K":"—"}</strong><span>{language==="pt"?"Estimativa térmica, não temperatura medida no solo":"Thermal estimate, not a measured ground temperature"}</span></div>
+<div><small>{language==="pt"?"DENSIDADE":"DENSITY"}</small><strong>{typeof focusedPlanet.pl_dens==="number"?focusedPlanet.pl_dens.toLocaleString(language==="pt"?"pt-PT":"en-US",{maximumFractionDigits:2})+" g/cm³":"—"}</strong><span>{language==="pt"?"Massa por unidade de volume":"Mass per unit of volume"}</span></div>
+</div>
+{(focusedPlanet.discoverymethod||focusedPlanet.disc_year||focusedPlanet.disc_facility)&&<div className="planet-profile-discovery"><small>{language==="pt"?"DESCOBERTA":"DISCOVERY"}</small><strong>{focusedPlanet.discoverymethod??(language==="pt"?"Método não indicado":"Method not listed")}{focusedPlanet.disc_year?" · "+focusedPlanet.disc_year:""}</strong>{focusedPlanet.disc_facility&&<span>{focusedPlanet.disc_facility}</span>}</div>}
+<div className="planet-profile-learning"><strong>{language==="pt"?"O QUE ESTAMOS A VER?":"WHAT ARE WE LOOKING AT?"}</strong><p>{language==="pt"?"Os valores são dados científicos do catálogo. R⊕ e M⊕ comparam o planeta com a Terra; AU mede distâncias dentro de sistemas planetários. Um traço significa que o valor não está disponível — não significa zero.":"These are scientific catalogue values. R⊕ and M⊕ compare the planet with Earth; AU measures distances within planetary systems. A dash means the value is unavailable, not zero."}</p></div>
+<p className="planet-profile-note">{language==="pt"?"A forma, cor e textura 3D são artísticas: não são fotografias nem uma reconstrução confirmada da superfície.":"The 3D shape, colour and texture are artistic, not photographs or confirmed surface reconstructions."}</p>
+</aside>}
    {mode === "system" && <div className="scene-controls" role="group" aria-label={language === "pt" ? "Controlos da cena 3D" : "3D scene controls"}>
     <button type="button" onClick={() => setAuto(v => !v)} aria-pressed={auto}>{auto ? <Pause size={14}/> : <Play size={14}/>}<span>{auto ? t.pause : t.auto}</span></button>
     <button type="button" onClick={() => setOrbits(v => !v)} aria-pressed={orbits}>{orbits ? <Eye size={14}/> : <EyeOff size={14}/>}<span>{orbits ? t.orbits : t.hidden}</span></button>
