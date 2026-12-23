@@ -37,16 +37,17 @@ The Vercel functions include the local catalogue files. Git-triggered Vercel dep
 ## Scientific catalogues
 
 - `GET /api/exoplanets` returns confirmed, non-controversial records from NASA `pscomppars`.
-- `GET /api/exoplanet-eu` reads the official Exoplanet.eu CSV catalogue and preserves the original record fields.
-- `GET /api/science-workbench` runs structured physical filters against NASA TAP / PSCompPars and returns up to 2,000 matching records.
+- `GET /api/exoplanet-eu` reads the internal Exoplanet.eu snapshot and preserves the original record fields.
+- `GET /api/science-workbench` runs structured physical filters against the local NASA PSCompPars snapshot and returns up to 2,000 matching records.
 - NASA and Exoplanet.eu remain independent catalogues. Their inclusion criteria, statuses, parameter conventions and values are not silently reconciled.
+- `GET /api/discovery-insights` builds discovery statistics locally; `GET /api/planet-references` reads per-publication NASA records from the internal PS snapshot.
 - Both connected sources are listed in the in-app data-source registry.
 
 ## Scientific analysis workspace
 
 The analysis workspace supports mass, orbital-period and equilibrium-temperature ranges, plus discovery-method filtering. It presents a mass–radius scatter plot and a log-scale orbital-period / semi-major-axis plot. Filtered results can be exported as CSV or JSON with source and retrieval metadata.
 
-The NASA query is generated server-side from validated numeric inputs and a constrained discovery-method value. It is restricted to records with `pl_controv_flag = 0` and capped at 2,000 rows per request. A result at the cap is marked as potentially truncated; narrow the filters for a more complete sample.
+The local NASA snapshot is restricted to records with `pl_controv_flag = 0`. Physical filters are applied locally and capped at 2,000 rows per request. A result at the cap is marked as potentially truncated; narrow the filters for a more complete sample.
 
 ## Data provenance and scientific integrity
 

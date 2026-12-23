@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  let library = null;
+  let library: Awaited<ReturnType<typeof readCatalogueManifest>> | null = null;
   try { library = await readCatalogueManifest(); } catch { /* Source registry remains useful before first sync. */ }
   return NextResponse.json({
     sources: CATALOG_SOURCES,
