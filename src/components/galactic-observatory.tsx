@@ -88,10 +88,12 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   const [discoveredPlanets, setDiscoveredPlanets] = useState<string[]>([]);
   const [codexReady, setCodexReady] = useState(false);
   const [codexFilter, setCodexFilter] = useState<"all" | "discovered">("discovered");
+  const [codexLimit, setCodexLimit] = useState(24);
   const t = labels[language];
   const missionChecks = [visitedHosts.length > 0, scienceVisited, multiSystemVisited, methodDiscovered];
   const completedMissions = missionChecks.filter(Boolean).length;
   const codexEntries = useMemo(() => planets.filter((planet) => codexFilter === "all" || discoveredPlanets.includes(planet.pl_name)), [planets, discoveredPlanets, codexFilter]);
+  const visibleCodexEntries = codexEntries.slice(0, codexLimit);
   const expeditionXp = visitedHosts.length * 120 + completedMissions * 80;
   const expeditionLevel = Math.floor(expeditionXp / 360) + 1;
   const levelProgress = (expeditionXp % 360) / 360 * 100;
@@ -338,11 +340,11 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
             <div className="codex-toolbar">
               <div><h2>{language === "pt" ? "Coleção de mundos" : "World collection"}</h2><p>{language === "pt" ? "A cobertura dos dados indica quantas propriedades científicas estão disponíveis — não é uma classificação de raridade." : "Data coverage shows how many scientific properties are available — it is not a rarity ranking."}</p></div>
               <div className="codex-filters">
-                <button className={codexFilter === "discovered" ? "is-active" : ""} onClick={() => setCodexFilter("discovered")}>{language === "pt" ? "Descobertos" : "Discovered"}</button>
-                <button className={codexFilter === "all" ? "is-active" : ""} onClick={() => setCodexFilter("all")}>{language === "pt" ? "Todo o catálogo" : "Full catalogue"}</button>
+                <button className={codexFilter === "discovered" ? "is-active" : ""} onClick={() => { setCodexFilter("discovered"); setCodexLimit(24); }}>{language === "pt" ? "Descobertos" : "Discovered"}</button>
+                <button className={codexFilter === "all" ? "is-active" : ""} onClick={() => { setCodexFilter("all"); setCodexLimit(24); }}>{language === "pt" ? "Todo o catálogo" : "Full catalogue"}</button>
               </div>
             </div>
-            {codexEntries.length ? <div className="codex-grid">{codexEntries.map((planet) => {
+            {codexEntries.length ? <><div className="codex-grid">{visibleCodexEntries.map((planet) => {
               const fields = [planet.pl_rade, planet.pl_bmasse, planet.pl_orbper, planet.pl_eqt, planet.sy_dist].filter((value) => typeof value === "number" && Number.isFinite(value)).length;
               const coverage = fields >= 4 ? (language === "pt" ? "DADOS AMPLOS" : "RICH DATA") : fields >= 2 ? (language === "pt" ? "DADOS PARCIAIS" : "PARTIAL DATA") : (language === "pt" ? "REGISTO BÁSICO" : "CORE RECORD");
               const saved = discoveredPlanets.includes(planet.pl_name);
@@ -353,7 +355,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
                   <button onClick={() => selectPlanet(planet)}>{language === "pt" ? "EXPLORAR MUNDO" : "EXPLORE WORLD"}<ChevronRight size={14}/></button>
                 </div>
               </article>;
-            })}</div> : <div className="codex-empty"><Sparkles size={26}/><h3>{language === "pt" ? "A tua coleção começa aqui" : "Your collection starts here"}</h3><p>{language === "pt" ? "Explora a galáxia e seleciona um planeta para o guardar automaticamente no teu Codex." : "Explore the galaxy and select a planet to automatically add it to your Codex."}</p><button onClick={() => setView("explore")}>{language === "pt" ? "COMEÇAR A EXPLORAR" : "START EXPLORING"}<ChevronRight size={14}/></button></div>}
+            })}</div>{codexEntries.length > visibleCodexEntries.length && <button className="codex-load-more" onClick={() => setCodexLimit((current) => current + 24)}>{language === "pt" ? "CARREGAR MAIS" : "LOAD MORE"} · {visibleCodexEntries.length}/{codexEntries.length}</button>}</> : <div className="codex-empty"><Sparkles size={26}/><h3>{language === "pt" ? "A tua coleção começa aqui" : "Your collection starts here"}</h3><p>{language === "pt" ? "Explora a galáxia e seleciona um planeta para o guardar automaticamente no teu Codex." : "Explore the galaxy and select a planet to automatically add it to your Codex."}</p><button onClick={() => setView("explore")}>{language === "pt" ? "COMEÇAR A EXPLORAR" : "START EXPLORING"}<ChevronRight size={14}/></button></div>}
           </div>}
           {view === "academy" && <div className="workspace-content academy-workspace"><MissionControl planets={planets} selected={selected} language={language} onSelect={selectPlanet}/><ScienceAcademy language={language}/></div>}
         </section>
