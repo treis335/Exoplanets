@@ -83,7 +83,7 @@ for (const item of ASSETS) {
   if (info.type !== 2) throw new Error(`${item.id} is not a Poly Haven model.`);
   const model = chooseGltf(files);
   if (!model) throw new Error(`No GLB/glTF variant found for ${item.id}.`);
-  const variant = model.trail.slice(0, -1);
+  const variant = model.trail;
   let node = files;
   for (const key of variant) node = node?.[key];
   const variantFiles = collectVariantFiles(files, node ?? model);
