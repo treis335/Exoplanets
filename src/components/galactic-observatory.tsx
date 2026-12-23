@@ -80,7 +80,29 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [inspectorExpanded, setInspectorExpanded] = useState(false);
+  const [visitedHosts, setVisitedHosts] = useState<string[]>([]);
+  const [progressReady, setProgressReady] = useState(false);
   const t = labels[language];
+  const expeditionXp = visitedHosts.length * 120;
+  const expeditionLevel = Math.floor(expeditionXp / 360) + 1;
+  const levelProgress = (expeditionXp % 360) / 360 * 100;
+  const expeditionRank = expeditionLevel >= 6 ? (language === "pt" ? "CARTÓGRAFO CÓSMICO" : "COSMIC CARTOGRAPHER") : expeditionLevel >= 4 ? (language === "pt" ? "PIONEIRO ESTELAR" : "STELLAR PIONEER") : expeditionLevel >= 2 ? (language === "pt" ? "NAVEGADOR" : "STAR NAVIGATOR") : (language === "pt" ? "CADETE ESPACIAL" : "SPACE CADET");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("exo-expedition-hosts-v1");
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) setVisitedHosts(parsed.filter((value): value is string => typeof value === "string").slice(0, 500));
+      }
+    } catch { /* Start a fresh expedition if local progress is unavailable. */ }
+    setProgressReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!progressReady) return;
+    try { window.localStorage.setItem("exo-expedition-hosts-v1", JSON.stringify(visitedHosts)); } catch { /* Keep progress for this session. */ }
+  }, [visitedHosts, progressReady]);
 
   const results = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
@@ -118,6 +140,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
 
   const selectPlanet = (planet: Exoplanet) => {
     onSelect(planet);
+    if (planet.hostname) setVisitedHosts((current) => current.includes(planet.hostname!) ? current : [...current, planet.hostname!]);
     setInspectorExpanded(false);
     setView("explore");
     setSearchOpen(false);
@@ -158,6 +181,25 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
             <h1>{t.title}</h1>
             <p>{t.subtitle}</p>
           </div>
+          <aside className="expedition-hud" aria-label={language === "pt" ? "Progresso da expedição" : "Expedition progress"}>
+            <div className="expedition-hud-top">
+              <span className="expedition-emblem"><Orbit size={17}/></span>
+              <div><small>{language === "pt" ? "DIÁRIO DE EXPEDIÇÃO" : "EXPEDITION LOG"}</small><strong>{expeditionRank}</strong></div>
+              <span className="expedition-level">{language === "pt" ? "NÍVEL" : "LVL"} {expeditionLevel}</span>
+            </div>
+            <div className="expedition-xp-line"><span>{language === "pt" ? "EXPERIÊNCIA" : "EXPERIENCE"}</span><strong>{expeditionXp.toLocaleString(language === "pt" ? "pt-PT" : "en-US")} XP</strong></div>
+            <div className="expedition-xp-track"><span style={{width: levelProgress + "%"}}/></div>
+            <div className="expedition-stats">
+              <div><strong>{visitedHosts.length}</strong><small>{language === "pt" ? "SISTEMAS VISITADOS" : "SYSTEMS VISITED"}</small></div>
+              <div><strong>{visitedHosts.length < 1 ? 1 - visitedHosts.length : visitedHosts.length < 5 ? 5 - visitedHosts.length : visitedHosts.length < 10 ? 10 - visitedHosts.length : 0}</strong><small>{language === "pt" ? "ATÉ À PRÓXIMA INSÍGNIA" : "TO NEXT BADGE"}</small></div>
+            </div>
+            <div className="expedition-badges" aria-label={language === "pt" ? "Insígnias desbloqueadas" : "Unlocked badges"}>
+              {[1,5,10].map((milestone) => <span key={milestone} className={visitedHosts.length >= milestone ? "is-unlocked" : ""} title={language === "pt" ? milestone + " sistemas visitados" : milestone + " systems visited"}><Sparkles size={12}/>{milestone}</span>)}
+            </div>
+            <button type="button" className="expedition-mission-action" onClick={() => setView("systems")}>
+              <span>{language === "pt" ? "DESCOBRIR NOVO SISTEMA" : "DISCOVER A NEW SYSTEM"}</span><ChevronRight size={13}/>
+            </button>
+          </aside>
           <div className="galaxy-search-wrap">
             <Search size={17}/>
             <input id="galaxy-search" value={query} onFocus={() => setSearchOpen(true)} onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }} placeholder={t.search}/>

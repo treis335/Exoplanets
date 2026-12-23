@@ -98,7 +98,14 @@ function GalaxyMap({ planets, selected, onSelect, onTravelStart }: { planets: Ex
  return <>
   <ambientLight intensity={.75}/>
   <Stars radius={85} depth={55} count={2800} factor={3} saturation={.25} fade speed={.12}/>
-  <mesh><sphereGeometry args={[.22,24,24]}/><meshBasicMaterial color="#a8e8ff"/></mesh>
+  <group>
+   <mesh><sphereGeometry args={[.22,32,32]}/><meshBasicMaterial color="#c5f3ff"/></mesh>
+   <mesh scale={1.9}><sphereGeometry args={[.22,24,24]}/><meshBasicMaterial color="#83dfff" transparent opacity={.055} side={THREE.BackSide}/></mesh>
+   <mesh rotation={[.22,.15,.08]}><torusGeometry args={[3.8,.012,8,220]}/><meshBasicMaterial color="#77bce8" transparent opacity={.19}/></mesh>
+   <mesh rotation={[1.18,.4,-.2]}><torusGeometry args={[7.2,.009,8,240]}/><meshBasicMaterial color="#a18bff" transparent opacity={.12}/></mesh>
+   <mesh rotation={[.55,-.7,.3]}><torusGeometry args={[11.4,.007,8,260]}/><meshBasicMaterial color="#75d8ef" transparent opacity={.08}/></mesh>
+   <pointLight intensity={1.8} distance={13} color="#6e9fff"/>
+  </group>
   <points geometry={geometry} onClick={event => { event.stopPropagation(); const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) beginTravel(entry); }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
    <pointsMaterial color="#9bdcff" size={.14} sizeAttenuation transparent opacity={.88} depthWrite={false}/>
   </points>
