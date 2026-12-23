@@ -2104,3 +2104,35 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   .rail-menu-header strong { font-size:14px; }
 }
 @media (prefers-reduced-motion:reduce) { .rail-menu-backdrop { animation:none; } }
+
+
+/* ODYSSEY mobile touch flight controls — dual analogue sticks with pointer capture. */
+.touch-controls { display:none; }
+.touch-stick { position:relative; width:clamp(104px,29vw,132px); height:clamp(104px,29vw,132px); flex:0 0 auto; border:1px solid rgba(126,211,239,.22); border-radius:50%; background:radial-gradient(circle,rgba(16,43,65,.2) 0 42%,rgba(5,14,27,.56) 72%,rgba(4,10,20,.78) 100%); box-shadow:inset 0 0 25px rgba(80,175,220,.08),0 8px 28px rgba(0,0,0,.32); backdrop-filter:blur(8px); touch-action:none; -webkit-user-select:none; user-select:none; }
+.touch-stick:before,.touch-stick:after { content:""; position:absolute; pointer-events:none; background:rgba(132,207,232,.16); }
+.touch-stick:before { left:50%; top:13%; bottom:13%; width:1px; }
+.touch-stick:after { top:50%; left:13%; right:13%; height:1px; }
+.touch-stick-ring { position:absolute; inset:19%; border:1px dashed rgba(139,211,237,.18); border-radius:50%; pointer-events:none; }
+.touch-stick-thumb { position:absolute; z-index:2; left:50%; top:50%; width:39%; height:39%; border:1px solid rgba(157,233,255,.62); border-radius:50%; transform:translate(-50%,-50%); background:radial-gradient(circle at 34% 28%,rgba(116,222,255,.5),rgba(17,66,91,.88) 65%,rgba(5,21,38,.96)); box-shadow:0 0 22px rgba(63,196,239,.24),inset 0 1px 5px rgba(255,255,255,.18); pointer-events:none; }
+@media (max-width:760px) {
+ .touch-controls { position:absolute; z-index:35; display:flex; align-items:flex-end; justify-content:space-between; left:14px; right:14px; bottom:calc(16px + env(safe-area-inset-bottom)); pointer-events:none; }
+ .touch-stick { pointer-events:auto; }
+ .touch-controls-galaxy { left:18px; right:auto; bottom:calc(92px + env(safe-area-inset-bottom)); }
+ .touch-controls-galaxy .touch-stick { width:clamp(106px,28vw,126px); height:clamp(106px,28vw,126px); }
+ .touch-controls-flight { bottom:calc(14px + env(safe-area-inset-bottom)); }
+ .touch-controls-surface { bottom:calc(14px + env(safe-area-inset-bottom)); }
+ .touch-controls-surface .touch-stick { width:clamp(108px,29vw,132px); height:clamp(108px,29vw,132px); }
+ .universe-scene-shell.is-surface-exploration .surface-return-orbit { bottom:calc(148px + env(safe-area-inset-bottom)); right:14px; }
+ .universe-scene-shell.is-surface-exploration .surface-avatar-hud { bottom:calc(154px + env(safe-area-inset-bottom)); }
+ .universe-scene-shell.is-surface-exploration .planet-surface-hud { max-width:min(205px,calc(100% - 24px)); }
+ .universe-scene-shell canvas { touch-action:none; }
+ .galaxy-controls-hint { left:155px; right:12px; bottom:calc(105px + env(safe-area-inset-bottom)); max-width:none; }
+ .universe-scene-shell:has(.touch-controls-flight) .cockpit-flight-hud { bottom:calc(148px + env(safe-area-inset-bottom)); max-width:calc(100% - 24px); }
+}
+@media (max-width:390px) {
+ .touch-controls { left:9px; right:9px; }
+ .touch-stick { width:104px; height:104px; }
+ .touch-controls-galaxy { left:12px; }
+ .touch-controls-surface .touch-stick { width:106px; height:106px; }
+ .galaxy-controls-hint { left:128px; font-size:7px; }
+}
