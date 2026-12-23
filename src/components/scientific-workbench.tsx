@@ -94,7 +94,17 @@ function ScatterPlot({ planets, xKey, yKey, xLabel, yLabel, logarithmic = false 
   return <svg className="science-scatter" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${yLabel} by ${xLabel}`}>
     {[0, 1, 2, 3].map((tick) => {
       const y = top + tick * ((height - top - bottom) / 3);
-      return <g key={tick}><line x1={left} x2={width - right} y1={y} y2={y} stroke="rgba(148,163,184,.16)" /><text x={left - 9} y={y + 4} textAnchor="end" fill="#8292aa" fontSize="10">{logarithmic ? Number((10 ** (yMax - (tick / 3) * yRange)).toPrecision(2)).toString() : (yMax - (tick / 3) * yRange).toFixed(1)}</text></g>;
+      const x = left + tick * ((width - left - right) / 3);
+      const yValue = yMax - (tick / 3) * yRange;
+      const xValue = xMin + (tick / 3) * xRange;
+      const yTick = logarithmic ? Number((10 ** yValue).toPrecision(2)).toString() : yValue.toFixed(1);
+      const xTick = logarithmic ? Number((10 ** xValue).toPrecision(2)).toString() : xValue.toFixed(1);
+      return <g key={tick}>
+        <line x1={left} x2={width - right} y1={y} y2={y} stroke="rgba(148,163,184,.16)" />
+        <line x1={x} x2={x} y1={top} y2={height - bottom} stroke="rgba(148,163,184,.09)" />
+        <text x={left - 9} y={y + 4} textAnchor="end" fill="#8292aa" fontSize="10">{yTick}</text>
+        <text x={x} y={height - bottom + 16} textAnchor="middle" fill="#8292aa" fontSize="10">{xTick}</text>
+      </g>;
     })}
     <line x1={left} x2={width - right} y1={height - bottom} y2={height - bottom} stroke="#64748b" />
     <line x1={left} x2={left} y1={top} y2={height - bottom} stroke="#64748b" />
@@ -140,7 +150,11 @@ export default function ScientificWorkbench({ language }: { language: Language }
   const exportCsv = () => {
     if (!data) return;
     const columns: (keyof PlanetRow)[] = ["pl_name", "hostname", "discoverymethod", "disc_year", "pl_bmasse", "pl_rade", "pl_orbper", "pl_orbsmax", "pl_eqt", "st_teff", "st_spectype", "pl_bmassprov", "sy_pnum", "sy_snum"];
-    const rows = [columns.join(","), ...data.planets.map((planet) => columns.map((key) => csvCell(planet[key])).join(","))];
+    const metadataColumns = ["catalogue_source", "catalogue_version", "retrieved_at"];
+    const rows = [[...columns, ...metadataColumns].join(","), ...data.planets.map((planet) => [
+      ...columns.map((key) => csvCell(planet[key])),
+      csvCell(data.source), csvCell(data.catalogue), csvCell(data.retrievedAt),
+    ].join(","))];
     download("exoplanets-nasa-pscomppars.csv", rows.join("\n"), "text/csv;charset=utf-8");
   };
   const exportJson = () => {
