@@ -1803,3 +1803,28 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   .rail-more-menu { animation:none; }
   .rail-more-menu button,.rail-more>svg:last-child { transition:none; }
 }
+
+
+/* One-tap camera reset for the 3D observatory. */
+.scene-mode-switch .scene-reset-button {
+  margin-left:3px;
+  padding-inline:11px;
+  border-left:1px solid rgba(164,205,245,.16);
+  color:#9dc9e7;
+}
+.scene-mode-switch .scene-reset-button:hover:not(:disabled) {
+  color:#e7f8ff;
+  background:rgba(117,216,239,.12);
+}
+.scene-mode-switch .scene-reset-button:disabled {
+  opacity:.35;
+  cursor:not-allowed;
+}
+.scene-mode-switch .scene-reset-button:focus-visible {
+  outline:2px solid #8de7f5;
+  outline-offset:2px;
+}
+@media (max-width:760px) {
+  .scene-mode-switch .scene-reset-button { min-width:31px; padding-inline:8px; }
+  .scene-mode-switch .scene-reset-button span { display:none; }
+}
