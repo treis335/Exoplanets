@@ -1,0 +1,92 @@
+name: Import free 3D assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_import:
+        description: "Confirm download of the curated free Poly Haven CC0 model set"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: polyhaven-asset-import
+  cancel-in-progress: false
+
+jobs:
+  import-models:
+    if: ${{ inputs.confirm_import }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Download and verify free CC0 models
+        run: npm run assets:import
+
+      - name: Check imported model files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s public/assets/polyhaven/catalog.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const root = 'public/assets/polyhaven';
+          const catalog = JSON.parse(fs.readFileSync(path.join(root, 'catalog.json'), 'utf8'));
+          if (!Array.isArray(catalog) || catalog.length === 0) throw new Error('No models were imported.');
+          for (const asset of catalog) {
+            if (asset.license !== 'CC0 1.0') throw new Error('Non-CC0 asset rejected: ' + asset.id);
+            const modelPath = path.join('public', asset.model.replace(/^\//, ''));
+            if (!fs.existsSync(modelPath) || fs.statSync(modelPath).size === 0) throw new Error('Missing model file: ' + modelPath);
+          }
+          console.log('Verified ' + catalog.length + ' local CC0 models.');
+          NODE
+
+      - name: Create asset import branch
+        id: branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          BRANCH="assets/polyhaven-$(date -u +%Y%m%d-%H%M%S)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add public/assets/polyhaven
+          if git diff --cached --quiet; then
+            echo "No asset changes to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "assets: import verified Poly Haven CC0 models"
+          git push origin "$BRANCH"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Open and merge asset pull request
+        if: steps.branch.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.branch.outputs.branch }}
+        run: |
+          set -euo pipefail
+          gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
+            --base main \
+            --head "$BRANCH" \
+            --title "Import verified Poly Haven CC0 3D models" \
+            --body "Automated import from the public Poly Haven API. Model files, checksums, source pages, authors and CC0 license metadata were verified by the repository importer."
+          gh pr merge "$BRANCH" --repo "$GITHUB_REPOSITORY" --squash --delete-branch
