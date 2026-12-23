@@ -33,8 +33,7 @@ function Planet({item,index,texture,selected,orbits,onSelect}:{item:SystemPlanet
  <Html position={[0,r+.22,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className={selected?"space-label space-label-selected":"space-label"}>{item.pl_name}</span></Html></group></group></>
 }
 
-type MappedSystem = { planet: Exoplanet; x: number; y: number; z: number; distance: number };
-function GalaxyMap({ planets, selected, onSelect, language }: { planets: Exoplanet[]; selected: Exoplanet | null; onSelect?: (planet: Exoplanet) => void; language: "en" | "pt" }) {
+function GalaxyMap({ planets, selected, onSelect }: { planets: Exoplanet[]; selected: Exoplanet | null; onSelect?: (planet: Exoplanet) => void }) {
  const systems = useMemo(() => {
   const grouped = new Map<string, Exoplanet>();
   for (const planet of planets) {
@@ -102,7 +101,7 @@ export default function UniverseScene({planet,planets,language,onSelect}:Props){
   <div className="universe-scene-shell">
    <Canvas key={mode} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : { position: [0, 3.2, 10.5], fov: 39 }} dpr={[1,1.5]} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
     {mode === "galaxy"
-     ? <GalaxyMap planets={planets} selected={planet} onSelect={(next) => { onSelect?.(next); setMode("system"); }} language={language}/>
+     ? <GalaxyMap planets={planets} selected={planet} onSelect={(next) => { onSelect?.(next); setMode("system"); }}/>
      : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? onSelect : undefined}/>}
    </Canvas>
    <div className="scene-mode-switch" role="group" aria-label={language === "pt" ? "Modo de exploração" : "Exploration mode"}>
