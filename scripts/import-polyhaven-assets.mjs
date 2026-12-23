@@ -12,7 +12,12 @@ const ASSETS = [
   { id: "rock_09", role: "surface-rock", scale: [0.6, 1.5], note: "Secondary rock variation for surface scatter." },
   { id: "boulder_01", role: "large-boulder", scale: [1.8, 4.5], note: "Large landmark boulder for planetary exploration." },
   { id: "rock_moss_set_02", role: "surface-rock-set", scale: [0.4, 1.2], note: "Rock cluster for temperate and alien biomes." },
-  { id: "root_cluster_01", role: "alien-flora-prop", scale: [0.7, 1.6], note: "Organic root cluster for biome dressing." }
+  { id: "root_cluster_01", role: "alien-flora-prop", scale: [0.7, 1.6], instances: 3, biomes: ["temperate", "hot"], note: "Organic root cluster for biome dressing." },
+  { id: "fern_02", role: "fern", scale: [0.65, 1.25], instances: 7, biomes: ["temperate", "cold"], note: "Realistic fern clusters for dense planetary undergrowth." },
+  { id: "shrub_03", role: "shrub", scale: [0.7, 1.25], instances: 5, biomes: ["temperate", "hot"], note: "Low botanical shrubs for varied ground cover." },
+  { id: "tree_stump_01", role: "tree-stump", scale: [0.7, 1.15], instances: 2, biomes: ["temperate", "cold"], note: "Weathered stump landmarks with exposed roots and moss." },
+  { id: "dead_tree_trunk_02", role: "fallen-trunk", scale: [0.65, 1.1], instances: 2, biomes: ["temperate", "cold", "hot"], note: "Decayed fallen trunks for natural surface debris." },
+  { id: "rock_moss_set_01", role: "surface-rock-set", scale: [0.55, 1.1], instances: 3, biomes: ["temperate", "cold"], note: "Moss-covered stone clusters for weathered terrain." }
 ];
 
 async function getJson(url) {
@@ -98,6 +103,8 @@ for (const item of ASSETS) {
     note: item.note,
     model: `/assets/polyhaven/${item.id}/${path.posix.basename(new URL(model.url).pathname)}`,
     scale: item.scale,
+    instances: item.instances ?? 1,
+    biomes: item.biomes ?? ["temperate", "cold", "hot"],
     source: `https://polyhaven.com/a/${item.id}`,
     sourceName: "Poly Haven",
     authors: Object.keys(info.authors ?? {}),
