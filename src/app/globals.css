@@ -2369,3 +2369,17 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   .universe-scene-shell .scene-back-galaxy { bottom:calc(12px + env(safe-area-inset-bottom))!important; }
   .universe-scene-shell .planet-surface-launch { bottom:calc(58px + env(safe-area-inset-bottom))!important; }
 }
+
+
+/* Reliable fullscreen access and touch-first planet navigation. */
+.scene-fullscreen-button { position:absolute; z-index:95; top:12px; left:12px; display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:0 12px; border:1px solid rgba(119,220,245,.42); border-radius:11px; color:#e4f8ff; background:rgba(4,16,30,.88); box-shadow:0 8px 26px rgba(0,0,0,.32); backdrop-filter:blur(14px); font-size:8px; font-weight:900; letter-spacing:.09em; }
+.scene-fullscreen-button svg { color:#8feaff; }
+.universe-scene-shell.is-pseudo-fullscreen { position:fixed!important; z-index:99999!important; inset:0!important; width:100vw!important; height:100vh!important; height:100dvh!important; min-height:0!important; max-height:100dvh!important; overflow:hidden!important; background:#020611!important; }
+.universe-scene-shell.is-pseudo-fullscreen canvas { width:100%!important; height:100%!important; touch-action:none; }
+@media(max-width:760px) {
+ .scene-fullscreen-button { top:10px; left:10px; min-height:42px; padding:0 11px; font-size:8px; }
+ .universe-scene-shell:not(:fullscreen):not(.is-pseudo-fullscreen) .cockpit-enter-button { top:10px; right:10px; }
+ .universe-scene-shell .planet-surface-launch { z-index:70!important; bottom:calc(58px + env(safe-area-inset-bottom))!important; right:10px!important; min-height:46px!important; padding-inline:13px!important; background:rgba(7,32,49,.96)!important; box-shadow:0 8px 28px rgba(0,0,0,.45)!important; }
+ .universe-scene-shell .scene-back-galaxy { z-index:70!important; }
+ .universe-scene-shell.is-pseudo-fullscreen .scene-fullscreen-button { top:calc(10px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); }
+}
