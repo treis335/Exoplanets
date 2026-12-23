@@ -115,7 +115,7 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
  const camera=useThree(state=>state.camera);
  const controls=useRef<any>(null);
  const focusFlight=useRef<{from:THREE.Vector3;to:THREE.Vector3;target:THREE.Vector3;fromTarget:THREE.Vector3;elapsed:number}|null>(null);
- const focusWorld=(item:SystemPlanet,index:number,worldPosition:THREE.Vector3)=>{
+ const focusWorld=(item:SystemPlanet,worldPosition:THREE.Vector3)=>{
   const target=worldPosition;
   const direction=camera.position.clone().sub(target).normalize();
   const radius=typeof item.pl_rade==="number"&&item.pl_rade>0?THREE.MathUtils.clamp(.13+Math.log10(item.pl_rade+1)*.14,.15,.48):.17;
@@ -139,7 +139,7 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
  });
  return <><ambientLight intensity={.18}/><Stars radius={100} depth={65} count={3200} factor={3.5} saturation={.3} fade speed={.16}/><pointLight position={[0,0,0]} intensity={125} distance={24} decay={2} color={starColour}/>
  <group position={[.35,-.15,0]}><mesh ref={star}><sphereGeometry args={[starRadius,72,72]}/><meshStandardMaterial color={starColour} emissive={starColour} emissiveIntensity={2.5} roughness={.28}/></mesh><mesh scale={starRadius*1.34}><sphereGeometry args={[1,48,48]}/><meshBasicMaterial color={starColour} transparent opacity={.11} side={THREE.BackSide}/></mesh><Html position={[0,starRadius+.34,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{planet?.hostname??(language==="pt"?"Região por mapear":"Uncharted region")}</span></Html>
- {system.map((item,i)=><Planet key={item.pl_name} item={item} index={i} texture={texture} selected={item.pl_name===planet?.pl_name} orbits={orbits} onSelect={(position)=>{focusWorld(item,i,position);onSelect?.(item as Exoplanet)}}/>)}</group>
+ {system.map((item,i)=><Planet key={item.pl_name} item={item} index={i} texture={texture} selected={item.pl_name===planet?.pl_name} orbits={orbits} onSelect={(position)=>{focusWorld(item,position);onSelect?.(item as Exoplanet)}}/>)}</group>
  <OrbitControls ref={controls} enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.62} zoomSpeed={.78} autoRotate={auto} autoRotateSpeed={.48} minDistance={.65} maxDistance={18} minPolarAngle={Math.PI/3.2} maxPolarAngle={Math.PI/1.65}/></>
 }
 export default function UniverseScene({planet,planets,language,onSelect}:Props){
