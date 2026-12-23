@@ -12,10 +12,10 @@ const EU_TAP_ENDPOINT = "https://voparis-tap-planeto.obspm.fr/tap/sync";
 const NASA_COLUMNS = {
   PSCompPars: [
     "pl_name", "hostname", "pl_controv_flag", "disc_year", "discoverymethod", "disc_facility",
-    "disc_telescope", "disc_instrument", "disc_locale", "pl_orbper", "pl_rade", "pl_bmasse", "pl_rvamp", "pl_tranflag", "pl_rvflag", "pl_bmassprov",
+    "disc_telescope", "disc_instrument", "disc_locale", "pl_orbper", "pl_rade", "pl_bmasse", "pl_bmassprov",
     "pl_orbsmax", "pl_eqt", "sy_dist", "sy_snum", "sy_pnum", "st_spectype", "ra", "dec",
     "sy_pmra", "sy_pmdec", "sy_plx", "pl_insol", "pl_dens", "pl_orbeccen", "pl_bmassj",
-    "pl_radj", "pl_refname", "disc_ttv_flag", "st_teff", "st_rad", "st_mass", "st_age", "st_met", "st_lum", "pl_tranmid", "pl_trandur", "pl_trandep",
+    "pl_radj", "ttv_flag", "tran_flag", "rv_flag", "st_teff", "st_rad", "st_mass", "st_age", "st_metfe", "st_lum", "pl_tranmid", "pl_trandur", "pl_trandep",
     "pl_ratror", "pl_imppar", "pl_ratdor", "pl_orbincl", "pl_orbtper", "pl_orblper"
   ],
   Publications: [
