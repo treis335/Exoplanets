@@ -714,8 +714,11 @@ function SurfaceWorldEnvironment({seed,temperature}:{seed:number;temperature:num
   const podMaterial=new THREE.MeshStandardMaterial({color:cold?"#9eeaff":hot?"#ffb27b":"#9ef2d4",emissive:cold?"#4ba7d2":hot?"#b95d35":"#36a98a",emissiveIntensity:1.15,roughness:.28});
   const ridges=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7,2),ridgeMaterial,84);
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.055,.16,1,7,2),trunkMaterial,190);
-  const crowns=new THREE.InstancedMesh(new THREE.ConeGeometry(.72,1.8,7,2),crownMaterial,570);
+  const crowns=new THREE.InstancedMesh(new THREE.ConeGeometry(.72,1.8,7,2),crownMaterial,cold?380:570);
   const pods=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,7),podMaterial,380);
+  const dustPositions=new Float32Array(1500*3);for(let i=0;i<1500;i++){const a=random()*Math.PI*2,r=8+random()*95;dustPositions[i*3]=Math.cos(a)*r;dustPositions[i*3+1]=.5+random()*16;dustPositions[i*3+2]=-12+Math.sin(a)*r;}
+  const dustGeometry=new THREE.BufferGeometry();dustGeometry.setAttribute("position",new THREE.BufferAttribute(dustPositions,3));
+  const dustMaterial=new THREE.PointsMaterial({color:cold?"#b8e9f4":hot?"#ffd0a1":"#b9eadb",size:.075,transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
   const dummy=new THREE.Object3D(),colour=new THREE.Color();
   let state=(seed*7919+104729)%2147483647;
   const random=()=>{state=(state*16807)%2147483647;return(state-1)/2147483646};
@@ -749,10 +752,11 @@ function SurfaceWorldEnvironment({seed,temperature}:{seed:number;temperature:num
    fragmentShader:"uniform vec3 uHorizon;uniform vec3 uZenith;varying vec3 vDirection;void main(){float h=clamp(normalize(vDirection).y,0.0,1.0);float band=1.0-smoothstep(0.02,0.72,h);vec3 c=mix(uZenith,uHorizon,band);float glow=pow(1.0-abs(h-0.08),5.0)*0.12;c+=uHorizon*glow;gl_FragColor=vec4(c,1.0);}",
    side:THREE.BackSide,depthWrite:false,fog:false
   });
-  return {ridges,trunks,crowns,pods,skyGeometry:new THREE.SphereGeometry(290,32,20),skyMaterial};
+  return {ridges,trunks,crowns,pods,dustGeometry,dustMaterial,skyGeometry:new THREE.SphereGeometry(290,32,20),skyMaterial};
  },[seed,temperature]);
- useEffect(()=>()=>{for(const mesh of [world.ridges,world.trunks,world.crowns,world.pods]){mesh.geometry.dispose();(mesh.material as THREE.Material).dispose()}world.skyGeometry.dispose();world.skyMaterial.dispose()},[world]);
- return <><mesh geometry={world.skyGeometry} material={world.skyMaterial} frustumCulled={false}/><primitive object={world.ridges}/><primitive object={world.trunks}/><primitive object={world.crowns}/><primitive object={world.pods}/></>;
+ useEffect(()=>()=>{for(const mesh of [world.ridges,world.trunks,world.crowns,world.pods]){mesh.geometry.dispose();(mesh.material as THREE.Material).dispose()}world.dustGeometry.dispose();world.dustMaterial.dispose();world.skyGeometry.dispose();world.skyMaterial.dispose()},[world]);
+ useFrame((state,delta)=>{const position=world.dustGeometry.getAttribute("position") as THREE.BufferAttribute;const values=position.array as Float32Array;for(let i=0;i<values.length;i+=3){values[i+1]+=(.18+(i%7)*.025)*delta;values[i]+=Math.sin(state.clock.elapsedTime*.22+i*.013)*delta*.12;if(values[i+1]>19)values[i+1]=.35+(i%11)*.12;}position.needsUpdate=true});
+ return <><mesh geometry={world.skyGeometry} material={world.skyMaterial} frustumCulled={false}/><primitive object={world.ridges}/><primitive object={world.trunks}/><primitive object={world.crowns}/><primitive object={world.pods}/><points geometry={world.dustGeometry} material={world.dustMaterial} frustumCulled={false}/></>;
 }
 
 function PlanetSurface({planet,moveStick,lookStick,sprint,jetpack,language,onBoardShip}:{planet:Exoplanet;moveStick:MutableRefObject<StickInput>;lookStick:MutableRefObject<StickInput>;sprint:MutableRefObject<boolean>;jetpack:MutableRefObject<boolean>;language:"en"|"pt";onBoardShip:()=>void}){
