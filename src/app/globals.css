@@ -2304,9 +2304,7 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 .universe-scene-shell .galaxy-controls-hint,
 .universe-scene-shell .galaxy-progress-legend,
 .universe-scene-shell .odyssey-status,
-.universe-scene-shell .galaxy-destination-card,
-.universe-scene-shell .planet-surface-hud,
-.universe-scene-shell .surface-avatar-hud {
+.universe-scene-shell .galaxy-destination-card {
   display:none!important;
 }
 .galaxy-explorer > aside,
@@ -2430,4 +2428,68 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   .galaxy-top-actions { flex:0 0 auto!important; min-width:0!important; }
   .galaxy-explorer,.galaxy-workspace { z-index:1; }
   .galaxy-topbar button { touch-action:manipulation; }
+}
+
+
+/* Surface exploration: keep the contextual panel visible and usable on touch screens. */
+.universe-scene-shell.is-surface-exploration .planet-surface-hud {
+ display:grid!important; position:absolute!important; z-index:110!important;
+ top:12px!important; left:12px!important; right:auto!important; bottom:auto!important;
+ width:min(310px,calc(100% - 24px))!important; max-width:calc(100% - 24px)!important;
+ max-height:min(42dvh,260px)!important; overflow:auto!important; padding:12px!important; pointer-events:auto!important;
+}
+.universe-scene-shell.is-surface-exploration .planet-surface-hud:not(.is-open) {
+ width:auto!important; min-width:0!important; max-width:min(230px,calc(100% - 24px))!important;
+}
+.universe-scene-shell.is-surface-exploration .surface-hud-toggle { min-height:38px!important; }
+.universe-scene-shell.is-surface-exploration .surface-hud-toggle strong { display:block!important; max-width:100%!important; }
+.universe-scene-shell.is-surface-exploration .surface-return-orbit { z-index:111!important; }
+.universe-scene-shell.is-surface-exploration .surface-avatar-hud { z-index:45!important; }
+@media(max-width:760px) {
+ .universe-scene-shell.is-surface-exploration .planet-surface-hud {
+  top:calc(8px + env(safe-area-inset-top))!important; left:8px!important;
+  width:min(270px,calc(100% - 16px))!important; max-width:calc(100% - 16px)!important;
+  max-height:34dvh!important; padding:10px!important;
+ }
+ .universe-scene-shell.is-surface-exploration .planet-surface-hud.is-open { width:min(270px,calc(100% - 16px))!important; }
+ .universe-scene-shell.is-surface-exploration .planet-surface-hud:not(.is-open) { max-width:min(210px,calc(100% - 16px))!important; }
+ .universe-scene-shell.is-surface-exploration .surface-return-orbit {
+  top:calc(10px + env(safe-area-inset-top))!important; right:8px!important; bottom:auto!important;
+  min-height:40px!important; gap:6px!important; padding:0 9px!important; font-size:7px!important;
+ }
+ .universe-scene-shell.is-surface-exploration .surface-return-orbit kbd { display:none!important; }
+ .universe-scene-shell.is-surface-exploration .touch-controls-surface {
+  left:8px!important; right:8px!important; bottom:calc(8px + env(safe-area-inset-bottom))!important; align-items:flex-end!important;
+ }
+ .universe-scene-shell.is-surface-exploration .touch-controls-surface .touch-stick {
+  width:clamp(88px,25vw,112px)!important; height:clamp(88px,25vw,112px)!important;
+ }
+ .universe-scene-shell.is-surface-exploration .touch-controls-surface .touch-action-button {
+  bottom:4px!important; min-width:58px!important; min-height:40px!important;
+ }
+ .universe-scene-shell.is-surface-exploration .surface-avatar-hud {
+  left:50%!important; bottom:calc(118px + env(safe-area-inset-bottom))!important;
+  transform:translateX(-50%)!important; max-width:calc(100% - 20px)!important; overflow:hidden!important; font-size:6px!important;
+ }
+}
+@media(max-width:390px) {
+ .universe-scene-shell.is-surface-exploration .planet-surface-hud,
+ .universe-scene-shell.is-surface-exploration .planet-surface-hud.is-open { width:min(235px,calc(100% - 16px))!important; }
+ .universe-scene-shell.is-surface-exploration .surface-return-orbit span {
+  max-width:82px!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important;
+ }
+ .universe-scene-shell.is-surface-exploration .touch-controls-surface .touch-stick { width:88px!important; height:88px!important; }
+}
+
+@media(max-width:760px) {
+ .universe-scene-shell:fullscreen.is-surface-exploration .planet-surface-hud,
+ .universe-scene-shell.is-pseudo-fullscreen.is-surface-exploration .planet-surface-hud {
+  display:grid!important;
+  pointer-events:auto!important;
+ }
+ .universe-scene-shell:fullscreen.is-surface-exploration .surface-return-orbit,
+ .universe-scene-shell.is-pseudo-fullscreen.is-surface-exploration .surface-return-orbit {
+  top:calc(10px + env(safe-area-inset-top))!important;
+  bottom:auto!important;
+ }
 }
