@@ -2383,3 +2383,13 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .universe-scene-shell .scene-back-galaxy { z-index:70!important; }
  .universe-scene-shell.is-pseudo-fullscreen .scene-fullscreen-button { top:calc(10px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); }
 }
+
+.mobile-system-picker { display:none; }
+@media(max-width:760px) {
+ .mobile-system-picker { position:absolute; top:62px; left:10px; right:10px; z-index:12; display:grid; gap:5px; pointer-events:none; }
+ .mobile-system-picker>small { width:max-content; max-width:100%; padding:5px 8px; border:1px solid rgba(135,205,232,.16); border-radius:7px; color:#9bbbd0; background:rgba(4,13,26,.76); font-size:7px; font-weight:900; letter-spacing:.12em; }
+ .mobile-system-picker>div { display:flex; gap:6px; overflow-x:auto; padding:2px 1px 8px; pointer-events:auto; scrollbar-width:none; }
+ .mobile-system-picker>div::-webkit-scrollbar { display:none; }
+ .mobile-system-picker button { flex:0 0 auto; max-width:145px; min-height:36px; overflow:hidden; padding:0 11px; border:1px solid rgba(119,208,238,.28); border-radius:9px; color:#dff5ff; background:rgba(5,20,36,.9); font-size:8px; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
+ .universe-scene-shell:fullscreen .mobile-system-picker,.universe-scene-shell.is-pseudo-fullscreen .mobile-system-picker { top:calc(58px + env(safe-area-inset-top)); }
+}
