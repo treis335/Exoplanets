@@ -444,9 +444,9 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  const [focusedPlanet,setFocusedPlanet]=useState<Exoplanet|null>(null);
  const [system,setSystem]=useState<SystemPlanet[]>([]);const [auto,setAuto]=useState(true);const [orbits,setOrbits]=useState(true);const t=text[language];const latestPlanet=useRef(planet);
  useEffect(()=>{latestPlanet.current=planet},[planet]);
- useEffect(()=>{const sync=()=>{if(!document.fullscreenElement)setFlightMode(false)};document.addEventListener("fullscreenchange",sync);return()=>document.removeEventListener("fullscreenchange",sync)},[]);
- const enterCockpit=()=>{setFlightMode(true);if(shellRef.current&&!document.fullscreenElement){void shellRef.current.requestFullscreen().catch(()=>{})}};
- const exitCockpit=()=>{setFlightMode(false);if(document.pointerLockElement)document.exitPointerLock();if(document.fullscreenElement===shellRef.current)void document.exitFullscreen().catch(()=>{})};
+ useEffect(()=>{const sync=()=>{if(!document.fullscreenElement){setFlightMode(false);try{screen.orientation.unlock()}catch{/* Orientation lock is not available in every browser. */}}};document.addEventListener("fullscreenchange",sync);return()=>document.removeEventListener("fullscreenchange",sync)},[]);
+ const enterCockpit=()=>{setFlightMode(true);if(shellRef.current&&!document.fullscreenElement){void shellRef.current.requestFullscreen().then(()=>{if(window.matchMedia("(max-width: 760px)").matches){try{const orientation=screen.orientation as ScreenOrientation & {lock?:(value:string)=>Promise<void>};if(typeof orientation.lock==="function")void orientation.lock("landscape").catch(()=>{})}catch{/* The browser may not support orientation locking. */}}}).catch(()=>setFlightMode(false))}};
+ const exitCockpit=()=>{setFlightMode(false);if(document.pointerLockElement)document.exitPointerLock();try{screen.orientation.unlock()}catch{/* Orientation lock is not available in every browser. */}if(document.fullscreenElement===shellRef.current)void document.exitFullscreen().catch(()=>{})};
  useEffect(()=>{const current=latestPlanet.current;if(!current?.hostname){setSystem([]);return}const controller=new AbortController();const fallback=[current];setSystem(fallback);
  fetch(`/api/system?host=${encodeURIComponent(current.hostname)}`,{signal:controller.signal}).then(async r=>{if(!r.ok)throw new Error("System lookup failed");return r.json()}).then((data:{planets?:SystemPlanet[]})=>{if(Array.isArray(data.planets)&&data.planets.length)setSystem(data.planets)}).catch((e:unknown)=>{if(e instanceof Error&&e.name!=="AbortError")setSystem(fallback)});
  return()=>controller.abort()},[planet?.hostname]);
@@ -496,7 +496,6 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
    {mode === "system" && focusedPlanet && <aside className="planet-orbit-profile" aria-live="polite" aria-label={language==="pt"?"Ficha educativa do planeta":"Planet learning panel"}>
 <div className="planet-profile-top"><span><Sparkles size={13}/>{language==="pt"?"DIÁRIO DE EXPLORAÇÃO":"EXPLORER FIELD NOTES"}</span><button type="button" onClick={()=>setFocusedPlanet(null)} aria-label={language==="pt"?"Fechar ficha":"Close planet panel"}><X size={16}/></button></div>
 <div className="planet-profile-kicker">{language==="pt"?"PLANETA VISITADO":"PLANET VISITED"}</div>
-<button type="button" className="planet-surface-launch" onClick={()=>setMode("surface")}><Sparkles size={14}/><span>{language==="pt"?"EXPLORAR SUPERFÍCIE":"EXPLORE SURFACE"}</span><strong>↗</strong></button>
 <h3>{focusedPlanet.pl_name}</h3>
 <p className="planet-profile-host">{language==="pt"?"Estrela hospedeira":"Host star"} · {focusedPlanet.hostname??"—"}</p>
 <div className="planet-profile-stats">
@@ -511,6 +510,8 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
 <div className="planet-profile-learning"><strong>{language==="pt"?"O QUE ESTAMOS A VER?":"WHAT ARE WE LOOKING AT?"}</strong><p>{language==="pt"?"Os valores são dados científicos do catálogo. R⊕ e M⊕ comparam o planeta com a Terra; AU mede distâncias dentro de sistemas planetários. Um traço significa que o valor não está disponível — não significa zero.":"These are scientific catalogue values. R⊕ and M⊕ compare the planet with Earth; AU measures distances within planetary systems. A dash means the value is unavailable, not zero."}</p></div>
 <p className="planet-profile-note">{language==="pt"?"A forma, cor e textura 3D são artísticas: não são fotografias nem uma reconstrução confirmada da superfície.":"The 3D shape, colour and texture are artistic, not photographs or confirmed surface reconstructions."}</p>
 </aside>}
+   {mode === "system" && <button type="button" className="scene-back-galaxy" onClick={()=>{setMode("galaxy");setFocusedPlanet(null)}}><Orbit size={14}/><span>{language==="pt"?"REGRESSAR À GALÁXIA":"BACK TO GALAXY"}</span></button>}
+   {mode === "system" && focusedPlanet && <button type="button" className="planet-surface-launch" onClick={()=>setMode("surface")}><Sparkles size={14}/><span>{language==="pt"?"EXPLORAR SUPERFÍCIE":"EXPLORE SURFACE"}</span><strong>↗</strong></button>}
    {mode === "system" && <div className="scene-controls" role="group" aria-label={language === "pt" ? "Controlos da cena 3D" : "3D scene controls"}>
     <button type="button" onClick={() => setAuto(v => !v)} aria-pressed={auto}>{auto ? <Pause size={14}/> : <Play size={14}/>}<span>{auto ? t.pause : t.auto}</span></button>
     <button type="button" onClick={() => setOrbits(v => !v)} aria-pressed={orbits}>{orbits ? <Eye size={14}/> : <EyeOff size={14}/>}<span>{orbits ? t.orbits : t.hidden}</span></button>
