@@ -2870,3 +2870,6 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .touch-controls-surface .touch-action-button:first-of-type{left:50%;transform:translateX(-50%);}
 }
 @media(max-width:390px){.touch-controls-surface .touch-action-button:last-child{right:0;min-width:68px;padding-inline:8px;}}
+
+
+.jetpack-status-hud{position:absolute;z-index:115;right:18px;bottom:22px;display:grid;grid-template-columns:auto auto;align-items:center;gap:6px 12px;min-width:150px;padding:10px 12px;border:1px solid rgba(112,220,247,.22);border-radius:11px;background:rgba(4,16,30,.78);backdrop-filter:blur(12px);color:#dff8ff;pointer-events:none;font-size:8px;font-weight:900;letter-spacing:.12em}.jetpack-status-hud strong{justify-self:end;font-size:13px;font-variant-numeric:tabular-nums}.jetpack-status-hud>i{grid-column:1/-1;display:block;height:4px;overflow:hidden;border-radius:9px;background:rgba(150,195,211,.18)}.jetpack-status-hud>i>b{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4ec8db,#9cf5db);box-shadow:0 0 12px rgba(87,221,233,.5);transition:width .18s linear}@media(max-width:760px){.jetpack-status-hud{top:calc(58px + env(safe-area-inset-top));right:10px;bottom:auto;min-width:116px;padding:8px 10px}.universe-scene-shell.is-surface-exploration .jetpack-status-hud{z-index:115}}
