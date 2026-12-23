@@ -1,34 +1,40 @@
 {
-  "status": "pending",
-  "generatedAt": null,
-  "totalRecords": 0,
+  "status": "ready",
+  "generatedAt": "2026-12-23T12:26:27.894Z",
+  "totalRecords": 55477,
   "sources": {
     "nasa": {
       "sourceId": "nasa-exoplanet-archive",
       "sourceName": "NASA Exoplanet Archive · PSCompPars",
       "sourceUrl": "https://exoplanetarchive.ipac.caltech.edu/",
-      "snapshotFile": "nasa-pscomppars.json",
-      "retrievedAt": null,
-      "records": 0,
-      "columns": 0
+      "snapshotFile": "nasa-pscomppars.json.gz",
+      "retrievedAt": "2026-12-23T12:25:34.529Z",
+      "temporaryFile": "nasa-pscomppars.json.gz.tmp",
+      "sha256": "07f178b757501593fef07ff1176348dc16df9b7f20cb4bd3d46b593b6bed967b",
+      "records": 6429,
+      "columns": 34
     },
     "nasaPublications": {
       "sourceId": "nasa-exoplanet-archive-ps",
       "sourceName": "NASA Exoplanet Archive · Planetary Systems",
       "sourceUrl": "https://exoplanetarchive.ipac.caltech.edu/",
-      "snapshotFile": "nasa-ps.json",
-      "retrievedAt": null,
-      "records": 0,
-      "columns": 0
+      "snapshotFile": "nasa-ps.json.gz",
+      "retrievedAt": "2026-12-23T12:25:38.766Z",
+      "temporaryFile": "nasa-ps.json.gz.tmp",
+      "sha256": "1a97ee775e60672718d09a83c984e246994360dc2a322ebe04719f31dce0a981",
+      "records": 40273,
+      "columns": 16
     },
     "exoplanetEu": {
       "sourceId": "exoplanet-eu",
       "sourceName": "The Extrasolar Planets Encyclopaedia",
       "sourceUrl": "https://exoplanet.eu/catalog/",
-      "snapshotFile": "exoplanet-eu.json",
-      "retrievedAt": null,
-      "records": 0,
-      "columns": 0
+      "snapshotFile": "exoplanet-eu.json.gz",
+      "retrievedAt": "2026-12-23T12:26:27.544Z",
+      "temporaryFile": "exoplanet-eu.json.gz.tmp",
+      "sha256": "fd59d5a03675cadefd6295d4172f8490deae564aecfa5132d610cc4488eec374",
+      "records": 8775,
+      "columns": 98
     }
   }
 }
