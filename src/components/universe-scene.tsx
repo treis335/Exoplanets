@@ -1,6 +1,6 @@
 "use client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, OrbitControls, PerformanceMonitor, Stars } from "@react-three/drei";
+import { Html, OrbitControls, PerformanceMonitor, PointerLockControls, Stars } from "@react-three/drei";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MutableRefObject, PointerEvent as ReactPointerEvent } from "react";
 import * as THREE from "three";
