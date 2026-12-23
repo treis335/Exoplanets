@@ -36,6 +36,7 @@ function Planet({item,index,texture,selected,orbits,onSelect}:{item:SystemPlanet
 function GalaxyMap({ planets, selected, onSelect, onTravelStart }: { planets: Exoplanet[]; selected: Exoplanet | null; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void }) {
  const camera = useThree(state => state.camera);
  const flight = useRef<{ planet: Exoplanet; from: THREE.Vector3; to: THREE.Vector3; target: THREE.Vector3; elapsed: number } | null>(null);
+ const [isFlying, setIsFlying] = useState(false);
  const systems = useMemo(() => {
   const grouped = new Map<string, Exoplanet>();
   for (const planet of planets) {
@@ -74,6 +75,7 @@ function GalaxyMap({ planets, selected, onSelect, onTravelStart }: { planets: Ex
   const direction = camera.position.clone().sub(target).normalize();
   const destination = target.clone().add(direction.multiplyScalar(2.15));
   flight.current = { planet: entry.planet, from: camera.position.clone(), to: destination, target, elapsed: 0 };
+  setIsFlying(true);
   onTravelStart();
  };
  const hoveredSystem = hovered === null ? undefined : systems[hovered];
@@ -88,6 +90,7 @@ function GalaxyMap({ planets, selected, onSelect, onTravelStart }: { planets: Ex
   if (progress >= 1) {
    const destination = active.planet;
    flight.current = null;
+   setIsFlying(false);
    onSelect?.(destination);
   }
  });
@@ -103,7 +106,7 @@ function GalaxyMap({ planets, selected, onSelect, onTravelStart }: { planets: Ex
    <sphereGeometry args={[.24,20,20]}/><meshBasicMaterial color="#e5fbff" transparent opacity={.95}/>
   </mesh>}
   {selectedSystem && <Html position={[selectedSystem.x, selectedSystem.y + .5, selectedSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label space-label-selected">{selectedSystem.planet.hostname}</span></Html>}
-  <OrbitControls enabled={!flight.current} enablePan enableDamping dampingFactor={.08} rotateSpeed={.48} zoomSpeed={.8} minDistance={4} maxDistance={58}/>
+  <OrbitControls enabled={!isFlying} enablePan enableDamping dampingFactor={.08} rotateSpeed={.48} zoomSpeed={.8} minDistance={4} maxDistance={58}/>
  </>;
 }
 
