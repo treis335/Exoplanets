@@ -217,7 +217,7 @@ function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint }: { onTe
  </group></>;
 }
 
-function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, onDestinationSelect, flightMode, navigation }: { planets: Exoplanet[]; selected: Exoplanet | null; visitedHosts: string[]; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void; onDestinationSelect?: (planet: Exoplanet, travel: () => void) => void; flightMode: boolean; navigation: MutableRefObject<StickInput> }) {
+function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTravelStart, onDestinationSelect, flightMode, navigation }: { planets: Exoplanet[]; selected: Exoplanet | null; visitedHosts: string[]; language: "en" | "pt"; onSelect?: (planet: Exoplanet) => void; onTravelStart: () => void; onDestinationSelect?: (planet: Exoplanet, travel: () => void) => void; flightMode: boolean; navigation: MutableRefObject<StickInput> }) {
  const camera = useThree(state => state.camera);
  const gl = useThree(state => state.gl);
  const controls = useRef<OrbitControlsImpl | null>(null);
@@ -340,7 +340,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
   }
  });
  return <>
-  <Html fullscreen><div className="mobile-system-picker"><small>{systems.length ? "ESCOLHE UM SISTEMA" : "SEM SISTEMAS DISPONÍVEIS"}</small><div>{systems.slice().sort((a,b)=>a.distance-b.distance).slice(0,10).map(entry=><button type="button" key={entry.planet.hostname} onClick={()=>onDestinationSelect?.(entry.planet,()=>beginTravel(entry))}>{entry.planet.hostname}</button>)}</div></div></Html>
+  <Html fullscreen><div className="mobile-system-picker"><small>{language==="pt"?"ESCOLHE UM SISTEMA":"CHOOSE A STAR SYSTEM"}</small><div>{systems.slice().sort((a,b)=>a.distance-b.distance).slice(0,10).map(entry=><button type="button" key={entry.planet.hostname} onClick={()=>beginTravel(entry)}>{entry.planet.hostname}</button>)}</div></div></Html>
   <ambientLight intensity={.75}/>
   <Stars radius={85} depth={55} count={isFlying ? 2800 : 1900} factor={isFlying ? 3.4 : 3} saturation={.25} fade speed={isFlying ? .85 : .12}/>
   {isFlying && <WarpField/>}
@@ -485,7 +485,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
    <Canvas key={`${mode}-${sceneRevision}`} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : mode === "system" ? { position: [0, 3.2, 10.5], fov: 39 } : { position: [0, 2.2, 14], fov: 68 }} dpr={renderDpr} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
     <PerformanceMonitor flipflops={2} onDecline={() => setRenderDpr(1)} onIncline={() => setRenderDpr(1.2)} onFallback={() => setRenderDpr(1)}/>
     {mode === "galaxy"
-     ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} flightMode={flightMode} navigation={galaxyStick} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(next); setTravelling(false); setMode("system"); }}/>
+     ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} language={language} flightMode={flightMode} navigation={galaxyStick} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(next); setTravelling(false); setMode("system"); }}/>
      : mode === "system" ? <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/> : null}
     {mode === "galaxy" && flightMode && <FirstPersonFlight onTelemetry={setFlightTelemetry} moveStick={moveStick} lookStick={lookStick} sprint={sprintStick}/>}
     {mode === "surface" && focusedPlanet && <PlanetSurface planet={focusedPlanet} moveStick={moveStick} lookStick={lookStick} sprint={sprintStick} language={language}/>}
