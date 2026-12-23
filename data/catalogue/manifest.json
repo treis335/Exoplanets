@@ -12,6 +12,15 @@
       "records": 0,
       "columns": 0
     },
+    "nasaPublications": {
+      "sourceId": "nasa-exoplanet-archive-ps",
+      "sourceName": "NASA Exoplanet Archive · Planetary Systems",
+      "sourceUrl": "https://exoplanetarchive.ipac.caltech.edu/",
+      "snapshotFile": "nasa-ps.json",
+      "retrievedAt": null,
+      "records": 0,
+      "columns": 0
+    },
     "exoplanetEu": {
       "sourceId": "exoplanet-eu",
       "sourceName": "The Extrasolar Planets Encyclopaedia",

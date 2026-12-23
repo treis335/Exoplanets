@@ -8,10 +8,7 @@ const NASA_ENDPOINTS = [
   "https://exoplanetarchive.ipac.caltech.edu/TAP/sync",
   "https://exoplanetarchive.nexsci.services/TAP/sync",
 ];
-const EU_CSV_ENDPOINTS = [
-  "https://exoplanet.eu/catalog/csv/",
-  "https://www.exoplanet.eu/catalog/csv/",
-];
+const EU_CSV_ENDPOINTS = ["https://exoplanet.eu/catalog/csv/", "https://www.exoplanet.eu/catalog/csv/"];
 const EU_TAP_ENDPOINT = "https://voparis-tap-planeto.obspm.fr/tap/sync";
 
 function parseCsv(input) {
@@ -44,8 +41,7 @@ function csvToSnapshot(csv, source) {
   const rows = parseCsv(csv.replace(/^\uFEFF/, ""));
   const columns = (rows.shift() ?? []).map((column) => column.trim());
   if (!columns.length) throw new Error(`${source}: CSV has no header.`);
-  const records = rows
-    .filter((row) => row.some((value) => value.trim() !== ""))
+  const records = rows.filter((row) => row.some((value) => value.trim() !== ""))
     .map((row) => Object.fromEntries(columns.map((column, index) => [column, row[index] ?? ""])));
   return { columns, records };
 }
@@ -61,37 +57,35 @@ async function fetchText(url, timeoutMs = 120000) {
   return text;
 }
 
-async function fetchFirstWorking(urls, label) {
-  const failures = [];
-  for (const url of urls) {
-    try { return { text: await fetchText(url), url }; }
-    catch (error) { failures.push(`${url}: ${error instanceof Error ? error.message : String(error)}`); }
-  }
-  throw new Error(`${label} download failed. ${failures.join(" | ")}`);
-}
-
-async function fetchNasa() {
-  const query = "select * from pscomppars where pl_controv_flag = 0 order by disc_year desc, pl_name asc";
+async function fetchNasaTable(table, queryLabel) {
+  const query = queryLabel === "PSCompPars"
+    ? "select * from pscomppars where pl_controv_flag = 0 order by disc_year desc, pl_name asc"
+    : "select * from ps where pl_controv_flag = 0 order by pl_name asc, default_flag desc, pl_pubdate desc";
   const failures = [];
   for (const endpoint of NASA_ENDPOINTS) {
     try {
       const url = new URL(endpoint);
       url.searchParams.set("query", query);
       url.searchParams.set("format", "csv");
-      const snapshot = csvToSnapshot(await fetchText(url.toString()), "NASA PSCompPars");
+      const snapshot = csvToSnapshot(await fetchText(url.toString()), `NASA ${queryLabel}`);
       if (!snapshot.columns.includes("pl_name")) throw new Error("NASA response does not contain pl_name.");
       return { ...snapshot, sourceUrl: "https://exoplanetarchive.ipac.caltech.edu/", retrievedAt: new Date().toISOString() };
     } catch (error) {
       failures.push(`${endpoint}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  throw new Error(`NASA Exoplanet Archive download failed. ${failures.join(" | ")}`);
+  throw new Error(`NASA ${queryLabel} download failed. ${failures.join(" | ")}`);
 }
 
 async function fetchExoplanetEu() {
   let csv;
   try {
-    csv = (await fetchFirstWorking(EU_CSV_ENDPOINTS, "Exoplanet.eu CSV")).text;
+    let lastError;
+    for (const url of EU_CSV_ENDPOINTS) {
+      try { csv = await fetchText(url); break; }
+      catch (error) { lastError = error; }
+    }
+    if (!csv) throw lastError ?? new Error("No CSV endpoint responded.");
   } catch (csvError) {
     const url = new URL(EU_TAP_ENDPOINT);
     url.searchParams.set("REQUEST", "doQuery");
@@ -117,14 +111,22 @@ async function writeSnapshot(filename, snapshot) {
 }
 
 await mkdir(OUTPUT_DIR, { recursive: true });
-console.log("Downloading official NASA and Exoplanet.eu catalogues...");
-const [nasa, exoplanetEu] = await Promise.all([fetchNasa(), fetchExoplanetEu()]);
+console.log("Downloading NASA PSCompPars, NASA publication records and Exoplanet.eu...");
+const [nasa, nasaPs, exoplanetEu] = await Promise.all([
+  fetchNasaTable("pscomppars", "PSCompPars"),
+  fetchNasaTable("ps", "Planetary Systems / publications"),
+  fetchExoplanetEu(),
+]);
 const generatedAt = new Date().toISOString();
 
-const [nasaHash, euHash] = await Promise.all([
+const [nasaHash, psHash, euHash] = await Promise.all([
   writeSnapshot("nasa-pscomppars.json", {
     sourceId: "nasa-exoplanet-archive", sourceName: "NASA Exoplanet Archive · PSCompPars",
     sourceUrl: nasa.sourceUrl, retrievedAt: nasa.retrievedAt, columns: nasa.columns, records: nasa.records,
+  }),
+  writeSnapshot("nasa-ps.json", {
+    sourceId: "nasa-exoplanet-archive-ps", sourceName: "NASA Exoplanet Archive · Planetary Systems",
+    sourceUrl: nasaPs.sourceUrl, retrievedAt: nasaPs.retrievedAt, columns: nasaPs.columns, records: nasaPs.records,
   }),
   writeSnapshot("exoplanet-eu.json", {
     sourceId: "exoplanet-eu", sourceName: "The Extrasolar Planets Encyclopaedia",
@@ -135,17 +137,22 @@ const [nasaHash, euHash] = await Promise.all([
 const manifest = {
   status: "ready",
   generatedAt,
-  totalRecords: nasa.records.length + exoplanetEu.records.length,
+  totalRecords: nasa.records.length + nasaPs.records.length + exoplanetEu.records.length,
   sources: {
     nasa: {
       sourceId: "nasa-exoplanet-archive", sourceName: "NASA Exoplanet Archive · PSCompPars",
-      sourceUrl: nasa.sourceUrl, snapshotFile: "nasa-pscomppars.json",
-      retrievedAt: nasa.retrievedAt, records: nasa.records.length, columns: nasa.columns.length, sha256: nasaHash,
+      sourceUrl: nasa.sourceUrl, snapshotFile: "nasa-pscomppars.json", retrievedAt: nasa.retrievedAt,
+      records: nasa.records.length, columns: nasa.columns.length, sha256: nasaHash,
+    },
+    nasaPublications: {
+      sourceId: "nasa-exoplanet-archive-ps", sourceName: "NASA Exoplanet Archive · Planetary Systems",
+      sourceUrl: nasaPs.sourceUrl, snapshotFile: "nasa-ps.json", retrievedAt: nasaPs.retrievedAt,
+      records: nasaPs.records.length, columns: nasaPs.columns.length, sha256: psHash,
     },
     exoplanetEu: {
       sourceId: "exoplanet-eu", sourceName: "The Extrasolar Planets Encyclopaedia",
-      sourceUrl: "https://exoplanet.eu/catalog/", snapshotFile: "exoplanet-eu.json",
-      retrievedAt: exoplanetEu.retrievedAt, records: exoplanetEu.records.length, columns: exoplanetEu.columns.length, sha256: euHash,
+      sourceUrl: "https://exoplanet.eu/catalog/", snapshotFile: "exoplanet-eu.json", retrievedAt: exoplanetEu.retrievedAt,
+      records: exoplanetEu.records.length, columns: exoplanetEu.columns.length, sha256: euHash,
     },
   },
 };

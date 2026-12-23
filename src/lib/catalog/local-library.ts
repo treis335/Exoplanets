@@ -38,10 +38,13 @@ export async function readLibraryJson<T>(filename: string): Promise<T> {
   return parsed;
 }
 
-export async function readCatalogue(source: "nasa" | "exoplanet-eu") {
-  return readLibraryJson<CatalogueSnapshot>(
-    source === "nasa" ? "nasa-pscomppars.json" : "exoplanet-eu.json",
-  );
+export async function readCatalogue(source: "nasa" | "nasa-ps" | "exoplanet-eu") {
+  const filenames = {
+    nasa: "nasa-pscomppars.json",
+    "nasa-ps": "nasa-ps.json",
+    "exoplanet-eu": "exoplanet-eu.json",
+  };
+  return readLibraryJson<CatalogueSnapshot>(filenames[source]);
 }
 
 export async function readCatalogueManifest() {

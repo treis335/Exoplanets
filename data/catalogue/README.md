@@ -2,7 +2,8 @@
 
 Generated from official catalogues by `scripts/sync-catalogue.mjs`.
 
-- `nasa-pscomppars.json`: NASA Exoplanet Archive PSCompPars snapshot.
+- `nasa-pscomppars.json`: NASA PSCompPars composite snapshot, one best-available parameter row per confirmed planet.
+- `nasa-ps.json`: NASA Planetary Systems snapshot, retaining per-publication parameter rows and discovery references.
 - `exoplanet-eu.json`: independent Exoplanet.eu snapshot, preserving all original source columns and raw cell values.
 - `manifest.json`: source URLs, retrieval timestamps, record/column counts and SHA-256 checksums.
 

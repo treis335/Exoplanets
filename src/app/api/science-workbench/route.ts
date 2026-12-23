@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { numberField, normalizeNasaRow, readCatalogue } from "@/lib/catalog/local-library";
 
-export const revalidate = 43200;
-
-const TAP_URL = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync";
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 const RESULT_LIMIT = 2000;
 
 function readNumber(params: URLSearchParams, key: string, maximum: number) {
@@ -30,63 +30,42 @@ export async function GET(request: NextRequest) {
     || (tempMin != null && tempMax != null && tempMin > tempMax)) {
     return NextResponse.json({ error: "Each minimum must be less than or equal to its maximum." }, { status: 400 });
   }
-
   const method = (params.get("method") ?? "").trim().slice(0, 80);
   if (method && !/^[a-zA-Z0-9 ()/+,.-]+$/.test(method)) {
     return NextResponse.json({ error: "Invalid discovery method." }, { status: 400 });
   }
 
-  const filters = ["pl_controv_flag = 0"];
-  if (massMin != null) filters.push(`pl_bmasse >= ${massMin}`);
-  if (massMax != null) filters.push(`pl_bmasse <= ${massMax}`);
-  if (periodMin != null) filters.push(`pl_orbper >= ${periodMin}`);
-  if (periodMax != null) filters.push(`pl_orbper <= ${periodMax}`);
-  if (tempMin != null) filters.push(`pl_eqt >= ${tempMin}`);
-  if (tempMax != null) filters.push(`pl_eqt <= ${tempMax}`);
-  if (method) filters.push(`discoverymethod = '${method.replace(/'/g, "''")}'`);
-
-  const query = [
-    `select top ${RESULT_LIMIT} pl_name,hostname,discoverymethod,disc_year,pl_bmasse,pl_rade,pl_orbper,pl_orbsmax,pl_eqt,st_teff,st_spectype,pl_bmassprov,sy_pnum,sy_snum`,
-    "from pscomppars",
-    `where ${filters.join(" and ")}`,
-    "order by pl_name asc",
-  ].join(" ");
-
   try {
-    const url = new URL(TAP_URL);
-    url.searchParams.set("query", query);
-    url.searchParams.set("format", "json");
-    const response = await fetch(url, {
-      next: { revalidate: 43200 },
-      signal: AbortSignal.timeout(25_000),
-      headers: { Accept: "application/json" },
+    const snapshot = await readCatalogue("nasa");
+    const matching = snapshot.records.filter((row) => {
+      if (row.pl_controv_flag && row.pl_controv_flag !== "0") return false;
+      const mass = numberField(row, "pl_bmasse");
+      const period = numberField(row, "pl_orbper");
+      const temperature = numberField(row, "pl_eqt");
+      if (massMin != null && (mass == null || mass < massMin)) return false;
+      if (massMax != null && (mass == null || mass > massMax)) return false;
+      if (periodMin != null && (period == null || period < periodMin)) return false;
+      if (periodMax != null && (period == null || period > periodMax)) return false;
+      if (tempMin != null && (temperature == null || temperature < tempMin)) return false;
+      if (tempMax != null && (temperature == null || temperature > tempMax)) return false;
+      if (method && row.discoverymethod !== method) return false;
+      return true;
     });
-
-    if (!response.ok) {
-      return NextResponse.json({ error: `NASA TAP returned status ${response.status}.` }, { status: 502 });
-    }
-
-    const data: unknown = await response.json();
-    if (!Array.isArray(data)) {
-      return NextResponse.json({ error: "NASA returned an unexpected data format." }, { status: 502 });
-    }
-
+    const planets = matching.slice(0, RESULT_LIMIT).map(normalizeNasaRow);
     return NextResponse.json({
-      source: "NASA Exoplanet Archive · PSCompPars",
-      sourceUrl: "https://exoplanetarchive.ipac.caltech.edu/",
+      source: snapshot.sourceName,
+      sourceUrl: snapshot.sourceUrl,
       catalogue: "PSCompPars",
-      retrievedAt: new Date().toISOString(),
+      retrievedAt: snapshot.retrievedAt,
+      storage: "internal-library",
       appliedFilters: { massMin, massMax, periodMin, periodMax, tempMin, tempMax, method: method || null },
       limit: RESULT_LIMIT,
-      truncated: data.length === RESULT_LIMIT,
-      count: data.length,
-      planets: data,
+      truncated: matching.length > RESULT_LIMIT,
+      count: planets.length,
+      planets,
     });
   } catch (error) {
-    const timedOut = error instanceof Error && error.name === "TimeoutError";
-    return NextResponse.json(
-      { error: timedOut ? "NASA TAP request timed out. Try a narrower filter." : "Could not retrieve NASA catalogue data." },
-      { status: 502 },
-    );
+    console.error("[api/science-workbench] Internal NASA library could not be read", error);
+    return NextResponse.json({ error: "The internal NASA library is not available yet." }, { status: 503 });
   }
 }
