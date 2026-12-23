@@ -2559,3 +2559,122 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   pointer-events:none;
  }
 }
+
+
+/* Mobile surface dialogs are full-screen reading sheets, never floating cards. */
+@media(max-width:760px) {
+ .universe-scene-shell.is-surface-exploration .surface-modal-backdrop {
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:100%!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border-radius:0!important;
+  background:rgba(1,6,14,.96)!important;
+  backdrop-filter:blur(16px)!important;
+  z-index:180!important;
+  pointer-events:auto!important;
+ }
+ .universe-scene-shell.is-surface-exploration .surface-modal-card {
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:100%!important;
+  min-height:100%!important;
+  max-height:100%!important;
+  margin:0!important;
+  padding:calc(12px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom))!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  border:0!important;
+  border-radius:0!important;
+  background:linear-gradient(180deg,#0b1c2d 0%,#06111f 46%,#030a14 100%)!important;
+  box-shadow:none!important;
+  color:#e9f6ff!important;
+  touch-action:pan-y!important;
+ }
+ .universe-scene-shell.is-surface-exploration .surface-modal-header {
+  position:sticky!important;
+  top:calc(-12px - env(safe-area-inset-top))!important;
+  z-index:5!important;
+  min-height:62px!important;
+  margin:calc(-12px - env(safe-area-inset-top)) -16px 18px!important;
+  padding:calc(12px + env(safe-area-inset-top)) 16px 10px!important;
+  border-bottom:1px solid rgba(135,205,232,.16)!important;
+  background:rgba(7,19,32,.97)!important;
+  backdrop-filter:blur(18px)!important;
+ }
+ .universe-scene-shell.is-surface-exploration .surface-modal-close {
+  flex:0 0 44px!important;
+  width:44px!important;
+  height:44px!important;
+  min-width:44px!important;
+  min-height:44px!important;
+  display:grid!important;
+  place-items:center!important;
+  position:relative!important;
+  z-index:6!important;
+  border-radius:12px!important;
+  font-size:26px!important;
+  touch-action:manipulation!important;
+ }
+ .universe-scene-shell.is-surface-exploration .surface-modal-card h2 {
+  font-size:clamp(23px,6vw,30px)!important;
+  line-height:1.15!important;
+  overflow-wrap:anywhere!important;
+ }
+ .universe-scene-shell.is-surface-exploration .surface-modal-card p,
+ .universe-scene-shell.is-surface-exploration .surface-modal-card small,
+ .universe-scene-shell.is-surface-exploration .surface-modal-card strong {
+  overflow-wrap:anywhere;
+ }
+ .universe-scene-shell.is-surface-exploration .surface-modal-card button {
+  max-width:100%;
+  touch-action:manipulation;
+ }
+ .universe-scene-shell.is-surface-exploration .surface-modal-card button[style*="width: 100%"] {
+  min-height:52px!important;
+ }
+ .universe-scene-shell.is-surface-exploration .surface-modal-card [style*="grid-template-columns: repeat(3"] {
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ }
+ .universe-scene-shell.is-surface-exploration .surface-modal-card [style*="font-size: 21px"] {
+  font-size:clamp(18px,5vw,23px)!important;
+ }
+ .universe-scene-shell.is-surface-exploration .scene-fullscreen-button {
+  position:absolute!important;
+  top:calc(10px + env(safe-area-inset-top))!important;
+  left:calc(10px + env(safe-area-inset-left))!important;
+  right:auto!important;
+  z-index:150!important;
+  display:inline-flex!important;
+  min-height:44px!important;
+  padding:0 12px!important;
+  font-size:9px!important;
+  pointer-events:auto!important;
+ }
+ .universe-scene-shell.is-surface-exploration .surface-return-orbit {
+  top:calc(10px + env(safe-area-inset-top))!important;
+  right:calc(10px + env(safe-area-inset-right))!important;
+  left:auto!important;
+  z-index:150!important;
+  min-height:44px!important;
+ }
+ .universe-scene-shell.is-surface-exploration:fullscreen .scene-fullscreen-button,
+ .universe-scene-shell.is-surface-exploration.is-pseudo-fullscreen .scene-fullscreen-button {
+  display:inline-flex!important;
+  z-index:150!important;
+ }
+}
+@media(max-width:380px) {
+ .universe-scene-shell.is-surface-exploration .scene-fullscreen-button { min-width:44px!important; padding:0 9px!important; }
+ .universe-scene-shell.is-surface-exploration .scene-fullscreen-button span { font-size:7px!important; }
+ .universe-scene-shell.is-surface-exploration .surface-return-orbit { padding-inline:8px!important; font-size:7px!important; }
+}
