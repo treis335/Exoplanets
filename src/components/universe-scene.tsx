@@ -375,7 +375,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  fetch(`/api/system?host=${encodeURIComponent(current.hostname)}`,{signal:controller.signal}).then(async r=>{if(!r.ok)throw new Error("System lookup failed");return r.json()}).then((data:{planets?:SystemPlanet[]})=>{if(Array.isArray(data.planets)&&data.planets.length)setSystem(data.planets)}).catch((e:unknown)=>{if(e instanceof Error&&e.name!=="AbortError")setSystem(fallback)});
  return()=>controller.abort()},[planet?.hostname]);
  return (
-  <div className="universe-scene-shell" ref={shellRef}>
+  <div className={`universe-scene-shell${mode === "surface" ? " is-surface-exploration" : ""}`} ref={shellRef}>
    <Canvas key={`${mode}-${sceneRevision}`} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : mode === "system" ? { position: [0, 3.2, 10.5], fov: 39 } : { position: [0, 2.2, 14], fov: 68 }} dpr={renderDpr} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
     <PerformanceMonitor flipflops={2} onDecline={() => setRenderDpr(1)} onIncline={() => setRenderDpr(1.2)} onFallback={() => setRenderDpr(1)}/>
     {mode === "galaxy"
