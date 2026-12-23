@@ -2179,3 +2179,115 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .touch-controls-surface .touch-action-button { bottom:7px; }
 }
 @media(max-width:390px) { .touch-action-button { min-width:62px; min-height:44px; font-size:7px; } }
+
+
+/* Mobile immersive play: landscape fullscreen and a clean, unobstructed viewport. */
+.universe-scene-shell:fullscreen,
+.universe-scene-shell:-webkit-full-screen {
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  min-height:0!important;
+  max-height:100dvh!important;
+  overflow:hidden!important;
+  background:#020611!important;
+}
+.universe-scene-shell:fullscreen canvas,
+.universe-scene-shell:-webkit-full-screen canvas {
+  width:100%!important;
+  height:100%!important;
+}
+@media (max-width:760px) {
+  .universe-scene-shell:fullscreen .scene-tools-launcher,
+  .universe-scene-shell:fullscreen .odyssey-bridge-trigger,
+  .universe-scene-shell:fullscreen .odyssey-bridge-panel,
+  .universe-scene-shell:fullscreen .scene-mode-switch,
+  .universe-scene-shell:fullscreen .scene-fallback-note,
+  .universe-scene-shell:fullscreen .galaxy-map-note,
+  .universe-scene-shell:fullscreen .galaxy-controls-hint,
+  .universe-scene-shell:fullscreen .galaxy-progress-legend,
+  .universe-scene-shell:fullscreen .odyssey-status,
+  .universe-scene-shell:fullscreen .planet-approach-status,
+  .universe-scene-shell:fullscreen .galaxy-destination-card,
+  .universe-scene-shell:fullscreen .planet-surface-hud,
+  .universe-scene-shell:fullscreen .surface-avatar-hud,
+  .universe-scene-shell:fullscreen .cockpit-flight-hud,
+  .universe-scene-shell:fullscreen .touch-controls-galaxy {
+    display:none!important;
+  }
+  .universe-scene-shell:fullscreen .cockpit-exit-button,
+  .universe-scene-shell:fullscreen .surface-return-orbit {
+    display:inline-flex!important;
+    top:auto!important;
+    right:14px!important;
+    bottom:calc(12px + env(safe-area-inset-bottom))!important;
+    z-index:90!important;
+    opacity:.86;
+  }
+  .universe-scene-shell:fullscreen .touch-controls-flight,
+  .universe-scene-shell:fullscreen .touch-controls-surface {
+    display:flex!important;
+    bottom:calc(10px + env(safe-area-inset-bottom))!important;
+    z-index:80!important;
+  }
+  .universe-scene-shell:fullscreen .touch-controls-flight .touch-action-button,
+  .universe-scene-shell:fullscreen .touch-controls-surface .touch-action-button {
+    bottom:7px!important;
+  }
+  .universe-scene-shell:fullscreen .touch-controls-flight .touch-stick,
+  .universe-scene-shell:fullscreen .touch-controls-surface .touch-stick {
+    width:clamp(100px,20vh,138px)!important;
+    height:clamp(100px,20vh,138px)!important;
+  }
+  .universe-scene-shell:fullscreen.is-surface-exploration .surface-return-orbit {
+    bottom:calc(12px + env(safe-area-inset-bottom))!important;
+  }
+  .universe-scene-shell:fullscreen .cockpit-exit-button {
+    top:calc(10px + env(safe-area-inset-top))!important;
+    bottom:auto!important;
+    right:calc(12px + env(safe-area-inset-right))!important;
+  }
+  .universe-scene-shell:fullscreen .cockpit-dashboard {
+    height:clamp(78px,15vh,130px)!important;
+  }
+  .universe-scene-shell:fullscreen .cockpit-canopy-left,
+  .universe-scene-shell:fullscreen .cockpit-canopy-right {
+    opacity:.38;
+  }
+  .universe-scene-shell:fullscreen .touch-controls-galaxy {
+    display:flex!important;
+    left:14px!important;
+    bottom:calc(10px + env(safe-area-inset-bottom))!important;
+  }
+  .galaxy-app:has(.universe-scene-shell:fullscreen) .galaxy-topbar,
+  .galaxy-app:has(.universe-scene-shell:fullscreen) .galaxy-rail,
+  .galaxy-app:has(.universe-scene-shell:fullscreen) .cosmos-vignette,
+  .galaxy-app:has(.universe-scene-shell:fullscreen) .explore-heading,
+  .galaxy-app:has(.universe-scene-shell:fullscreen) .flight-guide,
+  .galaxy-explorer:has(.universe-scene-shell:fullscreen) {
+    display:none!important;
+  }
+  .galaxy-app:has(.universe-scene-shell:fullscreen) .galaxy-explorer {
+    inset:0!important;
+  }
+  .galaxy-app:has(.universe-scene-shell:fullscreen) .galaxy-cosmos {
+    position:fixed!important;
+    inset:0!important;
+  }
+  .universe-scene-shell:fullscreen .planet-surface-hud,
+  .universe-scene-shell:fullscreen .surface-avatar-hud,
+  .universe-scene-shell:fullscreen .scene-tools-launcher,
+  .universe-scene-shell:fullscreen .odyssey-bridge-trigger,
+  .universe-scene-shell:fullscreen .odyssey-bridge-panel,
+  .universe-scene-shell:fullscreen .scene-mode-switch {
+    pointer-events:none!important;
+  }
+}
+@media (max-width:760px) and (orientation:portrait) {
+  .universe-scene-shell:fullscreen {
+    width:100vw!important;
+    height:100dvh!important;
+  }
+}
