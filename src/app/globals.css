@@ -921,3 +921,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 @media (max-width:1100px) and (min-width:761px) { .scene-wrap { inset:0; } .hero-panel { width:280px; right:22px; } .scene-system-dock { width:min(560px,calc(100% - 330px)); } }
 @media (max-width:760px) { .hero { min-height:790px; height:auto; } .scene-wrap { inset:155px -12px 250px -12px; } .scene-system-dock { left:18px; right:18px; bottom:54px; width:auto; padding:9px 10px 8px; } .scene-dock-heading { font-size:9px; margin-bottom:7px; } .scene-dock-planets button { min-height:31px; padding:0 8px; font-size:9px; } .scene-system-dock > p { font-size:7px; } .scene-controls { right:18px; bottom:14px; left:18px; justify-content:flex-end; } .scene-control-hint { display:none; } .hero-panel { bottom:18px; } }
 @media (max-width:480px) { .hero { min-height:790px; } .scene-wrap { inset:165px -35px 250px -35px; } .scene-system-dock { left:16px; right:16px; bottom:55px; } .scene-controls { left:16px; right:16px; bottom:13px; } .scene-dock-planets button { min-height:29px; } }
+
+/* Keep the observatory visibly populated when live catalogues are unreachable. */
+.scene-fallback-note { position:absolute; z-index:5; top:18px; right:clamp(18px,4vw,58px); display:flex; align-items:center; gap:8px; max-width:min(420px,calc(100% - 36px)); padding:9px 12px; border:1px solid rgba(117,216,239,.22); border-radius:9px; color:#b8d8e8; background:rgba(5,12,23,.72); backdrop-filter:blur(14px); font-size:10px; line-height:1.5; }
+.scene-fallback-note svg { flex:0 0 auto; color:#8eddec; }
+.scene-dock-planets button:disabled { cursor:default; opacity:.72; }
+@media (max-width:760px) { .scene-fallback-note { top:10px; right:14px; left:14px; max-width:none; font-size:9px; } }

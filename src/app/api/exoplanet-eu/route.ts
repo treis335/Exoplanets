@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export const revalidate = 43200;
+export const maxDuration = 30;
 
-const CATALOGUE_URL = "https://exoplanet.eu/catalog/csv/";
+const CATALOGUE_URLS = [
+  "https://exoplanet.eu/catalog/csv/",
+  "https://www.exoplanet.eu/catalog/csv/",
+];
+const TAP_CATALOGUE_URL = "http://voparis-tap-planeto.obspm.fr/tap/sync";
 const PAGE_SIZE_MAX = 60;
 
 type CsvPlanet = {
@@ -79,9 +84,22 @@ function boundedInteger(value: string | null, fallback: number, min: number, max
 function mapRows(csv: string): CsvPlanet[] {
   const [header = [], ...records] = parseCsv(csv);
   const index = new Map(header.map((name, position) => [name.trim(), position]));
-  if (!index.has("name")) throw new Error("Unexpected Exoplanet.eu CSV schema.");
-  const get = (record: string[], key: string) => record[index.get(key) ?? -1]?.trim() ?? "";
+  const aliases: Record<string, string[]> = {
+    name: ["name", "target_name"],
+    planet_status: ["planet_status", "publication_status"],
+    discovered: ["discovered", "discovery_year"],
+    star_distance: ["star_distance", "target_distance"],
+  };
+  const get = (record: string[], key: string) => {
+    for (const candidate of aliases[key] ?? [key]) {
+      const position = index.get(candidate);
+      if (position !== undefined) return record[position]?.trim() ?? "";
+    }
+    return "";
+  };
   const numeric = (record: string[], key: string) => numberOrUndefined(get(record, key));
+  if (!index.has("name") && !index.has("target_name")) throw new Error("Unexpected Exoplanet.eu TAP/CSV schema.");
+
   return records.map((record) => ({
     name: get(record, "name"),
     planet_status: get(record, "planet_status"),
@@ -118,6 +136,47 @@ function mapRows(csv: string): CsvPlanet[] {
   })).filter((planet) => planet.name);
 }
 
+async function fetchCsv(url: string) {
+  return fetch(url, {
+    next: { revalidate: 43200 },
+    signal: AbortSignal.timeout(8_000),
+    headers: {
+      Accept: "text/csv,text/plain;q=0.9,*/*;q=0.8",
+      "User-Agent": "ExoplanetsExplorer/1.0 (scientific catalogue client)",
+    },
+  });
+}
+
+async function retrieveCatalogue(): Promise<{ csv: string; source: string }> {
+  const failures: string[] = [];
+  for (const endpoint of CATALOGUE_URLS) {
+    try {
+      const response = await fetchCsv(endpoint);
+      if (response.ok) return { csv: await response.text(), source: "Exoplanet.eu official CSV export" };
+      failures.push(`${new URL(endpoint).hostname}: HTTP ${response.status}`);
+    } catch (error) {
+      failures.push(`${new URL(endpoint).hostname}: ${error instanceof Error ? error.message : "request failed"}`);
+    }
+  }
+
+  // Official Exoplanet.eu TAP service, used when the CSV download endpoint is unavailable.
+  try {
+    const url = new URL(TAP_CATALOGUE_URL);
+    url.searchParams.set("REQUEST", "doQuery");
+    url.searchParams.set("LANG", "ADQL");
+    url.searchParams.set("FORMAT", "csv");
+    url.searchParams.set("QUERY", "SELECT * FROM exoplanet.epn_core");
+    const response = await fetchCsv(url.toString());
+    if (response.ok) return { csv: await response.text(), source: "Exoplanet.eu official TAP service" };
+    failures.push(`Exoplanet.eu TAP: HTTP ${response.status}`);
+  } catch (error) {
+    failures.push(`Exoplanet.eu TAP: ${error instanceof Error ? error.message : "request failed"}`);
+  }
+
+  console.error("[api/exoplanet-eu] All official catalogue endpoints failed", failures);
+  throw new Error("The official Exoplanet.eu catalogue is temporarily unavailable.");
+}
+
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const page = boundedInteger(params.get("page"), 1, 1, 10000);
@@ -126,16 +185,8 @@ export async function GET(request: NextRequest) {
   const query = (params.get("q") ?? "").trim().slice(0, 80).toLocaleLowerCase();
 
   try {
-    const response = await fetch(CATALOGUE_URL, {
-      next: { revalidate: 43200 },
-      signal: AbortSignal.timeout(30000),
-      headers: { Accept: "text/csv,text/plain;q=0.9,*/*;q=0.8" },
-    });
-    if (!response.ok) {
-      return NextResponse.json({ error: "Exoplanet.eu catalogue is temporarily unavailable." }, { status: 502 });
-    }
-    const csv = await response.text();
-    const catalogue = mapRows(csv);
+    const result = await retrieveCatalogue();
+    const catalogue = mapRows(result.csv);
     const filtered = catalogue.filter((planet) => {
       const matchesStatus = status === "all" || planet.planet_status.toLowerCase() === status;
       const searchable = [planet.name, planet.star_name, planet.alternate_names, planet.detection_type]
@@ -144,7 +195,7 @@ export async function GET(request: NextRequest) {
     });
     const offset = (page - 1) * pageSize;
     return NextResponse.json({
-      source: "Exoplanet.eu — The Extrasolar Planets Encyclopaedia",
+      source: result.source,
       sourceId: "exoplanet-eu",
       sourceUrl: "https://exoplanet.eu/catalog/",
       retrievedAt: new Date().toISOString(),
@@ -155,10 +206,9 @@ export async function GET(request: NextRequest) {
       hasMore: offset + pageSize < filtered.length,
       planets: filtered.slice(offset, offset + pageSize),
     });
-  } catch (error) {
-    const timedOut = error instanceof Error && error.name === "TimeoutError";
+  } catch {
     return NextResponse.json({
-      error: timedOut ? "Exoplanet.eu catalogue request timed out." : "Could not retrieve the Exoplanet.eu catalogue.",
-    }, { status: 502 });
+      error: "The official Exoplanet.eu catalogue is temporarily unavailable. NASA data and the 3D reference scene can still be explored.",
+    }, { status: 503 });
   }
 }

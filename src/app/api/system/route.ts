@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export const revalidate = 43200;
+export const maxDuration = 25;
 
-const TAP_URL = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync";
+const TAP_URLS = [
+  "https://exoplanetarchive.ipac.caltech.edu/TAP/sync",
+  "https://exoplanetarchive.nexsci.services/TAP/sync",
+];
 
 export async function GET(request: NextRequest) {
   const hostname = (request.nextUrl.searchParams.get("host") ?? "").trim().slice(0, 120);
@@ -18,34 +22,38 @@ export async function GET(request: NextRequest) {
     "order by pl_orbsmax asc",
   ].join(" ");
 
-  try {
-    const url = new URL(TAP_URL);
-    url.searchParams.set("query", query);
-    url.searchParams.set("format", "json");
-    const response = await fetch(url, {
-      next: { revalidate: 43200 },
-      signal: AbortSignal.timeout(20000),
-      headers: { Accept: "application/json" },
-    });
-    if (!response.ok) {
-      return NextResponse.json({ error: "NASA Exoplanet Archive is temporarily unavailable." }, { status: 502 });
+  const failures: string[] = [];
+  for (const endpoint of TAP_URLS) {
+    try {
+      const url = new URL(endpoint);
+      url.searchParams.set("query", query);
+      url.searchParams.set("format", "json");
+      const response = await fetch(url, {
+        next: { revalidate: 43200 },
+        signal: AbortSignal.timeout(10_000),
+        headers: { Accept: "application/json", "User-Agent": "ExoplanetsExplorer/1.0" },
+      });
+      if (!response.ok) {
+        failures.push(`${new URL(endpoint).hostname}: HTTP ${response.status}`);
+        continue;
+      }
+      const planets: unknown = await response.json();
+      if (!Array.isArray(planets)) {
+        failures.push(`${new URL(endpoint).hostname}: unexpected response format`);
+        continue;
+      }
+      return NextResponse.json({
+        source: "NASA Exoplanet Archive",
+        retrievedAt: new Date().toISOString(),
+        hostname,
+        count: planets.length,
+        planets,
+      });
+    } catch (error) {
+      failures.push(`${new URL(endpoint).hostname}: ${error instanceof Error ? error.message : "request failed"}`);
     }
-    const planets: unknown = await response.json();
-    if (!Array.isArray(planets)) {
-      return NextResponse.json({ error: "The NASA archive returned an unexpected response." }, { status: 502 });
-    }
-    return NextResponse.json({
-      source: "NASA Exoplanet Archive",
-      retrievedAt: new Date().toISOString(),
-      hostname,
-      count: planets.length,
-      planets,
-    });
-  } catch (error) {
-    const timedOut = error instanceof Error && error.name === "TimeoutError";
-    return NextResponse.json(
-      { error: timedOut ? "NASA system lookup timed out." : "Could not retrieve this planetary system." },
-      { status: 500 },
-    );
   }
+
+  console.error("[api/system] All NASA TAP endpoints failed", failures);
+  return NextResponse.json({ error: "NASA system data is temporarily unavailable." }, { status: 503 });
 }
