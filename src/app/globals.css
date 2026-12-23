@@ -1624,3 +1624,134 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 @keyframes scan-data-arrive { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
 @media(max-width:760px) { .scan-data-reveal { padding:8px; } .scan-data-grid { gap:4px; } .scan-data-grid>div { padding:6px 4px; } .scan-data-grid strong { font-size:8px; } }
 @media(prefers-reduced-motion:reduce) { .inspector-scan-action.is-scanning::after,.inspector-scan-action.is-scanning>svg,.scan-data-reveal { animation:none; } }
+
+
+/* Readability and navigation pass — desktop-first, without shrinking mobile controls. */
+@media (min-width: 761px) {
+  .galaxy-topbar { height:78px; padding-inline:34px; }
+  .galaxy-brand>span:last-child { font-size:15px; letter-spacing:.16em; }
+  .galaxy-brand small { font-size:9px; letter-spacing:.19em; }
+  .galaxy-brand-symbol { width:40px; height:40px; }
+  .galaxy-top-center { font-size:11px; }
+  .galaxy-world-count,.galaxy-language,.galaxy-language button { font-size:12px; }
+  .galaxy-rail { top:78px; width:104px; gap:11px; padding:27px 12px 18px; }
+  .rail-caption { font-size:9px; margin-bottom:11px; }
+  .rail-link { width:78px; min-height:70px; gap:7px; border-radius:15px; }
+  .rail-link span { font-size:11px; font-weight:600; }
+  .rail-link>svg { width:21px; height:21px; }
+  .rail-link.is-active:before { left:-13px; top:19px; height:30px; }
+  .rail-bottom { font-size:8px; }
+  .galaxy-explorer,.galaxy-workspace { inset:78px 0 0 104px; }
+  .explore-heading { top:clamp(34px,5vh,58px); max-width:540px; }
+  .cosmic-eyebrow { font-size:10px; }
+  .explore-heading h1 { font-size:clamp(48px,4.4vw,70px); }
+  .explore-heading p { max-width:480px; font-size:15px; line-height:1.75; }
+  .galaxy-search-wrap { top:clamp(220px,25vh,270px); width:min(440px,calc(100% - 620px)); min-width:330px; height:56px; }
+  .galaxy-search-wrap input { font-size:14px; }
+  .galaxy-search-wrap kbd { font-size:10px; }
+  .world-inspector { width:330px; padding:24px; }
+  .inspector-top { font-size:10px; }
+  .inspector-index { font-size:9px; }
+  .world-inspector h2 { font-size:28px; }
+  .inspector-host { font-size:12px; }
+  .inspector-stats { gap:20px 14px; }
+  .inspector-stats small { font-size:10px; }
+  .inspector-stats strong { font-size:19px; }
+  .inspector-stats i,.inspector-source { font-size:11px; }
+  .inspector-action { height:48px; font-size:12px; }
+  .inspector-scan-action { min-height:48px; padding-inline:14px; }
+  .inspector-scan-action>span { font-size:11px; }
+  .inspector-scan-action>strong { font-size:9px; }
+  .scan-data-reveal { padding:13px; }
+  .scan-data-heading span { font-size:9px; }
+  .scan-data-heading small { font-size:8px; }
+  .scan-data-grid { gap:8px; }
+  .scan-data-grid>div { padding:9px 8px; }
+  .scan-data-grid small { font-size:8px; }
+  .scan-data-grid strong { font-size:12px; }
+  .scan-data-grid i,.scan-data-reveal>p { font-size:9px; }
+  .system-dock { left:clamp(30px,5vw,76px); right:370px; bottom:34px; padding:15px 18px; }
+  .dock-heading,.dock-heading small { font-size:10px; }
+  .dock-world { padding:8px 11px; font-size:11px; }
+  .explore-hint { font-size:10px; }
+  .explore-bottom-note { font-size:9px; }
+  .galaxy-workspace { padding:50px clamp(32px,5vw,84px) 90px; }
+  .workspace-breadcrumb,.workspace-breadcrumb button { font-size:11px; }
+  .workspace-header h1 { font-size:clamp(40px,4vw,56px); }
+  .workspace-header>p { font-size:15px; line-height:1.8; }
+  .workspace-content { gap:34px; }
+  .rail-more-menu {
+    position:fixed; left:116px; bottom:24px; z-index:100;
+    width:248px; max-height:calc(100svh - 120px); overflow-y:auto;
+    padding:9px; border-radius:15px;
+  }
+  .rail-more-menu button { min-height:48px; gap:13px; padding-inline:13px; font-size:13px; }
+}
+
+/* Menus never sit on top of the primary navigation or run off-screen. */
+.rail-more-wrap { z-index:70; }
+.rail-more-menu { max-height:calc(100svh - 110px); overflow-y:auto; overscroll-behavior:contain; }
+.rail-more-menu button:focus-visible { outline:2px solid #8de7f5; outline-offset:2px; }
+
+/* Mobile navigation is a dedicated bottom bar; the More drawer opens above it. */
+@media (max-width:760px) {
+  .galaxy-topbar { height:62px; padding-inline:15px; }
+  .galaxy-brand { gap:8px; }
+  .galaxy-brand-symbol { width:31px; height:31px; border-radius:10px; }
+  .galaxy-brand>span:last-child { font-size:10px; letter-spacing:.13em; }
+  .galaxy-brand small { font-size:6px; letter-spacing:.13em; }
+  .galaxy-top-center { display:none; }
+  .galaxy-top-actions { gap:9px; }
+  .galaxy-world-count { font-size:9px; }
+  .galaxy-language { gap:5px; font-size:10px; }
+  .galaxy-language button { font-size:11px; }
+  .galaxy-rail {
+    top:auto; bottom:0; left:0; right:0; width:auto; height:76px;
+    flex-direction:row; justify-content:space-around; align-items:stretch;
+    gap:4px; padding:7px 8px max(8px,env(safe-area-inset-bottom));
+    border-right:0; border-top:1px solid rgba(164,190,232,.16);
+    background:rgba(5,9,20,.94); backdrop-filter:blur(24px);
+  }
+  .rail-caption,.rail-bottom { display:none; }
+  .rail-link { width:auto; min-width:0; min-height:58px; flex:1; gap:5px; border-radius:11px; }
+  .rail-link span { font-size:9px; line-height:1.1; }
+  .rail-link>svg { width:18px; height:18px; }
+  .rail-link.is-active:before { left:50%; top:-7px; width:24px; height:2px; transform:translateX(-50%); }
+  .rail-more-wrap { flex:1; min-width:0; display:flex; align-items:stretch; }
+  .rail-more-wrap .rail-more { width:100%; min-height:58px; flex:1; }
+  .rail-more>svg:last-child { display:none; }
+  .rail-more-menu {
+    position:fixed; left:12px; right:12px; bottom:calc(86px + env(safe-area-inset-bottom));
+    width:auto; max-height:min(62svh,520px); overflow-y:auto;
+    padding:10px; border-radius:16px; z-index:120;
+    box-shadow:0 24px 70px rgba(0,0,0,.68);
+  }
+  .rail-more-menu button { min-height:48px; font-size:13px; }
+  .galaxy-explorer,.galaxy-workspace { inset:62px 0 76px 0; }
+  .galaxy-workspace { padding:28px 18px 34px; }
+  .explore-heading { top:22px; left:18px; right:18px; max-width:calc(100% - 36px); }
+  .explore-heading h1 { font-size:clamp(34px,8vw,48px); }
+  .explore-heading p { font-size:13px; line-height:1.55; }
+  .cosmic-eyebrow { font-size:8px; }
+  .galaxy-search-wrap { top:170px; left:18px; width:calc(100% - 36px); height:48px; }
+  .world-inspector { top:auto; right:12px; bottom:90px; width:min(310px,calc(100% - 24px)); max-height:42svh; overflow-y:auto; padding:14px; transform:none; }
+  .world-inspector h2 { font-size:21px; }
+  .inspector-stats { gap:11px 9px; padding:12px 0; }
+  .inspector-stats small { font-size:8px; }
+  .inspector-stats strong { font-size:14px; }
+  .inspector-source { margin:10px 0; font-size:8px; }
+  .system-dock { left:12px; right:12px; bottom:88px; max-height:22svh; overflow:hidden; padding:9px 11px; }
+  .dock-heading,.dock-heading small { font-size:8px; }
+  .dock-world { font-size:9px; }
+  .explore-hint { left:16px; bottom:calc(86px + env(safe-area-inset-bottom)); font-size:8px; }
+  .explore-bottom-note { display:none; }
+  .workspace-header { margin-bottom:24px; }
+  .workspace-header h1 { font-size:34px; }
+  .workspace-header>p { font-size:13px; }
+}
+@media (max-width:390px) {
+  .rail-link span { font-size:8px; }
+  .galaxy-brand small { display:none; }
+  .galaxy-world-count { display:none; }
+  .galaxy-search-wrap { top:156px; }
+}
