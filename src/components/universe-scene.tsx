@@ -124,31 +124,90 @@ function Planet({item,index,selected,orbits,onSelect}:{item:SystemPlanet;index:n
 
 function ExplorationCraft() {
  const craft = useRef<THREE.Group>(null);
- const engineGlow = useRef<THREE.MeshBasicMaterial>(null);
+ const engineLeft = useRef<THREE.MeshBasicMaterial>(null);
+ const engineRight = useRef<THREE.MeshBasicMaterial>(null);
+ const beacon = useRef<THREE.Mesh>(null);
  useFrame(({ clock }) => {
-  if (craft.current) {
-   craft.current.position.y = -3.55 + Math.sin(clock.elapsedTime * .7) * .045;
-   craft.current.rotation.z = Math.sin(clock.elapsedTime * .32) * .012;
-   craft.current.rotation.x = -.12 + Math.sin(clock.elapsedTime * .23) * .009;
+  const t=clock.elapsedTime;
+  if(craft.current){
+   craft.current.position.y=-3.55+Math.sin(t*.7)*.035;
+   craft.current.rotation.z=Math.sin(t*.32)*.009;
+   craft.current.rotation.x=-.025+Math.sin(t*.23)*.006;
   }
-  if (engineGlow.current) engineGlow.current.opacity = .58 + Math.sin(clock.elapsedTime * 8) * .16;
+  const pulse=.55+Math.sin(t*7.5)*.13;
+  if(engineLeft.current)engineLeft.current.opacity=pulse;
+  if(engineRight.current)engineRight.current.opacity=pulse;
+  if(beacon.current)beacon.current.rotation.y=t*.8;
  });
- return <group ref={craft} position={[5.4,-3.55,14.2]} rotation={[-.1,.2,-.08]} scale={.92}>
-  <group rotation={[-Math.PI/2,0,0]}>
-   <mesh castShadow><cylinderGeometry args={[.25,.34,1.85,20]}/><meshStandardMaterial color="#9eafc5" metalness={.82} roughness={.27}/></mesh>
-   <mesh position={[0,1.31,0]}><coneGeometry args={[.34,.92,20]}/><meshStandardMaterial color="#dce8f4" metalness={.72} roughness={.24}/></mesh>
-   <mesh position={[0,.45,.245]} scale={[.17,.38,.07]}><sphereGeometry args={[1,24,16]}/><meshPhysicalMaterial color="#8feaff" emissive="#3bb8ff" emissiveIntensity={1.4} metalness={.3} roughness={.12} clearcoat={1}/></mesh>
-   <mesh position={[0,-.92,0]}><cylinderGeometry args={[.23,.2,.24,16]}/><meshStandardMaterial color="#536b88" metalness={.85} roughness={.32}/></mesh>
-   <mesh position={[0,-1.1,0]}><sphereGeometry args={[.17,20,20]}/><meshBasicMaterial ref={engineGlow} color="#66dfff" transparent opacity={.7}/></mesh>
-   <mesh position={[0,-1.24,0]}><coneGeometry args={[.12,.5,16,1,true]}/><meshBasicMaterial color="#6bcfff" transparent opacity={.22} side={THREE.DoubleSide}/></mesh>
-   <mesh position={[-.43,-.35,0]} rotation={[0,0,-.12]}><boxGeometry args={[.92,.13,.58]}/><meshStandardMaterial color="#6e829d" metalness={.76} roughness={.36}/></mesh>
-   <mesh position={[.43,-.35,0]} rotation={[0,0,.12]}><boxGeometry args={[.92,.13,.58]}/><meshStandardMaterial color="#6e829d" metalness={.76} roughness={.36}/></mesh>
-   <mesh position={[-.43,-.35,.305]}><boxGeometry args={[.48,.018,.012]}/><meshBasicMaterial color="#79dfff"/></mesh>
-   <mesh position={[.43,-.35,.305]}><boxGeometry args={[.48,.018,.012]}/><meshBasicMaterial color="#79dfff"/></mesh>
-   <mesh position={[0,.02,0]}><boxGeometry args={[.68,.22,.52]}/><meshStandardMaterial color="#253a56" metalness={.65} roughness={.3}/></mesh>
-   <mesh position={[0,.03,.27]}><boxGeometry args={[.38,.1,.025]}/><meshBasicMaterial color="#7ce7ff" transparent opacity={.75}/></mesh>
-  </group>
-  <pointLight position={[0,-.25,1.2]} color="#55cfff" intensity={2.2} distance={5}/>
+ const hull=new THREE.Shape();
+ hull.moveTo(-.52,1.35);hull.lineTo(.52,1.35);hull.lineTo(.72,.72);hull.lineTo(.68,-.95);hull.lineTo(.42,-1.35);hull.lineTo(-.42,-1.35);hull.lineTo(-.68,-.95);hull.lineTo(-.72,.72);hull.closePath();
+ return <group ref={craft} position={[5.4,-3.55,14.2]} rotation={[-.025,.2,0]} scale={.92}>
+  <mesh position={[0,.05,0]} rotation={[-Math.PI/2,0,0]} castShadow receiveShadow>
+   <extrudeGeometry args={[hull,{depth:.38,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.075,bevelThickness:.07}]}/>
+   <meshStandardMaterial color="#dce5ed" metalness={.42} roughness={.38}/>
+  </mesh>
+  <mesh position={[0,.28,-.35]} scale={[.43,.34,.72]} castShadow>
+   <sphereGeometry args={[1,32,24]}/>
+   <meshPhysicalMaterial color="#8feaff" metalness={.18} roughness={.12} transmission={.22} transparent opacity={.88} clearcoat={1} clearcoatRoughness={.08}/>
+  </mesh>
+  <mesh position={[0,.3,-.35]} scale={[.46,.035,.76]} rotation={[0,0,0]}>
+   <sphereGeometry args={[1,24,12]}/>
+   <meshStandardMaterial color="#273b50" metalness={.7} roughness={.28}/>
+  </mesh>
+  <mesh position={[0,.23,.55]} scale={[.53,.16,.56]} castShadow>
+   <boxGeometry args={[1,1,1]}/>
+   <meshStandardMaterial color="#35485e" metalness={.7} roughness={.34}/>
+  </mesh>
+  <mesh position={[0,.34,.58]} scale={[.37,.018,.39]}>
+   <boxGeometry args={[1,1,1]}/>
+   <meshBasicMaterial color="#71e5ff" transparent opacity={.8}/>
+  </mesh>
+  {[-1,1].map(side=><group key={side} position={[side*.82,.02,.08]}>
+   <mesh rotation={[0,0,side*.08]} castShadow>
+    <boxGeometry args={[.9,.12,1.28]}/>
+    <meshStandardMaterial color="#647991" metalness={.72} roughness={.36}/>
+   </mesh>
+   <mesh position={[0,.075,.05]}>
+    <boxGeometry args={[.72,.018,.08]}/>
+    <meshBasicMaterial color="#72dfff"/>
+   </mesh>
+   <mesh position={[side*.25,-.13,.82]} rotation={[0,0,side*.12]}>
+    <boxGeometry args={[.12,.44,.12]}/>
+    <meshStandardMaterial color="#d7e1eb" metalness={.55} roughness={.4}/>
+   </mesh>
+   <mesh position={[side*.25,-.34,.82]}>
+    <sphereGeometry args={[.13,12,10]}/>
+    <meshStandardMaterial color="#303f52" metalness={.5} roughness={.55}/>
+   </mesh>
+  </group>)}
+  <mesh position={[0,.08,-1.12]} rotation={[-Math.PI/2,0,0]}>
+   <coneGeometry args={[.32,.68,5]}/>
+   <meshStandardMaterial color="#e5edf4" metalness={.35} roughness={.32}/>
+  </mesh>
+  {[-.39,.39].map((x,i)=><group key={i} position={[x,.02,1.12]}>
+   <mesh rotation={[Math.PI/2,0,0]}>
+    <cylinderGeometry args={[.19,.23,.36,20]}/>
+    <meshStandardMaterial color="#293b50" metalness={.82} roughness={.24}/>
+   </mesh>
+   <mesh position={[0,0,.2]}>
+    <sphereGeometry args={[.145,20,16]}/>
+    <meshBasicMaterial ref={i===0?engineLeft:engineRight} color="#6bdcff" transparent opacity={.65}/>
+   </mesh>
+   <mesh position={[0,0,.42]} rotation={[-Math.PI/2,0,0]}>
+    <coneGeometry args={[.12,.48,16,1,true]}/>
+    <meshBasicMaterial color="#79dfff" transparent opacity={.2} side={THREE.DoubleSide}/>
+   </mesh>
+  </group>)}
+  <mesh position={[0,.32,-.98]} ref={beacon}>
+   <torusGeometry args={[.12,.018,8,32]}/>
+   <meshBasicMaterial color="#ffad72" transparent opacity={.9}/>
+  </mesh>
+  <mesh position={[0,.28,-.98]}>
+   <sphereGeometry args={[.055,12,12]}/>
+   <meshStandardMaterial color="#ffad72" emissive="#ff7a42" emissiveIntensity={1.5}/>
+  </mesh>
+  <pointLight position={[0,.12,1.55]} color="#55cfff" intensity={1.3} distance={4}/>
+  <pointLight position={[0,.3,-.9]} color="#ffad72" intensity={.35} distance={2}/>
  </group>;
 }
 
