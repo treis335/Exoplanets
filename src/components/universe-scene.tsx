@@ -712,6 +712,8 @@ function SurfaceWorldEnvironment({seed,temperature}:{seed:number;temperature:num
   const trunkMaterial=new THREE.MeshStandardMaterial({color:cold?"#668b9d":hot?"#76584c":"#536e5e",roughness:.92});
   const crownMaterial=new THREE.MeshStandardMaterial({color:cold?"#9acbd4":hot?"#c17b55":"#78a88a",roughness:.78,metalness:.04});
   const podMaterial=new THREE.MeshStandardMaterial({color:cold?"#9eeaff":hot?"#ffb27b":"#9ef2d4",emissive:cold?"#4ba7d2":hot?"#b95d35":"#36a98a",emissiveIntensity:1.15,roughness:.28});
+  let state=(seed*7919+104729)%2147483647;
+  const random=()=>{state=(state*16807)%2147483647;return(state-1)/2147483646};
   const ridges=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7,2),ridgeMaterial,84);
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.055,.16,1,7,2),trunkMaterial,190);
   const crowns=new THREE.InstancedMesh(new THREE.ConeGeometry(.72,1.8,7,2),crownMaterial,cold?380:570);
@@ -720,8 +722,6 @@ function SurfaceWorldEnvironment({seed,temperature}:{seed:number;temperature:num
   const dustGeometry=new THREE.BufferGeometry();dustGeometry.setAttribute("position",new THREE.BufferAttribute(dustPositions,3));
   const dustMaterial=new THREE.PointsMaterial({color:cold?"#b8e9f4":hot?"#ffd0a1":"#b9eadb",size:.075,transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
   const dummy=new THREE.Object3D(),colour=new THREE.Color();
-  let state=(seed*7919+104729)%2147483647;
-  const random=()=>{state=(state*16807)%2147483647;return(state-1)/2147483646};
   for(let i=0;i<84;i++){
    const a=i/84*Math.PI*2+(random()-.5)*.11,r=116+random()*32,h=8+Math.pow(random(),1.7)*(cold?28:hot?18:25),x=Math.cos(a)*r,z=Math.sin(a)*r;
    dummy.position.set(x,-1.2+h*.5,z);dummy.scale.set(5+random()*12,h,4+random()*9);dummy.rotation.set((random()-.5)*.12,random()*Math.PI,(random()-.5)*.12);dummy.updateMatrix();ridges.setMatrixAt(i,dummy.matrix);
