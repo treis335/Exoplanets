@@ -2711,3 +2711,36 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 @media(max-width:390px) {
  .surface-ship-action { bottom:calc(142px + env(safe-area-inset-bottom)); }
 }
+
+
+/* Surface mode is immersive: hide the fixed app header so it cannot cover scene controls. */
+@media(max-width:760px) {
+  .galaxy-app:has(.universe-scene-shell.is-surface-exploration) .galaxy-topbar {
+    display:none!important;
+  }
+  .galaxy-app:has(.universe-scene-shell.is-surface-exploration) .galaxy-rail {
+    display:none!important;
+  }
+  .universe-scene-shell.is-surface-exploration .scene-fullscreen-button {
+    position:absolute!important;
+    top:calc(10px + env(safe-area-inset-top))!important;
+    left:calc(10px + env(safe-area-inset-left))!important;
+    right:auto!important;
+    z-index:200!important;
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    min-width:112px!important;
+    min-height:46px!important;
+    padding:0 14px!important;
+    border-radius:12px!important;
+    background:rgba(5,19,32,.94)!important;
+    box-shadow:0 8px 26px rgba(0,0,0,.4),0 0 18px rgba(87,204,238,.12)!important;
+    pointer-events:auto!important;
+  }
+  .universe-scene-shell.is-surface-exploration .surface-return-orbit {
+    top:calc(10px + env(safe-area-inset-top))!important;
+    right:calc(10px + env(safe-area-inset-right))!important;
+    z-index:200!important;
+  }
+}
