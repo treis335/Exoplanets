@@ -11,7 +11,7 @@ type PlanetRow = {
   pl_eqt?: number; st_teff?: number; st_spectype?: string; pl_bmassprov?: string;
   sy_pnum?: number; sy_snum?: number;
 };
-type ResponseData = { source: string; sourceUrl: string; catalogue: string; retrievedAt: string; count: number; limit: number; truncated: boolean; planets: PlanetRow[]; error?: string };
+type ResponseData = { source: string; sourceUrl: string; catalogue: string; retrievedAt: string; count: number; limit: number; truncated: boolean; appliedFilters?: { massMin?: number; massMax?: number; periodMin?: number; periodMax?: number; tempMin?: number; tempMax?: number; method?: string | null }; planets: PlanetRow[]; error?: string };
 
 const EMPTY_FILTERS: Filters = { massMin: "", massMax: "", periodMin: "", periodMax: "", tempMin: "", tempMax: "", method: "" };
 const methods = ["Transit", "Radial Velocity", "Imaging", "Microlensing", "Eclipse Timing Variations", "Pulsar Timing", "Astrometry", "Orbital Brightness Modulation", "Disk Kinematics", "Pulsation Timing Variations", "Other"];
@@ -93,7 +93,7 @@ function ScatterPlot({ planets, xKey, yKey, xLabel, yLabel, logarithmic = false 
   return <svg className="science-scatter" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${yLabel} by ${xLabel}`}>
     {[0, 1, 2, 3].map((tick) => {
       const y = top + tick * ((height - top - bottom) / 3);
-      return <g key={tick}><line x1={left} x2={width - right} y1={y} y2={y} stroke="rgba(148,163,184,.16)" /><text x={left - 9} y={y + 4} textAnchor="end" fill="#8292aa" fontSize="10">{(yMax - (tick / 3) * yRange).toFixed(1)}</text></g>;
+      return <g key={tick}><line x1={left} x2={width - right} y1={y} y2={y} stroke="rgba(148,163,184,.16)" /><text x={left - 9} y={y + 4} textAnchor="end" fill="#8292aa" fontSize="10">{logarithmic ? Number((10 ** (yMax - (tick / 3) * yRange)).toPrecision(2)).toString() : (yMax - (tick / 3) * yRange).toFixed(1)}</text></g>;
     })}
     <line x1={left} x2={width - right} y1={height - bottom} y2={height - bottom} stroke="#64748b" />
     <line x1={left} x2={left} y1={top} y2={height - bottom} stroke="#64748b" />
