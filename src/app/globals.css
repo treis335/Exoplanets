@@ -1381,7 +1381,8 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   .expedition-stats>div { padding:7px 6px; }
   .expedition-stats strong { font-size:14px; }
   .expedition-stats small { font-size:5px; }
-  .expedition-badges { gap:5px; margin-top:8px; }\n  .expedition-mission-action { min-height:27px; margin-top:8px; padding:0 7px; font-size:5.5px; }
+  .expedition-badges { gap:5px; margin-top:8px; }
+  .expedition-mission-action { min-height:27px; margin-top:8px; padding:0 7px; font-size:5.5px; }
   .expedition-badges span { width:23px; height:21px; font-size:6px; }
 }
 @media (max-width:390px) {
