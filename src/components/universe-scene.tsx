@@ -252,7 +252,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
    <mesh rotation={[.55,-.7,.3]}><torusGeometry args={[11.4,.007,8,260]}/><meshBasicMaterial color="#75d8ef" transparent opacity={.08}/></mesh>
    <pointLight intensity={1.8} distance={13} color="#6e9fff"/>
   </group>
-  <points geometry={geometry} onClick={event => { event.stopPropagation(); if (flightMode || event.delta > 6) return; const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) onDestinationSelect?.(entry.planet, () => beginTravel(entry)); }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
+  <points geometry={geometry} onClick={event => { if (flightMode) return; event.stopPropagation(); if (event.delta > 6) return; const entry = typeof event.index === "number" ? systems[event.index] : undefined; if (entry) onDestinationSelect?.(entry.planet, () => beginTravel(entry)); }} onPointerMove={event => { setHovered(typeof event.index === "number" ? event.index : null); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto"; }}>
    <pointsMaterial vertexColors size={.17} sizeAttenuation transparent opacity={.96} depthWrite={false}/>
   </points>
   {hoveredSystem && <Html position={[hoveredSystem.x, hoveredSystem.y + .42, hoveredSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{hoveredSystem.planet.hostname}</span></Html>}
@@ -311,7 +311,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  useEffect(()=>{latestPlanet.current=planet},[planet]);
  useEffect(()=>{const sync=()=>{if(!document.fullscreenElement)setFlightMode(false)};document.addEventListener("fullscreenchange",sync);return()=>document.removeEventListener("fullscreenchange",sync)},[]);
  const enterCockpit=()=>{setFlightMode(true);if(shellRef.current&&!document.fullscreenElement){void shellRef.current.requestFullscreen().catch(()=>{})}};
- const exitCockpit=()=>{setFlightMode(false);if(document.fullscreenElement===shellRef.current)void document.exitFullscreen().catch(()=>{})};
+ const exitCockpit=()=>{setFlightMode(false);if(document.pointerLockElement)document.exitPointerLock();if(document.fullscreenElement===shellRef.current)void document.exitFullscreen().catch(()=>{})};
  useEffect(()=>{const current=latestPlanet.current;if(!current?.hostname){setSystem([]);return}const controller=new AbortController();const fallback=[current];setSystem(fallback);
  fetch(`/api/system?host=${encodeURIComponent(current.hostname)}`,{signal:controller.signal}).then(async r=>{if(!r.ok)throw new Error("System lookup failed");return r.json()}).then((data:{planets?:SystemPlanet[]})=>{if(Array.isArray(data.planets)&&data.planets.length)setSystem(data.planets)}).catch((e:unknown)=>{if(e instanceof Error&&e.name!=="AbortError")setSystem(fallback)});
  return()=>controller.abort()},[planet?.hostname]);
