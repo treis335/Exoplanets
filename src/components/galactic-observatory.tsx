@@ -281,7 +281,12 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
           <button ref={moreTriggerRef} type="button" className={secondaryNav.some((item) => item.id === view) ? "rail-link rail-more is-active" : "rail-link rail-more"} onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-controls="galaxy-more-menu" aria-haspopup="menu">
             <SlidersHorizontal size={19}/><span>{language === "pt" ? "Mais" : "More"}</span><ChevronDown size={12}/>
           </button>
-          {moreOpen && <div id="galaxy-more-menu" className="rail-more-menu" role="menu" aria-label={language === "pt" ? "Mais secções" : "More sections"}>
+          {moreOpen && <button type="button" className="rail-menu-backdrop" aria-label={language === "pt" ? "Fechar navegação" : "Close navigation"} onClick={() => setMoreOpen(false)} />}
+          {moreOpen && <div id="galaxy-more-menu" className="rail-more-menu" role="menu" aria-label={language === "pt" ? "Navegação do observatório" : "Observatory navigation"}>
+            <div className="rail-menu-header">
+              <div><small>{language === "pt" ? "CENTRO DE COMANDO" : "COMMAND CENTRE"}</small><strong>{language === "pt" ? "Explorar o observatório" : "Explore the observatory"}</strong></div>
+              <button type="button" aria-label={language === "pt" ? "Fechar menu" : "Close menu"} onClick={() => { setMoreOpen(false); moreTriggerRef.current?.focus(); }}><X size={17}/></button>
+            </div>
             <div className="rail-menu-group" role="group" aria-label={language === "pt" ? "Aprender" : "Learn"}>
               <div className="rail-menu-heading">{language === "pt" ? "APRENDER" : "LEARN"}</div>
               {secondaryNav.filter((item) => ["science","academy"].includes(item.id)).map((item) => { const Icon = item.icon; return <button type="button" role="menuitem" key={item.id} className={view === item.id ? "is-active" : ""} onClick={() => { setView(item.id); setMoreOpen(false); setSearchOpen(false); }}><Icon size={17}/><span>{item.label}</span>{view === item.id && <span className="rail-menu-current">{language === "pt" ? "ATUAL" : "CURRENT"}</span>}</button>; })}
