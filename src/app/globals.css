@@ -2172,7 +2172,7 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 
 
 /* A dedicated hold control makes sprint/boost discoverable on touch screens. */
-.touch-action-button { position:absolute; left:50%; bottom:13px; transform:translateX(-50%); z-index:3; min-width:68px; min-height:48px; padding:0 12px; border:1px solid rgba(135,218,245,.38); border-radius:14px; color:#dff8ff; background:linear-gradient(145deg,rgba(17,63,87,.9),rgba(5,19,35,.94)); box-shadow:0 8px 24px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.1); font-size:8px; font-weight:900; letter-spacing:.09em; touch-action:none; -webkit-user-select:none; user-select:none; }
+.touch-action-button { pointer-events:auto; position:absolute; left:50%; bottom:13px; transform:translateX(-50%); z-index:3; min-width:68px; min-height:48px; padding:0 12px; border:1px solid rgba(135,218,245,.38); border-radius:14px; color:#dff8ff; background:linear-gradient(145deg,rgba(17,63,87,.9),rgba(5,19,35,.94)); box-shadow:0 8px 24px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.1); font-size:8px; font-weight:900; letter-spacing:.09em; touch-action:none; -webkit-user-select:none; user-select:none; }
 .touch-action-button.is-active { color:#fff; border-color:rgba(127,239,255,.9); background:linear-gradient(145deg,rgba(22,126,160,.98),rgba(8,54,82,.98)); box-shadow:0 0 24px rgba(79,211,247,.28),inset 0 1px rgba(255,255,255,.18); }
 @media(max-width:760px) {
  .touch-controls-flight .touch-action-button { bottom:7px; }
