@@ -8,10 +8,10 @@ const ROOT = path.join(process.cwd(), "public", "assets", "polyhaven");
 const INDEX = path.join(ROOT, "catalog.json");
 const MAX_FILE_BYTES = 80 * 1024 * 1024;
 const ASSETS = [
-  { id: "rock_07", role: "surface-rock", scale: [0.7, 1.8], note: "Irregular natural rock formation for planetary terrain." },
-  { id: "rock_09", role: "surface-rock", scale: [0.6, 1.5], note: "Secondary rock variation for surface scatter." },
-  { id: "boulder_01", role: "large-boulder", scale: [1.8, 4.5], note: "Large landmark boulder for planetary exploration." },
-  { id: "rock_moss_set_02", role: "surface-rock-set", scale: [0.4, 1.2], note: "Rock cluster for temperate and alien biomes." },
+  { id: "rock_07", role: "surface-rock", scale: [0.7, 1.8], instances: 5, note: "Irregular natural rock formation for planetary terrain." },
+  { id: "rock_09", role: "surface-rock", scale: [0.6, 1.5], instances: 5, note: "Secondary rock variation for surface scatter." },
+  { id: "boulder_01", role: "large-boulder", scale: [1.8, 4.5], instances: 2, note: "Large landmark boulder for planetary exploration." },
+  { id: "rock_moss_set_02", role: "surface-rock-set", scale: [0.4, 1.2], instances: 4, note: "Rock cluster for temperate and alien biomes." },
   { id: "root_cluster_01", role: "alien-flora-prop", scale: [0.7, 1.6], instances: 3, biomes: ["temperate", "hot"], note: "Organic root cluster for biome dressing." },
   { id: "fern_02", role: "fern", scale: [0.65, 1.25], instances: 7, biomes: ["temperate", "cold"], note: "Realistic fern clusters for dense planetary undergrowth." },
   { id: "shrub_03", role: "shrub", scale: [0.7, 1.25], instances: 5, biomes: ["temperate", "hot"], note: "Low botanical shrubs for varied ground cover." },
