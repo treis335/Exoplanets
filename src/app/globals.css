@@ -1118,3 +1118,18 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
  .scene-mode-switch button { min-height:31px; padding:0 10px; font-size:8px; }
  .galaxy-map-note { top:52px; }
 }
+
+
+/* Cinematic star-to-system travel */
+.space-travel-overlay { position:absolute; z-index:12; inset:0; display:grid; place-items:center; overflow:hidden; pointer-events:none; background:radial-gradient(ellipse at center,rgba(16,30,58,.28),rgba(2,5,14,.62) 58%,rgba(2,4,11,.82)); animation:travel-overlay-in .35s ease-out both; }
+.travel-core { position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; gap:11px; color:#dff5ff; text-align:center; text-shadow:0 2px 24px rgba(114,193,255,.55); }
+.travel-core>svg { color:#bcecff; filter:drop-shadow(0 0 12px rgba(111,194,255,.9)); }
+.travel-core strong { font-size:clamp(15px,2vw,21px); font-weight:500; letter-spacing:.025em; }
+.travel-core small { color:#9db6d2; font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
+.travel-orbit { width:48px; height:48px; display:grid; place-items:center; border:1px solid rgba(152,218,255,.32); border-radius:50%; box-shadow:0 0 34px rgba(102,183,255,.2),inset 0 0 22px rgba(102,183,255,.13); animation:travel-pulse 1.2s ease-in-out infinite; }
+.travel-orbit i { width:9px; height:9px; border-radius:50%; background:#d8f6ff; box-shadow:0 0 18px 5px rgba(121,208,255,.8); }
+.travel-warp-lines { position:absolute; inset:-45%; opacity:.65; background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0deg,transparent 1.1deg,rgba(144,206,255,.13) 1.18deg,transparent 1.32deg,transparent 8deg); mask-image:radial-gradient(ellipse at center,transparent 0%,black 42%,transparent 73%); animation:travel-warp-spin 5s linear infinite; }
+@keyframes travel-overlay-in { from { opacity:0 } to { opacity:1 } }
+@keyframes travel-pulse { 0%,100% { transform:scale(.92); box-shadow:0 0 22px rgba(102,183,255,.15),inset 0 0 18px rgba(102,183,255,.1) } 50% { transform:scale(1.08); box-shadow:0 0 42px rgba(102,183,255,.3),inset 0 0 24px rgba(102,183,255,.18) } }
+@keyframes travel-warp-spin { to { transform:rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .travel-warp-lines,.travel-orbit { animation:none; } .space-travel-overlay { animation:none; } }
