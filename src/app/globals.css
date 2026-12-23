@@ -2873,3 +2873,31 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 
 
 .jetpack-status-hud{position:absolute;z-index:115;right:18px;bottom:22px;display:grid;grid-template-columns:auto auto;align-items:center;gap:6px 12px;min-width:150px;padding:10px 12px;border:1px solid rgba(112,220,247,.22);border-radius:11px;background:rgba(4,16,30,.78);backdrop-filter:blur(12px);color:#dff8ff;pointer-events:none;font-size:8px;font-weight:900;letter-spacing:.12em}.jetpack-status-hud strong{justify-self:end;font-size:13px;font-variant-numeric:tabular-nums}.jetpack-status-hud>i{grid-column:1/-1;display:block;height:4px;overflow:hidden;border-radius:9px;background:rgba(150,195,211,.18)}.jetpack-status-hud>i>b{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4ec8db,#9cf5db);box-shadow:0 0 12px rgba(87,221,233,.5);transition:width .18s linear}@media(max-width:760px){.jetpack-status-hud{top:calc(58px + env(safe-area-inset-top));right:10px;bottom:auto;min-width:116px;padding:8px 10px}.universe-scene-shell.is-surface-exploration .jetpack-status-hud{z-index:115}}
+
+
+/* Cinematic flight presentation: clearer controls, layered HUD glass and restrained glow. */
+.flight-view-toggle{
+ min-height:46px;
+ padding-inline:16px;
+ border-color:rgba(119,224,255,.52);
+ background:linear-gradient(135deg,rgba(5,20,36,.94),rgba(8,43,65,.82));
+ box-shadow:0 10px 34px rgba(0,0,0,.32),0 0 24px rgba(71,190,235,.13),inset 0 1px rgba(255,255,255,.09);
+ text-shadow:0 0 12px rgba(119,224,255,.28);
+}
+.flight-view-toggle svg{filter:drop-shadow(0 0 5px rgba(105,220,255,.7))}
+.flight-view-toggle:focus-visible,
+.chase-flight-hud>button:focus-visible{outline:2px solid #8cecff;outline-offset:3px}
+.chase-flight-hud{
+ min-width:218px;
+ border-color:rgba(105,213,247,.34);
+ background:linear-gradient(145deg,rgba(3,14,27,.94),rgba(8,34,54,.78));
+ box-shadow:0 18px 48px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.07),0 0 30px rgba(57,169,216,.08);
+}
+.chase-flight-hud>strong{letter-spacing:-.045em;text-shadow:0 0 22px rgba(96,214,255,.3)}
+.chase-flight-hud>i{display:flex;align-items:center;gap:7px}
+.chase-flight-hud>i:before{content:"";width:6px;height:6px;border-radius:50%;background:#79edcb;box-shadow:0 0 12px #79edcb}
+.chase-flight-hud>button{min-height:34px;padding-inline:12px}
+@media(max-width:760px){
+ .flight-view-toggle{min-height:42px;max-width:calc(100vw - 20px)}
+ .chase-flight-hud{min-width:160px;max-width:calc(100vw - 20px)}
+}
