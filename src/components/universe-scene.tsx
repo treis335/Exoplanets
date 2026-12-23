@@ -635,14 +635,72 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
  <OrbitControls ref={controls} enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.62} zoomSpeed={.78} autoRotate={auto} autoRotateSpeed={.48} minDistance={.55} maxDistance={32} minPolarAngle={.08} maxPolarAngle={Math.PI-.08}/></>
 }
 
+function terrainHash(x:number,z:number,seed:number){
+ let value=Math.imul(x|0,374761393)^Math.imul(z|0,668265263)^Math.imul(seed|0,1442695041);
+ value=Math.imul(value^(value>>>13),1274126177);
+ return ((value^(value>>>16))>>>0)/4294967295;
+}
+function terrainNoise(x:number,z:number,seed:number){
+ const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;
+ const sx=fx*fx*(3-2*fx),sz=fz*fz*(3-2*fz);
+ const a=terrainHash(ix,iz,seed),b=terrainHash(ix+1,iz,seed),c=terrainHash(ix,iz+1,seed),d=terrainHash(ix+1,iz+1,seed);
+ return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,sx),THREE.MathUtils.lerp(c,d,sx),sz);
+}
+function terrainFbm(x:number,z:number,seed:number){
+ let value=0,amplitude=.5,total=.0,frequency=1;
+ for(let octave=0;octave<4;octave++){
+  value+=terrainNoise(x*frequency,z*frequency,seed+octave*19)*amplitude;
+  total+=amplitude;amplitude*=.5;frequency*=2.07;
+ }
+ return value/total;
+}
 function surfaceHeight(x:number,z:number,seed=0){
  const phase=(seed%997)*.006;
  const broad=Math.sin(x*.038+Math.sin(z*.021+phase)*1.8+phase)*1.25+Math.cos(z*.047-x*.018+phase)*.82;
  const ridges=Math.sin(x*.105+z*.072+phase)*.34+Math.cos(x*.16-z*.12-phase)*.2;
  const mountain=Math.pow(Math.max(0,Math.sin(x*.014+z*.009+phase)*Math.cos(z*.018-x*.006+phase)),2)*5.8;
+ const macro=(terrainFbm(x*.018,z*.018,seed)-.5)*5.8;
+ const meso=(terrainFbm(x*.062,z*.062,seed+31)-.5)*2.1;
+ const fine=(terrainFbm(x*.19,z*.19,seed+67)-.5)*.62;
  const craterA=Math.max(0,1-Math.hypot(x-(22+Math.sin(phase)*12),z+28)/12);
  const craterB=Math.max(0,1-Math.hypot(x+34,z-(62+Math.cos(phase)*15))/8);
- return broad+ ridges + mountain - craterA*2.6 - craterB*1.7;
+ const craterRimA=Math.exp(-Math.pow((Math.hypot(x-(22+Math.sin(phase)*12),z+28)-12)/1.35,2))*.72;
+ const craterRimB=Math.exp(-Math.pow((Math.hypot(x+34,z-(62+Math.cos(phase)*15))-8)/1.05,2))*.48;
+ return broad+ridges+mountain+macro+meso+fine-craterA*2.6-craterB*1.7+craterRimA+craterRimB;
+}
+function SurfaceGeology({seed}:{seed:number}){
+ const fields=useMemo(()=>{
+  let state=(seed*48271+17)%2147483647;
+  const random=()=>{state=(state*16807)%2147483647;return(state-1)/2147483646};
+  const rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.96,metalness:.04}),420);
+  const crystals=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.24,metalness:.28,emissive:"#173e4a",emissiveIntensity:.18}),96);
+  const dummy=new THREE.Object3D(),colour=new THREE.Color();
+  for(let i=0;i<420;i++){
+   const x=(random()-.5)*190,z=(random()-.5)*190;
+   const scale=.12+random()*.62;
+   dummy.position.set(x,surfaceHeight(x,z,seed)+scale*.42,z);
+   dummy.rotation.set(random()*.45,random()*Math.PI,random()*.35);
+   dummy.scale.set(scale*(.8+random()*.5),scale*(.55+random()*.8),scale*(.8+random()*.5));
+   dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);
+   colour.setHSL(.085+random()*.055,.12+random()*.16,.28+random()*.2);rocks.setColorAt(i,colour);
+  }
+  for(let i=0;i<96;i++){
+   const angle=random()*Math.PI*2,radius=10+random()*84,x=Math.cos(angle)*radius,z=Math.sin(angle)*radius-18;
+   const height=.45+random()*2.2;
+   dummy.position.set(x,surfaceHeight(x,z,seed)+height*.42,z);
+   dummy.rotation.set((random()-.5)*.24,random()*Math.PI,(random()-.5)*.24);
+   dummy.scale.set(.18+random()*.34,height,.18+random()*.34);
+   dummy.updateMatrix();crystals.setMatrixAt(i,dummy.matrix);
+   colour.setHSL(.48+random()*.1,.38+random()*.3,.38+random()*.24);crystals.setColorAt(i,colour);
+  }
+  rocks.instanceMatrix.needsUpdate=true;crystals.instanceMatrix.needsUpdate=true;
+  if(rocks.instanceColor)rocks.instanceColor.needsUpdate=true;
+  if(crystals.instanceColor)crystals.instanceColor.needsUpdate=true;
+  rocks.computeBoundingSphere();crystals.computeBoundingSphere();
+  return {rocks,crystals};
+ },[seed]);
+ useEffect(()=>()=>{fields.rocks.geometry.dispose();(fields.rocks.material as THREE.Material).dispose();fields.crystals.geometry.dispose();(fields.crystals.material as THREE.Material).dispose()},[fields]);
+ return <><primitive object={fields.rocks}/><primitive object={fields.crystals}/></>;
 }
 function PlanetSurface({planet,moveStick,lookStick,sprint,language,onBoardShip}:{planet:Exoplanet;moveStick:MutableRefObject<StickInput>;lookStick:MutableRefObject<StickInput>;sprint:MutableRefObject<boolean>;language:"en"|"pt";onBoardShip:()=>void}){
  const camera=useThree(state=>state.camera),canvas=useThree(state=>state.gl.domElement),keys=useRef(new Set<string>()),astronaut=useRef<THREE.Group>(null),yaw=useRef(0),pitch=useRef(0),lookPointer=useRef<number|null>(null),lastPointer=useRef({x:0,y:0});
@@ -678,7 +736,7 @@ function PlanetSurface({planet,moveStick,lookStick,sprint,language,onBoardShip}:
  useFrame((_,rawDelta)=>{const dt=Math.min(rawDelta,.05),input=keys.current;
   if(astronaut.current){const p=astronaut.current.position;const shipNearby=Math.hypot(p.x-6,p.z-14)<5.5;setNearbyShip(current=>current===shipNearby?current:shipNearby);let closest:string|null=null,closestDistance=4.8,objective:typeof surfaceObjects[number]|null=null,objectiveDistance=Infinity;for(const item of surfaceObjects){const d=Math.hypot(p.x-item.x,p.z-item.z);if(d<closestDistance){closest=item.id;closestDistance=d}if(!surfaceProgress.includes(item.id)&&d<objectiveDistance){objective=item;objectiveDistance=d}}setNearbyObject(current=>current===closest?current:closest);waypointClock.current+=dt;if(waypointClock.current>.22){waypointClock.current=0;if(objective){const bearing=Math.atan2(objective.x-p.x,-(objective.z-p.z))-yaw.current;setWaypoint({id:objective.id,distance:objectiveDistance,bearing})}else setWaypoint(null)}if(!journalOpen&&!knowledgeOpen&&input.has("KeyE")&&closest){setOpenedObject(current=>current??closest)}}if(openedObject||journalOpen||knowledgeOpen){keys.current.clear();moveStick.current={x:0,y:0};lookStick.current={x:0,y:0};sprint.current=false;return}
 if(Math.abs(lookStick.current.x)+Math.abs(lookStick.current.y)>.001){yaw.current+=lookStick.current.x*dt*1.8;pitch.current=THREE.MathUtils.clamp(pitch.current-lookStick.current.y*dt*1.35,-.62,.62)}const view=new THREE.Vector3(Math.sin(yaw.current)*Math.cos(pitch.current),Math.sin(pitch.current),-Math.cos(yaw.current)*Math.cos(pitch.current)),forward=new THREE.Vector3(view.x,0,view.z).normalize(),right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize(),move=new THREE.Vector3();if(input.has("KeyW"))move.add(forward);if(input.has("KeyS"))move.sub(forward);if(input.has("KeyD"))move.add(right);if(input.has("KeyA"))move.sub(right);move.addScaledVector(right,moveStick.current.x);move.addScaledVector(forward,-moveStick.current.y);const moving=move.lengthSq()>0,isSprinting=input.has("ShiftLeft")||input.has("ShiftRight")||sprint.current;if(moving){move.normalize().multiplyScalar((isSprinting?7:3.6)*dt);astronaut.current?.position.add(move);if(astronaut.current)astronaut.current.rotation.y=Math.atan2(-forward.x,-forward.z)}if(astronaut.current){const p=astronaut.current;p.position.x=THREE.MathUtils.clamp(p.position.x,-96,96);p.position.z=THREE.MathUtils.clamp(p.position.z,-142,68);p.position.y=surfaceHeight(p.position.x,p.position.z,seed);const gait=moving?Math.sin(Date.now()*.012*(isSprinting?1.5:1))*.58:0;if(leftLeg.current)leftLeg.current.rotation.x=gait;if(rightLeg.current)rightLeg.current.rotation.x=-gait;if(leftArm.current)leftArm.current.rotation.x=-gait*.72;if(rightArm.current)rightArm.current.rotation.x=gait*.72;const desired=p.position.clone().add(forward.clone().multiplyScalar(-7.2)).add(new THREE.Vector3(0,3.05,0));camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.lookAt(p.position.clone().add(new THREE.Vector3(0,1.35,0)).add(view.multiplyScalar(5)))}});
- return <><color attach="background" args={["#111d2a"]}/><fog attach="fog" args={["#111d2a",34,158]}/><ambientLight intensity={.48}/><directionalLight position={[-24,32,-35]} intensity={2.2} color="#ffe1b5"/><mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color={typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?"#b6e4ff":typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?"#ff9b72":"#ffd8a1"}/></mesh><Stars radius={190} depth={90} count={3000} factor={4} saturation={.25} fade speed={.12}/><mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={.96} metalness={.03}/></mesh>{rocks.map((rock,i)=><mesh key={i} position={[rock.x,rock.y+rock.scale*.42,rock.z]} rotation={[.1,rock.rotation,.12]} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}
+ return <><color attach="background" args={["#111d2a"]}/><fog attach="fog" args={["#111d2a",34,158]}/><ambientLight intensity={.48}/><directionalLight position={[-24,32,-35]} intensity={2.2} color="#ffe1b5"/><mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color={typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?"#b6e4ff":typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?"#ff9b72":"#ffd8a1"}/></mesh><Stars radius={190} depth={90} count={3000} factor={4} saturation={.25} fade speed={.12}/><mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={.96} metalness={.03}/></mesh><SurfaceGeology seed={seed}/>{rocks.map((rock,i)=><mesh key={i} position={[rock.x,rock.y+rock.scale*.42,rock.z]} rotation={[.1,rock.rotation,.12]} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}
  {surfaceObjects.map(item=><group key={item.id} position={[item.x,surfaceHeight(item.x,item.z,seed),item.z]}>
   {item.kind==="placard"&&<><mesh position={[0,1.35,0]}><cylinderGeometry args={[.09,.12,2.7,10]}/><meshStandardMaterial color="#8798a7" metalness={.75} roughness={.35}/></mesh><mesh position={[0,2.35,0]}><boxGeometry args={[2.2,1.35,.16]}/><meshStandardMaterial color="#182e43" metalness={.48} roughness={.38}/></mesh><mesh position={[0,2.35,.095]}><boxGeometry args={[1.92,1.08,.025]}/><meshBasicMaterial color="#2a7894"/></mesh><mesh position={[0,2.65,.12]}><boxGeometry args={[1.25,.045,.02]}/><meshBasicMaterial color="#a8efff"/></mesh>{[-.12,-.34,-.56].map(y=><mesh key={y} position={[-.18,2.35+y,.12]}><boxGeometry args={[1.35,.025,.02]}/><meshBasicMaterial color="#8ac4d6"/></mesh>)}</>}
   {item.kind==="probe"&&<><mesh position={[0,.85,0]}><cylinderGeometry args={[.34,.42,1.35,12]}/><meshStandardMaterial color="#b5c7d4" metalness={.8} roughness={.28}/></mesh><mesh position={[0,1.58,0]}><sphereGeometry args={[.25,16,12]}/><meshStandardMaterial color="#59c8e8" metalness={.55} roughness={.18} emissive="#126080" emissiveIntensity={.5}/></mesh><mesh position={[0,2.15,0]}><cylinderGeometry args={[.025,.025,1.1,8]}/><meshStandardMaterial color="#9ab4c7" metalness={.8}/></mesh><mesh position={[-.8,.85,0]}><boxGeometry args={[.85,.08,.42]}/><meshStandardMaterial color="#4d7895" metalness={.6}/></mesh><mesh position={[.8,.85,0]}><boxGeometry args={[.85,.08,.42]}/><meshStandardMaterial color="#4d7895" metalness={.6}/></mesh></>}
