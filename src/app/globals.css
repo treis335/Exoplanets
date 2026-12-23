@@ -2754,3 +2754,23 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
     pointer-events:none!important;
   }
 }
+
+
+/* Consolidated interaction layer: discovery dialogs must sit above scene HUDs,
+   while all HUDs remain outside the WebGL canvas hit area when closed. */
+.universe-scene-shell { isolation:isolate; }
+.universe-scene-shell .surface-modal-backdrop { z-index:300!important; }
+.universe-scene-shell .surface-modal-card { position:relative; z-index:301!important; }
+.universe-scene-shell .surface-ship-action { z-index:90!important; }
+.universe-scene-shell .planet-surface-hud,
+.universe-scene-shell .surface-return-orbit,
+.universe-scene-shell .scene-fullscreen-button { z-index:120!important; }
+.universe-scene-shell .touch-controls { z-index:100!important; pointer-events:none; }
+.universe-scene-shell .touch-controls .touch-stick,
+.universe-scene-shell .touch-controls .touch-action-button { pointer-events:auto; }
+.universe-scene-shell .surface-modal-backdrop,
+.universe-scene-shell .surface-modal-card { pointer-events:auto; }
+@media (min-width:761px) {
+  .universe-scene-shell .surface-modal-backdrop { padding:24px!important; }
+  .universe-scene-shell .surface-modal-card { max-width:min(560px,calc(100vw - 48px))!important; }
+}

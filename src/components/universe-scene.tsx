@@ -326,13 +326,23 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
    if (!dragOrigin.current) return;
    if (Math.hypot(event.clientX - dragOrigin.current.x, event.clientY - dragOrigin.current.y) > 7) draggedMap.current = true;
   };
-  const onCancel = () => { dragOrigin.current = null; };
+  const onCancel = () => { dragOrigin.current = null; draggedMap.current = false; };
+  // Keep the drag flag through R3F's click dispatch, then always release it.
+  // Without this reset, dragging empty space can permanently suppress later star clicks.
+  const onUp = () => {
+   window.requestAnimationFrame(() => {
+    dragOrigin.current = null;
+    draggedMap.current = false;
+   });
+  };
   element.addEventListener("pointerdown", onDown, true);
   element.addEventListener("pointermove", onMove, true);
+  element.addEventListener("pointerup", onUp, true);
   element.addEventListener("pointercancel", onCancel, true);
   return () => {
    element.removeEventListener("pointerdown", onDown, true);
    element.removeEventListener("pointermove", onMove, true);
+   element.removeEventListener("pointerup", onUp, true);
    element.removeEventListener("pointercancel", onCancel, true);
    dragOrigin.current = null;
    raycaster.params.Points = { ...raycaster.params.Points, threshold: previousPointThreshold };
@@ -442,8 +452,7 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
    const control = controls.current;
    if (!control || flight.current) return;
    if (Math.abs(input.x) <= .015 && Math.abs(input.y) <= .015) return;
-   const offset = camera.position.clone().sub(control.target);
-   const spherical = new THREE.Spherical().setFromVector3(offset);
+   const spherical = new THREE.Spherical().setFromVector3(camera.position.clone().sub(control.target));
    spherical.theta -= input.x * delta * 1.25;
    if (input.y < -.015) spherical.radius *= 1 - Math.min(.08, (-input.y) * delta * 1.7);
    else if (input.y > .015) spherical.radius *= 1 + Math.min(.08, input.y * delta * 1.7);
@@ -583,6 +592,7 @@ function PlanetSurface({planet,moveStick,lookStick,sprint,language,onBoardShip}:
  const [journalOpen,setJournalOpen]=useState(false);
  const waypointClock=useRef(0);
  const closeSurfacePanels=()=>{keys.current.clear();moveStick.current={x:0,y:0};lookStick.current={x:0,y:0};sprint.current=false;lookPointer.current=null;setOpenedObject(null);setJournalOpen(false)};
+ useEffect(()=>{const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape"&&(openedObject||journalOpen)){event.preventDefault();keys.current.clear();moveStick.current={x:0,y:0};lookStick.current={x:0,y:0};sprint.current=false;lookPointer.current=null;setOpenedObject(null);setJournalOpen(false)}};window.addEventListener("keydown",onKeyDown);return()=>window.removeEventListener("keydown",onKeyDown)},[openedObject,journalOpen,moveStick,lookStick,sprint]);
  const progressKey=`exo-surface-discoveries-v1:${planet.hostname??planet.pl_name}`;
  const recoveryKey=`exo-surface-samples-v1:${planet.hostname??planet.pl_name}`;
  const scanKey=`exo-surface-scans-v1:${planet.hostname??planet.pl_name}`;
