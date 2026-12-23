@@ -11,6 +11,8 @@ import SystemAtlas from "@/components/system-atlas";
 import InterstellarLab from "@/components/interstellar-lab";
 import StellarSystemDirectory from "@/components/stellar-system-directory";
 import PersonalObservatory from "@/components/personal-observatory";
+import SolarSystemExplorer from "@/components/solar-system-explorer";
+import ScienceAcademy from "@/components/science-academy";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 const PAGE_SIZE = 100;
@@ -18,7 +20,7 @@ type Language = "en" | "pt";
 
 const copy = {
   en: {
-    navDiscoveries: "Discoveries", navSources: "Data sources", archive: "Archive connected",
+    navDiscoveries: "Discoveries", navSolar: "Solar System", navAcademy: "Academy", navSources: "Data sources", archive: "Archive connected",
     eyebrow: "A living map of distant worlds", titleA: "Worlds", titleB: "unseen.",
     hero: "Travel beyond our solar system. Explore confirmed exoplanets and the stars they call home — powered by real astronomical data.",
     drag: "Drag to rotate · Pinch or scroll to zoom", selected: "Selected world / NASA archive",
@@ -80,7 +82,7 @@ const copy = {
     loadedNote: "Filters apply to the planets currently loaded from the NASA archive. Radius ranges are browsing groups, not official planet classes."
   },
   pt: {
-    navDiscoveries: "Descobertas", navSources: "Fontes de dados", archive: "Arquivo ligado",
+    navDiscoveries: "Descobertas", navSolar: "Sistema Solar", navAcademy: "Academia", navSources: "Fontes de dados", archive: "Arquivo ligado",
     eyebrow: "Um mapa vivo de mundos distantes", titleA: "Mundos", titleB: "por descobrir.",
     hero: "Viaja para além do nosso Sistema Solar. Explora exoplanetas confirmados e as estrelas que orbitam, com dados astronómicos reais.",
     drag: "Arrasta para rodar · Aperta ou desliza para ampliar", selected: "Mundo selecionado / Arquivo NASA",
@@ -325,6 +327,8 @@ export default function Home() {
         <a className="brand" href="#" aria-label="Exoplanets home"><span className="brand-mark" /> EXOPLANETS</a>
         <nav className="top-nav" aria-label="Main navigation">
           <a href="#discoveries">{t.navDiscoveries}</a>
+          <a href="#solar-system">{t.navSolar}</a>
+          <a href="#academy">{t.navAcademy}</a>
           <a href="#data-sources">{t.navSources}</a>
         </nav>
         <div className="top-actions">
@@ -394,7 +398,11 @@ export default function Home() {
         }}
       />
 
+      <SolarSystemExplorer language={language} />
+
       <InterstellarLab planet={selected} language={language} />
+
+      <ScienceAcademy language={language} />
 
       <StellarSystemDirectory planets={planets} language={language} onSelect={(planet) => { setSelected(planet); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
 
