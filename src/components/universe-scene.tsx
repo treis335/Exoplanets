@@ -254,12 +254,20 @@ function GalaxyMap({ planets, selected, visitedHosts, language, onSelect, onTrav
  const systems = useMemo(() => {
   const grouped = new Map<string, Exoplanet>();
   for (const planet of planets) {
-   if (!planet.hostname || typeof planet.ra !== "number" || typeof planet.dec !== "number" || typeof planet.sy_dist !== "number" || planet.sy_dist <= 0) continue;
-   if (!grouped.has(planet.hostname)) grouped.set(planet.hostname, planet);
+   if (!planet.hostname || grouped.has(planet.hostname)) continue;
+   grouped.set(planet.hostname, planet);
   }
   const raw = [...grouped.values()];
-  const maxDistance = Math.max(1, ...raw.map(p => p.sy_dist ?? 0));
-  return raw.map(planet => {
+  const maxDistance = Math.max(1, ...raw.map(p => typeof p.sy_dist === "number" && p.sy_dist > 0 ? p.sy_dist : 0));
+  return raw.map((planet, index) => {
+   const hasSkyPosition = typeof planet.ra === "number" && typeof planet.dec === "number" && typeof planet.sy_dist === "number" && planet.sy_dist > 0;
+   if (!hasSkyPosition) {
+    // Catalogue systems without complete sky coordinates remain selectable.
+    // This deterministic placement is a navigation placeholder, not a measured position.
+    const angle = index * 2.399963229728653;
+    const radius = 3.2 + Math.sqrt(index + 1) * 1.15;
+    return { planet, x: Math.cos(angle) * radius, y: Math.sin(index * 1.71) * radius * .28, z: Math.sin(angle) * radius, distance: maxDistance + index + 1 };
+   }
    const ra = (planet.ra! * Math.PI) / 180;
    const dec = (planet.dec! * Math.PI) / 180;
    const d = planet.sy_dist!;
@@ -521,7 +529,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
    <Canvas key={`${mode}-${sceneRevision}`} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : mode === "system" ? { position: [0, 3.2, 10.5], fov: 39 } : { position: [0, 2.2, 14], fov: 68 }} dpr={renderDpr} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
     <PerformanceMonitor flipflops={2} onDecline={() => setRenderDpr(1)} onIncline={() => setRenderDpr(1.2)} onFallback={() => setRenderDpr(1)}/>
     {mode === "galaxy"
-     ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} language={language} flightMode={flightMode} navigation={galaxyStick} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(next); setTravelling(false); setMode("system"); }}/>
+     ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} language={language} flightMode={flightMode} navigation={galaxyStick} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(_next, travel) => { setDestination(null); travel(); }} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(next); setTravelling(false); setMode("system"); }}/>
      : mode === "system" ? <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/> : null}
     {mode === "galaxy" && flightMode && <FirstPersonFlight onTelemetry={setFlightTelemetry} moveStick={moveStick} lookStick={lookStick} sprint={sprintStick}/>}
     {mode === "surface" && focusedPlanet && <PlanetSurface planet={focusedPlanet} moveStick={moveStick} lookStick={lookStick} sprint={sprintStick} language={language}/>}
