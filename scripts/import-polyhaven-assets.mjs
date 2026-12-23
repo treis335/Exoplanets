@@ -1,0 +1,112 @@
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+const API = "https://api.polyhaven.com";
+const USER_AGENT = "ExoplanetsGame/1.0 (https://github.com/treis335/Exoplanets; licensed 3D asset importer)";
+const ROOT = path.join(process.cwd(), "public", "assets", "polyhaven");
+const INDEX = path.join(ROOT, "catalog.json");
+const MAX_FILE_BYTES = 80 * 1024 * 1024;
+const ASSETS = [
+  { id: "rock_07", role: "surface-rock", scale: [0.7, 1.8], note: "Irregular natural rock formation for planetary terrain." },
+  { id: "rock_09", role: "surface-rock", scale: [0.6, 1.5], note: "Secondary rock variation for surface scatter." },
+  { id: "boulder_01", role: "large-boulder", scale: [1.8, 4.5], note: "Large landmark boulder for planetary exploration." },
+  { id: "rock_moss_set_02", role: "surface-rock-set", scale: [0.4, 1.2], note: "Rock cluster for temperate and alien biomes." },
+  { id: "root_cluster_01", role: "alien-flora-prop", scale: [0.7, 1.6], note: "Organic root cluster for biome dressing." }
+];
+
+async function getJson(url) {
+  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" } });
+  if (!response.ok) throw new Error(`Poly Haven API ${response.status}: ${url}`);
+  return response.json();
+}
+function collectFiles(value, output = [], trail = []) {
+  if (!value || typeof value !== "object") return output;
+  if (typeof value.url === "string" && /^https:\/\//.test(value.url)) {
+    output.push({ ...value, trail });
+    if (value.include) collectFiles(value.include, output, [...trail, "include"]);
+  }
+  for (const [key, child] of Object.entries(value)) {
+    if (key === "include" || key === "url") continue;
+    if (child && typeof child === "object") collectFiles(child, output, [...trail, key]);
+  }
+  return output;
+}
+function chooseGltf(files) {
+  const candidates = collectFiles(files).filter((file) => /\.(glb|gltf)(?:$|\?)/i.test(file.url));
+  candidates.sort((a, b) => {
+    const score = (file) => {
+      const url = file.url.toLowerCase();
+      const trail = file.trail.join("/").toLowerCase();
+      return (url.endsWith(".glb") ? 100 : 80) + (trail.includes("2k") ? 20 : trail.includes("1k") ? 10 : 0);
+    };
+    return score(b) - score(a);
+  });
+  return candidates[0];
+}
+function collectVariantFiles(root, selected, output = new Map()) {
+  const all = collectFiles(selected);
+  for (const file of all) {
+    const pathname = new URL(file.url).pathname;
+    const filename = path.posix.basename(decodeURIComponent(pathname));
+    if (filename) output.set(filename, file);
+  }
+  if (selected.include) collectVariantFiles(root, selected.include, output);
+  return [...output.values()];
+}
+async function downloadFile(file, folder) {
+  const pathname = new URL(file.url).pathname;
+  const filename = path.posix.basename(decodeURIComponent(pathname));
+  if (!filename || filename.includes("..")) throw new Error("Invalid Poly Haven filename.");
+  const response = await fetch(file.url, { headers: { "User-Agent": USER_AGENT } });
+  if (!response.ok) throw new Error(`Download failed (${response.status}): ${file.url}`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.length > MAX_FILE_BYTES) throw new Error(`Refusing oversized asset file: ${filename}`);
+  if (file.size && bytes.length !== file.size) throw new Error(`Size mismatch for ${filename}`);
+  if (file.md5) {
+    const md5 = createHash("md5").update(bytes).digest("hex");
+    if (md5.toLowerCase() !== file.md5.toLowerCase()) throw new Error(`Checksum mismatch for ${filename}`);
+  }
+  await writeFile(path.join(folder, filename), bytes);
+  return { filename, bytes: bytes.length, md5: file.md5 ?? null };
+}
+
+await mkdir(ROOT, { recursive: true });
+let catalog = [];
+try { catalog = JSON.parse(await readFile(INDEX, "utf8")); } catch {}
+for (const item of ASSETS) {
+  console.log(`Checking ${item.id}...`);
+  const [info, files] = await Promise.all([
+    getJson(`${API}/info/${item.id}`),
+    getJson(`${API}/files/${item.id}`)
+  ]);
+  if (info.type !== 2) throw new Error(`${item.id} is not a Poly Haven model.`);
+  const model = chooseGltf(files);
+  if (!model) throw new Error(`No GLB/glTF variant found for ${item.id}.`);
+  const variant = model.trail;
+  let node = files;
+  for (const key of variant) node = node?.[key];
+  const variantFiles = collectVariantFiles(files, node ?? model);
+  const folder = path.join(ROOT, item.id);
+  await mkdir(folder, { recursive: true });
+  const downloaded = [];
+  for (const file of variantFiles) downloaded.push(await downloadFile(file, folder));
+  const entry = {
+    id: item.id,
+    name: info.name,
+    role: item.role,
+    note: item.note,
+    model: `/assets/polyhaven/${item.id}/${path.posix.basename(new URL(model.url).pathname)}`,
+    scale: item.scale,
+    source: `https://polyhaven.com/a/${item.id}`,
+    sourceName: "Poly Haven",
+    authors: Object.keys(info.authors ?? {}),
+    license: "CC0 1.0",
+    files: downloaded
+  };
+  catalog = catalog.filter((existing) => existing.id !== item.id);
+  catalog.push(entry);
+  console.log(`Imported ${info.name}: ${downloaded.length} file(s)`);
+}
+await writeFile(INDEX, JSON.stringify(catalog, null, 2) + "\n");
+console.log(`Asset catalogue updated: ${INDEX}`);

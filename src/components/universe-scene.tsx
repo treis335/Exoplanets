@@ -1,7 +1,7 @@
 "use client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, OrbitControls, PerformanceMonitor, PointerLockControls, Stars } from "@react-three/drei";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Html, OrbitControls, PerformanceMonitor, PointerLockControls, Stars, useGLTF } from "@react-three/drei";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MutableRefObject, PointerEvent as ReactPointerEvent } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -946,6 +946,47 @@ function AlienFauna({seed,temperature}:{seed:number;temperature:number|null|unde
  return <>{creatures.map(creature=><FaunaCreature key={creature.index} {...creature} tint={tint} glow={glow}/>)}</>;
 }
 
+
+type PolyHavenAsset = { id: string; model: string; scale?: [number, number]; role?: string };
+function PolyHavenAssetModel({ asset, position, rotation, scale }: { asset: PolyHavenAsset; position: THREE.Vector3; rotation: THREE.Quaternion; scale: number }) {
+ const { scene } = useGLTF(asset.model);
+ const model = useMemo(() => {
+  const clone = scene.clone(true);
+  clone.traverse((object) => {
+   if (object instanceof THREE.Mesh) {
+    object.castShadow = true;
+    object.receiveShadow = true;
+   }
+  });
+  return clone;
+ }, [scene]);
+ return <group position={position} quaternion={rotation} scale={scale}><primitive object={model}/></group>;
+}
+function PolyHavenSurfaceAssets({ seed }: { seed: number }) {
+ const [assets, setAssets] = useState<PolyHavenAsset[]>([]);
+ useEffect(() => {
+  const controller = new AbortController();
+  fetch("/assets/polyhaven/catalog.json", { signal: controller.signal })
+   .then((response) => response.ok ? response.json() : [])
+   .then((value: unknown) => { if (Array.isArray(value)) setAssets(value.filter((item): item is PolyHavenAsset => !!item && typeof item === "object" && typeof (item as PolyHavenAsset).id === "string" && typeof (item as PolyHavenAsset).model === "string")); })
+   .catch(() => undefined);
+  return () => controller.abort();
+ }, []);
+ const placements = useMemo(() => {
+  let state = (seed * 65537 + 7919) % 2147483647;
+  const random = () => { state = (state * 16807) % 2147483647; return (state - 1) / 2147483646; };
+  return assets.map((asset, index) => {
+   const angle = random() * Math.PI * 2;
+   const distance = 15 + random() * 62;
+   const x = Math.cos(angle) * distance;
+   const z = -18 + Math.sin(angle) * distance;
+   const range = asset.scale ?? [0.7, 1.8];
+   return { asset, position: surfacePoint(x, z, seed, 0.02), rotation: surfaceFrame(x, z), scale: THREE.MathUtils.lerp(range[0], range[1], random()) * (asset.role === "large-boulder" ? 0.8 : 0.55), key: asset.id || String(index) };
+  });
+ }, [assets, seed]);
+ return <><Html fullscreen>{placements.length > 0 && <div aria-label="3D asset attribution" style={{ position: "fixed", left: 14, bottom: 12, zIndex: 5, padding: "5px 9px", borderRadius: 8, background: "rgba(5,12,22,.58)", color: "rgba(220,237,248,.72)", fontSize: 10, letterSpacing: ".04em", pointerEvents: "none" }}>3D assets: Poly Haven · CC0</div>}</Html>{placements.map((item) => <PolyHavenAssetModel key={item.key} asset={item.asset} position={item.position} rotation={item.rotation} scale={item.scale}/>)}</>;
+}
+
 function PlanetSurface({planet,moveStick,lookStick,sprint,jetpack,language,onBoardShip}:{planet:Exoplanet;moveStick:MutableRefObject<StickInput>;lookStick:MutableRefObject<StickInput>;sprint:MutableRefObject<boolean>;jetpack:MutableRefObject<boolean>;language:"en"|"pt";onBoardShip:()=>void}){
  const camera=useThree(state=>state.camera),canvas=useThree(state=>state.gl.domElement),keys=useRef(new Set<string>()),astronaut=useRef<THREE.Group>(null),yaw=useRef(0),pitch=useRef(0),lookPointer=useRef<number|null>(null),lastPointer=useRef({x:0,y:0});
  const [nearbyObject,setNearbyObject]=useState<string|null>(null),[openedObject,setOpenedObject]=useState<string|null>(null),[recoveredItems,setRecoveredItems]=useState<string[]>([]),[nearbyShip,setNearbyShip]=useState(false),[jetpackFuel,setJetpackFuel]=useState(100);
@@ -992,7 +1033,7 @@ wasJetpackActive.current=jetpackActive;const altitude=Math.max(0,p.position.leng
 const coords=(()=>{const lat=Math.asin(THREE.MathUtils.clamp(radial.y,-1,1)),lon=Math.atan2(radial.x,radial.z);return{x:lon*SURFACE_RADIUS*Math.max(.2,Math.cos(lat)),z:lat*SURFACE_RADIUS}})();p.quaternion.copy(surfaceFrame(coords.x,coords.z));p.rotateY(-yaw.current);
 const gait=moving?Math.sin(Date.now()*.012*(isSprinting?1.5:1))*.58:0;if(leftLeg.current)leftLeg.current.rotation.x=gait;if(rightLeg.current)rightLeg.current.rotation.x=-gait;if(leftArm.current)leftArm.current.rotation.x=-gait*.72;if(rightArm.current)rightArm.current.rotation.x=gait*.72;
 const desired=p.position.clone().addScaledVector(radial,3.05).addScaledVector(forward,-7.2);camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.up.copy(radial);camera.lookAt(p.position.clone().addScaledVector(radial,1.35).addScaledVector(view,5))}});
- return <><Html fullscreen><div className="jetpack-status-hud" aria-label={language==="pt"?"Combustível do jetpack":"Jetpack fuel"}><span>JETPACK</span><strong>{Math.round(jetpackFuel)}%</strong><i><b style={{width:`${jetpackFuel}%`}}/></i></div></Html><color attach="background" args={["#070d18"]}/><fog attach="fog" args={["#0b1725",48,205]}/><ambientLight intensity={.24} color="#a8c6e8"/><hemisphereLight args={["#b9d9f3","#302d2b",.48]}/><directionalLight position={[-110,82,-145]} intensity={3.1} color="#fff0d6" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-near={1} shadow-camera-far={260} shadow-camera-left={-125} shadow-camera-right={125} shadow-camera-top={125} shadow-camera-bottom={-125} shadow-bias={-.00012}/><mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color={typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?"#b6e4ff":typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?"#ff9b72":"#ffd8a1"}/></mesh><Stars radius={190} depth={90} count={3000} factor={4} saturation={.25} fade speed={.12}/><SurfaceWorldEnvironment seed={seed} temperature={planet.pl_eqt}/><AlienFauna seed={seed} temperature={planet.pl_eqt}/><mesh geometry={geometry} receiveShadow castShadow material={surfaceMaterial}/><PlanetAtmosphere temperature={planet.pl_eqt}/><SurfaceGeology seed={seed}/>{rocks.map((rock,i)=><mesh key={i} position={surfacePoint(rock.x,rock.z,seed,rock.scale*.42).toArray()} quaternion={surfaceFrame(rock.x,rock.z).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.1,rock.rotation,.12)))} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}
+ return <><Html fullscreen><div className="jetpack-status-hud" aria-label={language==="pt"?"Combustível do jetpack":"Jetpack fuel"}><span>JETPACK</span><strong>{Math.round(jetpackFuel)}%</strong><i><b style={{width:`${jetpackFuel}%`}}/></i></div></Html><color attach="background" args={["#070d18"]}/><fog attach="fog" args={["#0b1725",48,205]}/><ambientLight intensity={.24} color="#a8c6e8"/><hemisphereLight args={["#b9d9f3","#302d2b",.48]}/><directionalLight position={[-110,82,-145]} intensity={3.1} color="#fff0d6" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-near={1} shadow-camera-far={260} shadow-camera-left={-125} shadow-camera-right={125} shadow-camera-top={125} shadow-camera-bottom={-125} shadow-bias={-.00012}/><mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color={typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?"#b6e4ff":typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?"#ff9b72":"#ffd8a1"}/></mesh><Stars radius={190} depth={90} count={3000} factor={4} saturation={.25} fade speed={.12}/><SurfaceWorldEnvironment seed={seed} temperature={planet.pl_eqt}/><AlienFauna seed={seed} temperature={planet.pl_eqt}/><mesh geometry={geometry} receiveShadow castShadow material={surfaceMaterial}/><PlanetAtmosphere temperature={planet.pl_eqt}/><SurfaceGeology seed={seed}/><Suspense fallback={null}><PolyHavenSurfaceAssets seed={seed}/></Suspense>{rocks.map((rock,i)=><mesh key={i} position={surfacePoint(rock.x,rock.z,seed,rock.scale*.42).toArray()} quaternion={surfaceFrame(rock.x,rock.z).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.1,rock.rotation,.12)))} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}
  {surfaceObjects.map(item=><group key={item.id} position={surfacePoint(item.x,item.z,seed).toArray()} quaternion={surfaceFrame(item.x,item.z)}>
   {item.kind==="placard"&&<><mesh position={[0,1.35,0]}><cylinderGeometry args={[.09,.12,2.7,10]}/><meshStandardMaterial color="#8798a7" metalness={.75} roughness={.35}/></mesh><mesh position={[0,2.35,0]}><boxGeometry args={[2.2,1.35,.16]}/><meshStandardMaterial color="#182e43" metalness={.48} roughness={.38}/></mesh><mesh position={[0,2.35,.095]}><boxGeometry args={[1.92,1.08,.025]}/><meshBasicMaterial color="#2a7894"/></mesh><mesh position={[0,2.65,.12]}><boxGeometry args={[1.25,.045,.02]}/><meshBasicMaterial color="#a8efff"/></mesh>{[-.12,-.34,-.56].map(y=><mesh key={y} position={[-.18,2.35+y,.12]}><boxGeometry args={[1.35,.025,.02]}/><meshBasicMaterial color="#8ac4d6"/></mesh>)}</>}
   {item.kind==="probe"&&<><mesh position={[0,.85,0]}><cylinderGeometry args={[.34,.42,1.35,12]}/><meshStandardMaterial color="#b5c7d4" metalness={.8} roughness={.28}/></mesh><mesh position={[0,1.58,0]}><sphereGeometry args={[.25,16,12]}/><meshStandardMaterial color="#59c8e8" metalness={.55} roughness={.18} emissive="#126080" emissiveIntensity={.5}/></mesh><mesh position={[0,2.15,0]}><cylinderGeometry args={[.025,.025,1.1,8]}/><meshStandardMaterial color="#9ab4c7" metalness={.8}/></mesh><mesh position={[-.8,.85,0]}><boxGeometry args={[.85,.08,.42]}/><meshStandardMaterial color="#4d7895" metalness={.6}/></mesh><mesh position={[.8,.85,0]}><boxGeometry args={[.85,.08,.42]}/><meshStandardMaterial color="#4d7895" metalness={.6}/></mesh></>}
