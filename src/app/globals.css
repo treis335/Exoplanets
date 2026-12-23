@@ -2493,3 +2493,22 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
   bottom:auto!important;
  }
 }
+
+
+/* Keep fullscreen reachable above the surface HUD on touch devices. */
+.scene-fullscreen-button { z-index:125!important; pointer-events:auto!important; }
+@media(max-width:760px) {
+ .universe-scene-shell.is-surface-exploration .scene-fullscreen-button {
+  top:calc(58px + env(safe-area-inset-top))!important;
+  right:calc(8px + env(safe-area-inset-right))!important;
+  left:auto!important;
+  z-index:125!important;
+  min-height:40px!important;
+  padding-inline:10px!important;
+  pointer-events:auto!important;
+ }
+ .universe-scene-shell:fullscreen.is-surface-exploration .scene-fullscreen-button,
+ .universe-scene-shell.is-pseudo-fullscreen.is-surface-exploration .scene-fullscreen-button {
+  display:inline-flex!important;
+ }
+}
