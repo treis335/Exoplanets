@@ -258,129 +258,136 @@ function TouchActionButton({label,onChange}:{label:string;onChange:(pressed:bool
 }
 type FlightTelemetry = { speed: number; verticalSpeed: number; boosting: boolean };
 
-function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint }: { onTelemetry: (telemetry: FlightTelemetry) => void; moveStick: MutableRefObject<StickInput>; lookStick: MutableRefObject<StickInput>; sprint: MutableRefObject<boolean> }) {
- const camera = useThree(state => state.camera);
- const telemetryClock = useRef(0);
- const keys = useRef(new Set<string>());
- const velocity = useRef(new THREE.Vector3());
- const movement = useRef(new THREE.Vector3());
- const forward = useRef(new THREE.Vector3());
- const right = useRef(new THREE.Vector3());
- const acceleration = useRef(new THREE.Vector3());
- useEffect(() => {
-  const pressedKeys = keys.current;
-  const currentVelocity = velocity.current;
-  camera.position.set(0, 2.2, 24);
-  camera.rotation.set(0, 0, 0);
-  camera.lookAt(0, 0, 0);
-  const down = (event: KeyboardEvent) => {
-   if (event.target instanceof HTMLElement && (/INPUT|TEXTAREA|SELECT/.test(event.target.tagName) || event.target.isContentEditable)) return;
-   if (["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","KeyZ","KeyC","Space","ShiftLeft","ShiftRight"].includes(event.code)) {
-    event.preventDefault();
-    pressedKeys.add(event.code);
-   }
+function FirstPersonFlight({ onTelemetry, moveStick, lookStick, sprint, viewMode }: { onTelemetry: (telemetry: FlightTelemetry) => void; moveStick: MutableRefObject<StickInput>; lookStick: MutableRefObject<StickInput>; sprint: MutableRefObject<boolean>; viewMode: "cockpit" | "chase" }) {
+ const camera=useThree(state=>state.camera);
+ const gl=useThree(state=>state.gl);
+ const shipModel=useRef<THREE.Group>(null);
+ const cockpit=useRef<THREE.Group>(null);
+ const telemetryClock=useRef(0);
+ const keys=useRef(new Set<string>());
+ const shipPosition=useRef(new THREE.Vector3(0,2.2,24));
+ const shipRotation=useRef(new THREE.Euler(0,0,0,"YXZ"));
+ const velocity=useRef(new THREE.Vector3());
+ const movement=useRef(new THREE.Vector3());
+ const forward=useRef(new THREE.Vector3());
+ const right=useRef(new THREE.Vector3());
+ const acceleration=useRef(new THREE.Vector3());
+ const quaternion=useRef(new THREE.Quaternion());
+ const flameLeft=useRef<THREE.Mesh>(null),flameRight=useRef<THREE.Mesh>(null);
+ const flameMaterial=useRef<THREE.MeshBasicMaterial>(null);
+ const [boosting,setBoosting]=useState(false);
+ useEffect(()=>{
+  const pressed=keys.current;
+  camera.position.copy(shipPosition.current);
+  camera.rotation.set(0,0,0);
+  const down=(event:KeyboardEvent)=>{
+   if(event.target instanceof HTMLElement&&(/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)||event.target.isContentEditable))return;
+   if(["KeyW","KeyA","KeyS","KeyD","KeyQ","KeyE","KeyZ","KeyC","Space","ShiftLeft","ShiftRight"].includes(event.code)){event.preventDefault();pressed.add(event.code)}
   };
-  const up = (event: KeyboardEvent) => pressedKeys.delete(event.code);
-  const clear = () => pressedKeys.clear();
-  window.addEventListener("keydown", down, { passive: false });
-  window.addEventListener("keyup", up);
-  window.addEventListener("blur", clear);
-  return () => {
-   window.removeEventListener("keydown", down);
-   window.removeEventListener("keyup", up);
-   window.removeEventListener("blur", clear);
-   pressedKeys.clear();
-   currentVelocity.set(0, 0, 0);
+  const up=(event:KeyboardEvent)=>pressed.delete(event.code);
+  const clear=()=>pressed.clear();
+  const mouse=(event:MouseEvent)=>{
+   if(!document.pointerLockElement)return;
+   shipRotation.current.y-=event.movementX*.0018;
+   shipRotation.current.x=THREE.MathUtils.clamp(shipRotation.current.x-event.movementY*.0015,-1.12,1.12);
   };
- }, [camera]);
- useFrame((_, rawDelta) => {
-  const delta = Math.min(rawDelta, .05);
-  const input = keys.current;
-
-  // Touch steering and pointer-lock look feed the same ship attitude.
-  camera.rotation.order = "YXZ";
-  camera.rotation.y -= lookStick.current.x * delta * 1.45;
-  camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - lookStick.current.y * delta * 1.2, -1.12, 1.12);
-  camera.updateMatrixWorld();
-
-  forward.current.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
-  right.current.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
-  movement.current.set(0, 0, 0);
-  if (input.has("KeyW")) movement.current.add(forward.current);
-  if (input.has("KeyS")) movement.current.sub(forward.current);
-  if (input.has("KeyD")) movement.current.add(right.current);
-  if (input.has("KeyA")) movement.current.sub(right.current);
-  movement.current.addScaledVector(right.current, moveStick.current.x);
-  movement.current.addScaledVector(forward.current, -moveStick.current.y);
-  if (input.has("KeyE")) movement.current.y += 1;
-  if (input.has("KeyQ")) movement.current.y -= 1;
-
-  const boosting = input.has("ShiftLeft") || input.has("ShiftRight") || sprint.current;
-  const braking = input.has("Space");
-  if (movement.current.lengthSq() > 1) movement.current.normalize();
-  const thrust = boosting ? 15 : 7.5;
-  acceleration.current.copy(movement.current).multiplyScalar(thrust);
-  velocity.current.addScaledVector(acceleration.current, delta);
-
-  // Space engages the retro-thrusters; releasing the controls preserves drift.
-  velocity.current.multiplyScalar(Math.exp(-(braking ? 5.8 : .105) * delta));
-  const maxSpeed = boosting ? 32 : 17;
-  if (velocity.current.length() > maxSpeed) velocity.current.setLength(maxSpeed);
-  camera.position.addScaledVector(velocity.current, delta);
-
-  telemetryClock.current += delta;
-  if (telemetryClock.current >= .12) {
-   telemetryClock.current = 0;
-   onTelemetry({
-    speed: velocity.current.length(),
-    verticalSpeed: velocity.current.y,
-    boosting,
-   });
+  window.addEventListener("keydown",down,{passive:false});
+  window.addEventListener("keyup",up);
+  window.addEventListener("blur",clear);
+  document.addEventListener("mousemove",mouse);
+  return()=>{
+   window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);
+   window.removeEventListener("blur",clear);document.removeEventListener("mousemove",mouse);
+   pressed.clear();velocity.current.set(0,0,0);
+  };
+ },[camera]);
+ useEffect(()=>{if(cockpit.current)cockpit.current.visible=viewMode==="cockpit"},[viewMode]);
+ useFrame((_,rawDelta)=>{
+  const dt=Math.min(rawDelta,.05),input=keys.current;
+  shipRotation.current.y-=lookStick.current.x*dt*1.45;
+  shipRotation.current.x=THREE.MathUtils.clamp(shipRotation.current.x-lookStick.current.y*dt*1.2,-1.12,1.12);
+  quaternion.current.setFromEuler(shipRotation.current);
+  forward.current.set(0,0,-1).applyQuaternion(quaternion.current).normalize();
+  right.current.set(1,0,0).applyQuaternion(quaternion.current).normalize();
+  movement.current.set(0,0,0);
+  if(input.has("KeyW"))movement.current.add(forward.current);
+  if(input.has("KeyS"))movement.current.sub(forward.current);
+  if(input.has("KeyD"))movement.current.add(right.current);
+  if(input.has("KeyA"))movement.current.sub(right.current);
+  movement.current.addScaledVector(right.current,moveStick.current.x);
+  movement.current.addScaledVector(forward.current,-moveStick.current.y);
+  if(input.has("KeyE"))movement.current.y+=1;
+  if(input.has("KeyQ"))movement.current.y-=1;
+  const isBoosting=input.has("ShiftLeft")||input.has("ShiftRight")||sprint.current;
+  const braking=input.has("Space");
+  if(movement.current.lengthSq()>1)movement.current.normalize();
+  acceleration.current.copy(movement.current).multiplyScalar(isBoosting?15:7.5);
+  velocity.current.addScaledVector(acceleration.current,dt);
+  velocity.current.multiplyScalar(Math.exp(-(braking?5.8:.105)*dt));
+  const maxSpeed=isBoosting?32:17;
+  if(velocity.current.length()>maxSpeed)velocity.current.setLength(maxSpeed);
+  shipPosition.current.addScaledVector(velocity.current,dt);
+  const lateral=THREE.MathUtils.clamp(movement.current.dot(right.current),-1,1);
+  const manualRoll=(input.has("KeyC")?1:0)-(input.has("KeyZ")?1:0);
+  const bank=THREE.MathUtils.clamp(-lateral*.34-lookStick.current.x*.12+manualRoll*.28,-.48,.48);
+  shipRotation.current.z=THREE.MathUtils.damp(shipRotation.current.z,bank,2.8,dt);
+  quaternion.current.setFromEuler(shipRotation.current);
+  if(shipModel.current){shipModel.current.position.copy(shipPosition.current);shipModel.current.quaternion.copy(quaternion.current)}
+  if(viewMode==="cockpit"){
+   camera.position.copy(shipPosition.current);
+   camera.quaternion.copy(quaternion.current);
+  }else{
+   camera.position.copy(shipPosition.current).addScaledVector(forward.current,-9).add(new THREE.Vector3(0,3.1,0));
+   camera.lookAt(shipPosition.current.clone().addScaledVector(forward.current,2.2));
+   camera.rotateZ(shipRotation.current.z*.55);
   }
-
-  // Banking follows lateral thrust and the look joystick, with manual roll on Z/C.
-  const lateral = THREE.MathUtils.clamp(movement.current.dot(right.current), -1, 1);
-  const manualRoll = (input.has("KeyC") ? 1 : 0) - (input.has("KeyZ") ? 1 : 0);
-  const bank = THREE.MathUtils.clamp(-lateral * .34 - lookStick.current.x * .12 + manualRoll * .28, -.48, .48);
-  camera.rotation.z = THREE.MathUtils.damp(camera.rotation.z, bank, 2.8, delta);
+  if(flameLeft.current&&flameRight.current){
+   const pulse=.82+Math.sin(performance.now()*.018)*.13;
+   const scale=isBoosting?2.3:1;
+   flameLeft.current.scale.set(1,scale*pulse,scale*pulse);
+   flameRight.current.scale.set(1,scale*pulse,scale*pulse);
+  }
+  if(flameMaterial.current)flameMaterial.current.opacity=isBoosting?.82:.48;
+  if(boosting!==isBoosting)setBoosting(isBoosting);
+  telemetryClock.current+=dt;
+  if(telemetryClock.current>=.12){telemetryClock.current=0;onTelemetry({speed:velocity.current.length(),verticalSpeed:velocity.current.y,boosting:isBoosting})}
  });
- const cockpit = useRef<THREE.Group>(null);
- useEffect(() => {
-  const frame = cockpit.current;
-  if (!frame) return;
-  camera.add(frame);
-  return () => { camera.remove(frame); };
- }, [camera]);
- return <><PointerLockControls /><group ref={cockpit} position={[0,-1.12,-1.92]}>
-  {/* Panoramic canopy frame: the open centre keeps the universe clearly visible. */}
-  <mesh position={[0,1.48,-.18]}><boxGeometry args={[3.55,.13,.22]}/><meshStandardMaterial color="#17283c" metalness={.9} roughness={.24}/></mesh>
-  <mesh position={[-1.76,.62,-.18]} rotation={[0,0,-.12]}><boxGeometry args={[.14,1.78,.24]}/><meshStandardMaterial color="#1b3048" metalness={.88} roughness={.25}/></mesh>
-  <mesh position={[1.76,.62,-.18]} rotation={[0,0,.12]}><boxGeometry args={[.14,1.78,.24]}/><meshStandardMaterial color="#1b3048" metalness={.88} roughness={.25}/></mesh>
-  <mesh position={[0,-.26,-.12]}><boxGeometry args={[3.5,.16,.24]}/><meshStandardMaterial color="#1b3048" metalness={.88} roughness={.25}/></mesh>
-  <mesh position={[-1.68,.22,-.045]}><boxGeometry args={[.018,1.05,.018]}/><meshBasicMaterial color="#57dfff"/></mesh>
-  <mesh position={[1.68,.22,-.045]}><boxGeometry args={[.018,1.05,.018]}/><meshBasicMaterial color="#57dfff"/></mesh>
-  {/* Deep wraparound dashboard and instrument hood. */}
-  <mesh position={[0,-.56,.04]} rotation={[-.12,0,0]}><boxGeometry args={[3.7,.58,.72]}/><meshStandardMaterial color="#101c2c" metalness={.82} roughness={.3}/></mesh>
-  <mesh position={[0,-.29,-.23]} rotation={[-.12,0,0]}><boxGeometry args={[2.75,.12,.12]}/><meshStandardMaterial color="#263d55" metalness={.8} roughness={.26}/></mesh>
-  <mesh position={[0,-.28,-.155]}><boxGeometry args={[1.55,.025,.018]}/><meshBasicMaterial color="#68e8ff"/></mesh>
-  {/* Main navigation display and two side telemetry screens. */}
-  <mesh position={[0,-.08,-.24]} rotation={[-.18,0,0]}><boxGeometry args={[1.02,.43,.045]}/><meshStandardMaterial color="#071522" metalness={.55} roughness={.22} emissive="#075078" emissiveIntensity={.55}/></mesh>
-  <mesh position={[-1.12,-.16,-.02]} rotation={[-.28,0,.08]}><boxGeometry args={[.66,.35,.055]}/><meshStandardMaterial color="#081724" metalness={.5} roughness={.25} emissive="#063b55" emissiveIntensity={.48}/></mesh>
-  <mesh position={[1.12,-.16,-.02]} rotation={[-.28,0,-.08]}><boxGeometry args={[.66,.35,.055]}/><meshStandardMaterial color="#081724" metalness={.5} roughness={.25} emissive="#063b55" emissiveIntensity={.48}/></mesh>
-  <mesh position={[0,-.075,-.207]}><boxGeometry args={[.72,.012,.008]}/><meshBasicMaterial color="#79edff"/></mesh>
-  <mesh position={[-1.12,-.16,.012]}><boxGeometry args={[.43,.012,.008]}/><meshBasicMaterial color="#58cfff"/></mesh>
-  <mesh position={[1.12,-.16,.012]}><boxGeometry args={[.43,.012,.008]}/><meshBasicMaterial color="#58cfff"/></mesh>
-  {/* Central flight stick and illuminated control rails. */}
-  <mesh position={[0,-.73,.27]}><cylinderGeometry args={[.045,.075,.42,16]}/><meshStandardMaterial color="#526d87" metalness={.9} roughness={.24}/></mesh>
-  <mesh position={[0,-.51,.27]}><sphereGeometry args={[.105,20,16]}/><meshStandardMaterial color="#263f58" metalness={.86} roughness={.22}/></mesh>
-  <mesh position={[0,-.51,.36]}><sphereGeometry args={[.025,12,12]}/><meshBasicMaterial color="#7cecff"/></mesh>
-  <mesh position={[-1.48,-.52,.25]}><boxGeometry args={[.018,.22,.018]}/><meshBasicMaterial color="#51cbea"/></mesh>
-  <mesh position={[1.48,-.52,.25]}><boxGeometry args={[.018,.22,.018]}/><meshBasicMaterial color="#51cbea"/></mesh>
-  <mesh position={[0,-.87,.27]}><boxGeometry args={[2.4,.018,.018]}/><meshBasicMaterial color="#5bd9f5"/></mesh>
-  <pointLight position={[0,-.42,-.05]} color="#36cfff" intensity={.7} distance={2.8}/>
- </group></>;
+ return <>
+  <PointerLockControls />
+  <group ref={shipModel} visible={viewMode==="chase"}>
+   {/* Exterior hull: layered alloy fuselage, swept wings, canopy and engine nacelles. */}
+   <mesh rotation={[Math.PI/2,0,0]} castShadow receiveShadow><cylinderGeometry args={[.43,.31,3.25,12,1]}/><meshStandardMaterial color="#aebfce" metalness={.82} roughness={.28}/></mesh>
+   <mesh position={[0,0,-1.82]} rotation={[-Math.PI/2,0,0]} castShadow><coneGeometry args={[.42,1.35,12]}/><meshStandardMaterial color="#dce8f1" metalness={.72} roughness={.24}/></mesh>
+   <mesh position={[0,.18,-.56]} scale={[.32,.27,.68]}><sphereGeometry args={[1,28,20]}/><meshPhysicalMaterial color="#6edfff" metalness={.22} roughness={.1} transmission={.28} transparent opacity={.88} clearcoat={1}/></mesh>
+   <mesh position={[0,-.17,.48]} rotation={[0,0,Math.PI]}><coneGeometry args={[.32,.9,8]}/><meshStandardMaterial color="#425a70" metalness={.85} roughness={.3}/></mesh>
+   {[-1,1].map(side=><group key={side} position={[side*.38,0,.12]} rotation={[0,side*.02,side*-.06]}>
+    <mesh position={[side*.72,0,.18]} rotation={[0,side*.08,0]} castShadow><boxGeometry args={[1.62,.105,1.72]}/><meshStandardMaterial color="#657f96" metalness={.78} roughness={.32}/></mesh>
+    <mesh position={[side*1.02,.065,.12]}><boxGeometry args={[.92,.018,.08]}/><meshBasicMaterial color="#64dfff"/></mesh>
+    <mesh position={[side*.62,.02,1.02]} rotation={[0,0,side*.22]}><boxGeometry args={[.22,.42,.68]}/><meshStandardMaterial color="#344d64" metalness={.8} roughness={.3}/></mesh>
+   </group>)}
+   {[-.25,.25].map((x,i)=><group key={i} position={[x,-.02,1.42]}>
+    <mesh rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.2,.24,.42,20]}/><meshStandardMaterial color="#26394d" metalness={.9} roughness={.2}/></mesh>
+    <mesh ref={i===0?flameLeft:flameRight} position={[0,0,1.04]} rotation={[-Math.PI/2,0,0]}><coneGeometry args={[.16,1.8,16,1,true]}/><meshBasicMaterial ref={flameMaterial} color="#58dfff" transparent opacity={.48} side={THREE.DoubleSide} depthWrite={false}/></mesh>
+    <mesh position={[0,0,.24]}><torusGeometry args={[.17,.035,8,24]}/><meshBasicMaterial color="#8cecff"/></mesh>
+   </group>)}
+   <mesh position={[0,.29,-.86]}><sphereGeometry args={[.055,12,12]}/><meshStandardMaterial color="#ff9d67" emissive="#ff6d36" emissiveIntensity={2}/></mesh>
+   <pointLight position={[0,0,2]} color="#43cfff" intensity={boosting?5:2} distance={9}/>
+  </group>
+  <group ref={cockpit} position={[0,-1.12,-1.92]}>
+   <mesh position={[0,1.48,-.18]}><boxGeometry args={[3.55,.13,.22]}/><meshStandardMaterial color="#17283c" metalness={.9} roughness={.24}/></mesh>
+   <mesh position={[-1.76,.62,-.18]} rotation={[0,0,-.12]}><boxGeometry args={[.14,1.78,.24]}/><meshStandardMaterial color="#1b3048" metalness={.88} roughness={.25}/></mesh>
+   <mesh position={[1.76,.62,-.18]} rotation={[0,0,.12]}><boxGeometry args={[.14,1.78,.24]}/><meshStandardMaterial color="#1b3048" metalness={.88} roughness={.25}/></mesh>
+   <mesh position={[0,-.26,-.12]}><boxGeometry args={[3.5,.16,.24]}/><meshStandardMaterial color="#1b3048" metalness={.88} roughness={.25}/></mesh>
+   <mesh position={[0,-.56,.04]} rotation={[-.12,0,0]}><boxGeometry args={[3.7,.58,.72]}/><meshStandardMaterial color="#101c2c" metalness={.82} roughness={.3}/></mesh>
+   <mesh position={[0,-.08,-.24]} rotation={[-.18,0,0]}><boxGeometry args={[1.02,.43,.045]}/><meshStandardMaterial color="#071522" metalness={.55} roughness={.22} emissive="#075078" emissiveIntensity={.55}/></mesh>
+   <mesh position={[-1.12,-.16,-.02]} rotation={[-.28,0,.08]}><boxGeometry args={[.66,.35,.055]}/><meshStandardMaterial color="#081724" emissive="#063b55" emissiveIntensity={.48}/></mesh>
+   <mesh position={[1.12,-.16,-.02]} rotation={[-.28,0,-.08]}><boxGeometry args={[.66,.35,.055]}/><meshStandardMaterial color="#081724" emissive="#063b55" emissiveIntensity={.48}/></mesh>
+   <mesh position={[0,-.73,.27]}><cylinderGeometry args={[.045,.075,.42,16]}/><meshStandardMaterial color="#526d87" metalness={.9}/></mesh>
+   <mesh position={[0,-.51,.27]}><sphereGeometry args={[.105,20,16]}/><meshStandardMaterial color="#263f58" metalness={.86}/></mesh>
+   <mesh position={[0,-.42,-.05]}><pointLight color="#36cfff" intensity={.7} distance={2.8}/></mesh>
+  </group>
+ </>;
 }
-
 function CinematicNebula() {
  const material=useRef<THREE.ShaderMaterial>(null);
  useFrame(({clock})=>{if(material.current)material.current.uniforms.uTime.value=clock.elapsedTime});
