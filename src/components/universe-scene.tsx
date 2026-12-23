@@ -4,14 +4,14 @@ import { Html, OrbitControls, Stars } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { Eye, EyeOff, Orbit, Pause, Play, Sparkles, X } from "lucide-react";
+import { Eye, EyeOff, Orbit, Pause, Play, RotateCcw, Sparkles, X } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
 
 type Props = { planet: Exoplanet | null; planets: Exoplanet[]; visitedHosts: string[]; language: "en" | "pt"; onSelect?: (planet: Exoplanet) => void };
 type SystemPlanet = Pick<Exoplanet,"pl_name"|"hostname"|"pl_rade"|"pl_orbper"|"pl_orbsmax"|"pl_bmasse"|"pl_eqt">;
 const text = {
- en:{galaxy:"Star map",systemMode:"System",galaxyMode:"Galaxy",mapped:"mapped systems",projection:"3D galactic projection · distances compressed for visibility",system:"Planetary system",reference:"Deep-space view",referenceNote:"Catalogue unavailable · showing an uncharted deep-space view instead of sample planets",worlds:"worlds",auto:"Auto orbit",pause:"Pause",orbits:"Orbit paths",hidden:"Paths hidden",drag:"Drag · Zoom · Select",scale:"Orbital spacing is logarithmic; missing distances and orbital animation are illustrative. Temperature tint is a visual cue, not observed surface colour.",noRadius:"Radius unavailable"},
- pt:{galaxy:"Mapa estelar",systemMode:"Sistema",galaxyMode:"Galáxia",mapped:"sistemas mapeados",projection:"Projeção galáctica 3D · distâncias comprimidas para visualização",system:"Sistema planetário",reference:"Vista do espaço profundo",referenceNote:"Catálogo indisponível · a mostrar uma região espacial por mapear, sem planetas de exemplo",worlds:"mundos",auto:"Órbita automática",pause:"Pausar",orbits:"Órbitas",hidden:"Órbitas ocultas",drag:"Arrasta · Amplia · Seleciona",scale:"O espaçamento orbital usa escala logarítmica; distâncias em falta e animação são ilustrativas. A cor sugere temperatura, não é uma cor observada da superfície.",noRadius:"Raio indisponível"}
+ en:{galaxy:"Star map",systemMode:"System",galaxyMode:"Galaxy",mapped:"mapped systems",projection:"3D galactic projection · distances compressed for visibility",system:"Planetary system",reference:"Deep-space view",referenceNote:"Catalogue unavailable · showing an uncharted deep-space view instead of sample planets",worlds:"worlds",auto:"Auto orbit",pause:"Pause",orbits:"Orbit paths",hidden:"Paths hidden",drag:"Drag · Zoom · Select",scale:"Orbital spacing is logarithmic; missing distances and orbital animation are illustrative. Temperature tint is a visual cue, not observed surface colour.",noRadius:"Radius unavailable",reset:"Reset view"},
+ pt:{galaxy:"Mapa estelar",systemMode:"Sistema",galaxyMode:"Galáxia",mapped:"sistemas mapeados",projection:"Projeção galáctica 3D · distâncias comprimidas para visualização",system:"Sistema planetário",reference:"Vista do espaço profundo",referenceNote:"Catálogo indisponível · a mostrar uma região espacial por mapear, sem planetas de exemplo",worlds:"mundos",auto:"Órbita automática",pause:"Pausar",orbits:"Órbitas",hidden:"Órbitas ocultas",drag:"Arrasta · Amplia · Seleciona",scale:"O espaçamento orbital usa escala logarítmica; distâncias em falta e animação são ilustrativas. A cor sugere temperatura, não é uma cor observada da superfície.",noRadius:"Raio indisponível",reset:"Recentrar vista"}
 };
 function makeTexture(){
  const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=512;const ctx=canvas.getContext("2d");if(!ctx)return null;
@@ -238,6 +238,7 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
 }
 export default function UniverseScene({planet,planets,visitedHosts,language,onSelect}:Props){
  const [mode,setMode]=useState<"galaxy"|"system">("galaxy");
+ const [sceneRevision,setSceneRevision]=useState(0);
  const [travelling,setTravelling]=useState(false);
  const [bridgeOpen,setBridgeOpen]=useState(false);
  const [focusedPlanet,setFocusedPlanet]=useState<Exoplanet|null>(null);
@@ -248,7 +249,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  return()=>controller.abort()},[planet?.hostname]);
  return (
   <div className="universe-scene-shell">
-   <Canvas key={mode} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : { position: [0, 3.2, 10.5], fov: 39 }} dpr={[1,1.5]} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
+   <Canvas key={`${mode}-${sceneRevision}`} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : { position: [0, 3.2, 10.5], fov: 39 }} dpr={[1,1.5]} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
     {mode === "galaxy"
      ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} onTravelStart={() => setTravelling(true)} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
      : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/>}
@@ -269,6 +270,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
    <div className="scene-mode-switch" role="group" aria-label={language === "pt" ? "Modo de exploração" : "Exploration mode"}>
     <button type="button" className={mode === "galaxy" ? "is-active" : ""} onClick={() => {setFocusedPlanet(null);setMode("galaxy")}} aria-pressed={mode === "galaxy"}><Sparkles size={13}/>{t.galaxyMode}</button>
     <button type="button" className={mode === "system" ? "is-active" : ""} onClick={() => setMode("system")} aria-pressed={mode === "system"}><Orbit size={13}/>{t.systemMode}</button>
+    <button type="button" className="scene-reset-button" onClick={() => {setFocusedPlanet(null);setSceneRevision(value => value + 1)}} disabled={travelling} aria-label={t.reset} title={t.reset}><RotateCcw size={13}/><span>{t.reset}</span></button>
    </div>
    {mode === "galaxy" && <div className="scene-fallback-note galaxy-map-note"><Sparkles size={13}/><span>{planets.length ? new Set(planets.filter(p => p.hostname && typeof p.ra === "number" && typeof p.dec === "number" && typeof p.sy_dist === "number").map(p => p.hostname)).size.toLocaleString(language === "pt" ? "pt-PT" : "en-US") + " " + t.mapped : t.referenceNote}<br/>{t.projection}</span></div>}
    {mode === "galaxy" && <div className="galaxy-progress-legend"><span><i className="is-visited"/> {language === "pt" ? "Visitados" : "Visited"}</span><span><i/> {language === "pt" ? "Por explorar" : "Unexplored"}</span></div>}
