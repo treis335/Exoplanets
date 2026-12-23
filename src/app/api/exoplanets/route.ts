@@ -12,7 +12,7 @@ function boundedInteger(value: string | null, fallback: number, min: number, max
 export async function GET(request: NextRequest) {
   try {
     const page = boundedInteger(request.nextUrl.searchParams.get("page"), 1, 1, 1000);
-    const pageSize = boundedInteger(request.nextUrl.searchParams.get("pageSize"), 100, 12, 100);
+    const pageSize = boundedInteger(request.nextUrl.searchParams.get("pageSize"), 100, 12, 1000);
     const query = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 80).toLocaleLowerCase();
     const snapshot = await readCatalogue("nasa");
     if (!Array.isArray(snapshot.records) || snapshot.records.length === 0) {
