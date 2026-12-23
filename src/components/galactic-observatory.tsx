@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Atom, BookOpen, ChevronRight, Database, Globe, Languages, Target,
-  ChevronDown, Orbit, Search, SlidersHorizontal, Sparkles, X,
+  ChevronDown, Orbit, Search, ScanLine, SlidersHorizontal, Sparkles, X,
 } from "lucide-react";
 import type { Exoplanet } from "@/lib/catalog/types";
 import StellarSystemDirectory from "@/components/stellar-system-directory";
@@ -88,15 +88,17 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   const [multiSystemVisited, setMultiSystemVisited] = useState(false);
   const [methodDiscovered, setMethodDiscovered] = useState(false);
   const [discoveredPlanets, setDiscoveredPlanets] = useState<string[]>([]);
+  const [scannedPlanets, setScannedPlanets] = useState<string[]>([]);
+  const [scanReady, setScanReady] = useState(false);
   const [codexReady, setCodexReady] = useState(false);
   const [codexFilter, setCodexFilter] = useState<"all" | "discovered">("discovered");
   const [codexLimit, setCodexLimit] = useState(24);
   const t = labels[language];
-  const missionChecks = [visitedHosts.length > 0, scienceVisited, multiSystemVisited, methodDiscovered];
+  const missionChecks = [visitedHosts.length > 0, scienceVisited, multiSystemVisited, methodDiscovered, scannedPlanets.length > 0];
   const completedMissions = missionChecks.filter(Boolean).length;
   const codexEntries = useMemo(() => planets.filter((planet) => codexFilter === "all" || discoveredPlanets.includes(planet.pl_name)), [planets, discoveredPlanets, codexFilter]);
   const visibleCodexEntries = codexEntries.slice(0, codexLimit);
-  const expeditionXp = visitedHosts.length * 120 + discoveredPlanets.length * 20 + completedMissions * 80;
+  const expeditionXp = visitedHosts.length * 120 + discoveredPlanets.length * 20 + scannedPlanets.length * 35 + completedMissions * 80;
   const expeditionLevel = Math.floor(expeditionXp / 360) + 1;
   const levelProgress = (expeditionXp % 360) / 360 * 100;
   const expeditionRank = expeditionLevel >= 6 ? (language === "pt" ? "CARTÓGRAFO CÓSMICO" : "COSMIC CARTOGRAPHER") : expeditionLevel >= 4 ? (language === "pt" ? "PIONEIRO ESTELAR" : "STELLAR PIONEER") : expeditionLevel >= 2 ? (language === "pt" ? "NAVEGADOR" : "STAR NAVIGATOR") : (language === "pt" ? "CADETE ESPACIAL" : "SPACE CADET");
@@ -127,6 +129,22 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
     } catch { /* Start with an empty discovery collection. */ }
     setCodexReady(true);
   }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("exo-scanned-worlds-v1");
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) setScannedPlanets(parsed.filter((value): value is string => typeof value === "string").slice(0, 1000));
+      }
+    } catch { /* Start with an empty scan archive. */ }
+    setScanReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!scanReady) return;
+    try { window.localStorage.setItem("exo-scanned-worlds-v1", JSON.stringify(scannedPlanets)); } catch { /* Keep scan progress in memory. */ }
+  }, [scannedPlanets, scanReady]);
 
   useEffect(() => {
     if (!codexReady) return;
@@ -294,7 +312,10 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
                 <div><small>{t.period}</small><strong>{metric(selected?.pl_orbper, language)} <i>{t.days}</i></strong></div>
               </div>
               <div className="inspector-source"><span/> {t.confirmed}</div>
-              <button className="inspector-action" onClick={() => { setScienceVisited(true); setView("science"); }}>{t.inspect}<ChevronRight size={16}/></button>
+              <button className={selected && scannedPlanets.includes(selected.pl_name) ? "inspector-scan-action is-scanned" : "inspector-scan-action"} disabled={!selected} onClick={() => { if (selected && !scannedPlanets.includes(selected.pl_name)) setScannedPlanets((current) => [...current, selected.pl_name]); }}>
+                <ScanLine size={15}/><span>{selected && scannedPlanets.includes(selected.pl_name) ? (language === "pt" ? "ANÁLISE CONCLUÍDA" : "SCAN COMPLETE") : (language === "pt" ? "ANALISAR MUNDO" : "SCAN WORLD")}</span><strong>{selected ? [selected.pl_rade,selected.pl_bmasse,selected.pl_orbper,selected.pl_orbsmax,selected.pl_eqt,selected.discoverymethod].filter((value) => value !== null && value !== undefined).length + (language === "pt" ? " parâmetros" : " data points") : "—"}</strong>
+              </button>
+              <button className="inspector-action" onClick={() => { setScienceVisited(true); setView("science"); }} disabled={!selected}>{t.inspect}<ChevronRight size={16}/></button>
             </div>
           </aside>
           <div className="system-dock">
@@ -329,14 +350,15 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
           </div>}
           {view === "missions" && <div className="workspace-content mission-board">
             <div className="mission-board-summary">
-              <div><small>{language === "pt" ? "CAMPANHA DE EXPLORAÇÃO" : "EXPLORATION CAMPAIGN"}</small><strong>{completedMissions}/4</strong><span>{language === "pt" ? "objetivos concluídos" : "objectives completed"}</span></div>
-              <div className="mission-board-progress"><span style={{width: (completedMissions / 4 * 100) + "%"}}/></div>
+              <div><small>{language === "pt" ? "CAMPANHA DE EXPLORAÇÃO" : "EXPLORATION CAMPAIGN"}</small><strong>{completedMissions}/5</strong><span>{language === "pt" ? "objetivos concluídos" : "objectives completed"}</span></div>
+              <div className="mission-board-progress"><span style={{width: (completedMissions / 5 * 100) + "%"}}/></div>
             </div>
             {[
               {done:missionChecks[0],number:"01",title:language === "pt" ? "Primeiro contacto" : "First contact",desc:language === "pt" ? "Entra num sistema estelar confirmado e inicia a tua expedição." : "Enter a confirmed star system and begin your expedition.",reward:120},
               {done:missionChecks[1],number:"02",title:language === "pt" ? "Olhar científico" : "Scientific perspective",desc:language === "pt" ? "Abre o perfil científico de um mundo e consulta as medições publicadas." : "Open a world's scientific profile and inspect its published measurements.",reward:80},
               {done:missionChecks[2],number:"03",title:language === "pt" ? "Uma família de mundos" : "A family of worlds",desc:language === "pt" ? "Explora um sistema com mais do que um planeta confirmado." : "Explore a system with more than one confirmed planet.",reward:80},
               {done:missionChecks[3],number:"04",title:language === "pt" ? "Detetive planetário" : "Planet detective",desc:language === "pt" ? "Seleciona um planeta com método de deteção registado no catálogo." : "Select a planet with a detection method recorded in the catalogue.",reward:80},
+              {done:missionChecks[4],number:"05",title:language === "pt" ? "Primeira análise" : "First scan",desc:language === "pt" ? "Executa uma análise e arquiva os parâmetros científicos disponíveis de um mundo." : "Run a scan and archive the available scientific parameters for a world.",reward:35},
             ].map((mission) => <article key={mission.number} className={mission.done ? "mission-card is-complete" : "mission-card"}>
               <span className="mission-number">{mission.done ? "✓" : mission.number}</span>
               <div className="mission-card-copy"><small>{mission.done ? (language === "pt" ? "CONCLUÍDA" : "COMPLETED") : (language === "pt" ? "OBJETIVO" : "OBJECTIVE")}</small><h2>{mission.title}</h2><p>{mission.desc}</p></div>
