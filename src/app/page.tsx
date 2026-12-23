@@ -352,7 +352,7 @@ export default function Home() {
           <h1>{t.titleA}<br /><span>{t.titleB}</span></h1>
           <p className="hero-sub">{t.hero}</p>
         </div>
-        <div className="scene-wrap"><UniverseScene planet={selected ?? null} language={language} /></div>
+        <div className="scene-wrap"><UniverseScene planet={selected ?? null} language={language} onSelect={async (planet) => { const match = planets.find((item) => item.pl_name === planet.pl_name); if (match) { setSelected(match); return; } try { const response = await fetch(`/api/exoplanets?q=${encodeURIComponent(planet.pl_name)}&page=1&pageSize=100`); if (!response.ok) { setSelected(planet); return; } const data = await response.json(); const full = (Array.isArray(data.planets) ? data.planets as Exoplanet[] : []).find((item) => item.pl_name === planet.pl_name); setSelected(full ?? planet); } catch { setSelected(planet); } }} /></div>
         <div className="scene-hint"><Orbit size={13} /> {t.drag}</div>
         <aside className="hero-panel">
           <div className="panel-kicker">{t.selected}</div>
