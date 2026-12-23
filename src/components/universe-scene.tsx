@@ -185,6 +185,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
  const camera = useThree(state => state.camera);
  const flight = useRef<{ planet: Exoplanet; from: THREE.Vector3; to: THREE.Vector3; target: THREE.Vector3; elapsed: number } | null>(null);
  const [isFlying, setIsFlying] = useState(false);
+ const [approaching, setApproaching] = useState<typeof systems[number] | null>(null);
  const systems = useMemo(() => {
   const grouped = new Map<string, Exoplanet>();
   for (const planet of planets) {
@@ -221,7 +222,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
   const positions: number[] = [];
   let seed = 739391;
   const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  for (let i = 0; i < 7200; i += 1) {
+  for (let i = 0; i < 4800; i += 1) {
    const arm = i % 4;
    const radius = 1.1 + Math.pow(random(), 0.72) * 17;
    const angle = arm * Math.PI / 2 + radius * 0.34 + (random() - 0.5) * 0.62;
@@ -242,6 +243,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
   const direction = camera.position.clone().sub(target).normalize();
   const destination = target.clone().add(direction.multiplyScalar(2.15));
   flight.current = { planet: entry.planet, from: camera.position.clone(), to: destination, target, elapsed: 0 };
+  setApproaching(entry);
   setIsFlying(true);
   onTravelStart();
  };
@@ -260,13 +262,20 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
    const destination = active.planet;
    flight.current = null;
    setIsFlying(false);
+   setApproaching(null);
    onSelect?.(destination);
   }
  });
  return <>
   <ambientLight intensity={.75}/>
-  <Stars radius={85} depth={55} count={isFlying ? 3600 : 2800} factor={isFlying ? 3.4 : 3} saturation={.25} fade speed={isFlying ? .85 : .12}/>
+  <Stars radius={85} depth={55} count={isFlying ? 2800 : 1900} factor={isFlying ? 3.4 : 3} saturation={.25} fade speed={isFlying ? .85 : .12}/>
   {isFlying && <WarpField/>}
+  {approaching && <group position={[approaching.x, approaching.y, approaching.z]}>
+   <mesh><sphereGeometry args={[.68,64,64]}/><meshStandardMaterial color={colour(approaching.planet.pl_eqt,true)} emissive={colour(approaching.planet.pl_eqt,true)} emissiveIntensity={.22} roughness={.82}/></mesh>
+   <mesh scale={1.16}><sphereGeometry args={[.68,48,48]}/><meshBasicMaterial color="#9feaff" transparent opacity={.1} side={THREE.BackSide}/></mesh>
+   <mesh rotation={[.4,.15,.2]}><torusGeometry args={[.92,.012,8,96]}/><meshBasicMaterial color="#a6dff5" transparent opacity={.38}/></mesh>
+   <pointLight color="#8fdfff" intensity={2.2} distance={8}/>
+  </group>}
   <group ref={galaxyRef} rotation={[-0.34, 0.08, 0]}>
    <points geometry={spiralGeometry}><pointsMaterial color="#8daeff" size={0.075} sizeAttenuation transparent opacity={0.72} depthWrite={false}/></points>
    <mesh><sphereGeometry args={[1.15, 32, 32]}/><meshBasicMaterial color="#b6a5ff" transparent opacity={0.075}/></mesh>
@@ -389,7 +398,7 @@ function PlanetSurface({planet}:{planet:Exoplanet}){
 export default function UniverseScene({planet,planets,visitedHosts,language,onSelect}:Props){
  const [mode,setMode]=useState<"galaxy"|"system"|"surface">("galaxy");
  const [sceneRevision,setSceneRevision]=useState(0);
- const [renderDpr,setRenderDpr]=useState(1.25);
+ const [renderDpr,setRenderDpr]=useState(1.1);
  const [travelling,setTravelling]=useState(false);
  const [flightMode,setFlightMode]=useState(false);
  const shellRef=useRef<HTMLDivElement>(null);
@@ -407,7 +416,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  return (
   <div className="universe-scene-shell" ref={shellRef}>
    <Canvas key={`${mode}-${sceneRevision}`} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : mode === "system" ? { position: [0, 3.2, 10.5], fov: 39 } : { position: [0, 2.2, 14], fov: 68 }} dpr={renderDpr} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
-    <PerformanceMonitor flipflops={2} onDecline={() => setRenderDpr(1)} onIncline={() => setRenderDpr(1.35)} onFallback={() => setRenderDpr(1)}/>
+    <PerformanceMonitor flipflops={2} onDecline={() => setRenderDpr(1)} onIncline={() => setRenderDpr(1.2)} onFallback={() => setRenderDpr(1)}/>
     {mode === "galaxy"
      ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} flightMode={flightMode} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
      : mode === "system" ? <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/> : null}
@@ -416,9 +425,9 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
    </Canvas>
    {mode === "surface" && focusedPlanet && <aside className="planet-surface-hud"><span>{language==="pt"?"ODYSSEY / EXPLORAÇÃO À SUPERFÍCIE":"ODYSSEY / SURFACE EXPLORATION"}</span><strong>{focusedPlanet.pl_name}</strong><small>{language==="pt"?"Terreno procedural artístico · não representa uma superfície observada":"Procedural artistic terrain · not an observed surface"}</small><small className="planet-surface-controls">{language==="pt"?"WASD mover · rato olhar · Shift correr · Esc libertar":"WASD move · mouse look · Shift sprint · Esc release"}</small><button type="button" onClick={()=>setMode("system")}><Orbit size={14}/>{language==="pt"?"Regressar à órbita":"Return to orbit"}</button></aside>}
    {mode === "galaxy" && !flightMode && <button type="button" className="cockpit-enter-button" onClick={enterCockpit}><Maximize2 size={14}/>{t.cockpit}</button>}
-   {mode === "galaxy" && flightMode && <><div className="cockpit-reticle" aria-hidden="true"><i/><b/></div><div className="cockpit-flight-hud"><span>ODYSSEY / MANUAL FLIGHT</span><strong>{t.flightHint}</strong><small>{t.lockHint}</small></div><button type="button" className="cockpit-exit-button" onClick={exitCockpit}><X size={14}/>{t.exitCockpit}</button></>}
+   {mode === "galaxy" && flightMode && <><div className="odyssey-cockpit-overlay" aria-hidden="true"><div className="cockpit-canopy-top"/><div className="cockpit-canopy-left"/><div className="cockpit-canopy-right"/><div className="cockpit-dashboard"><div className="cockpit-screen cockpit-screen-left"><i/><i/><i/></div><div className="cockpit-screen cockpit-screen-main"><i/><b/><i/></div><div className="cockpit-screen cockpit-screen-right"><i/><i/><i/></div><div className="cockpit-flight-stick"><i/></div><div className="cockpit-dashboard-light"/></div></div><div className="cockpit-reticle" aria-hidden="true"><i/><b/></div><div className="cockpit-flight-hud"><span>ODYSSEY / MANUAL FLIGHT</span><strong>{t.flightHint}</strong><small>{t.lockHint}</small></div><button type="button" className="cockpit-exit-button" onClick={exitCockpit}><X size={14}/>{t.exitCockpit}</button></>}
    {mode === "galaxy" && destination && !travelling && !flightMode && <aside className="galaxy-destination-card" aria-live="polite"><div className="galaxy-destination-copy"><small>{t.destination}</small><strong>{destination.planet.hostname}</strong><span>{typeof destination.planet.sy_dist === "number" ? (destination.planet.sy_dist * 3.26156).toLocaleString(language === "pt" ? "pt-PT" : "en-US",{maximumFractionDigits:1}) + " ly" : (language === "pt" ? "Distância indisponível" : "Distance unavailable")}</span></div><button type="button" onClick={destination.travel}><Sparkles size={14}/>{t.travel}</button><button type="button" className="galaxy-destination-close" onClick={() => { setDestination(null); }} aria-label={language === "pt" ? "Cancelar destino" : "Clear destination"}><X size={15}/></button></aside>}
-   {travelling && <div className="space-travel-overlay" role="status" aria-live="polite"><div className="travel-warp-lines"/><div className="travel-core"><span className="travel-orbit"><i/></span><Sparkles size={20}/><strong>{language === "pt" ? "SALTO INTERESTELAR" : "INTERSTELLAR JUMP"}</strong><small>{language === "pt" ? "A ODYSSEY está a aproximar-se do destino" : "ODYSSEY is approaching your destination"}</small><span className="travel-progress"><i/></span></div></div>}
+   {travelling && <div className="planet-approach-status" role="status" aria-live="polite"><span/><strong>{language === "pt" ? "APROXIMAÇÃO PLANETÁRIA" : "PLANETARY APPROACH"}</strong><small>{language === "pt" ? "Aproximação visual contínua" : "Continuous visual approach"}</small></div>}
    {mode !== "surface" && <button type="button" className={bridgeOpen ? "odyssey-bridge-trigger is-active" : "odyssey-bridge-trigger"} onClick={() => setBridgeOpen(value => !value)} aria-expanded={bridgeOpen} aria-controls="odyssey-bridge-panel"><Sparkles size={13}/><span>{language === "pt" ? "PONTE DE COMANDO" : "MISSION BRIDGE"}</span><i/></button>}
    {mode !== "surface" && bridgeOpen && <aside id="odyssey-bridge-panel" className="odyssey-bridge-panel" aria-label={language === "pt" ? "Ponte de comando" : "Mission bridge"}>
     <div className="odyssey-bridge-heading"><span><small>ODYSSEY / 01</small><strong>{language === "pt" ? "Ponte de comando" : "Mission bridge"}</strong></span><button type="button" onClick={() => setBridgeOpen(false)} aria-label={language === "pt" ? "Fechar ponte de comando" : "Close mission bridge"}><X size={15}/></button></div>
