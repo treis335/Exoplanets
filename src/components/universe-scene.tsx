@@ -42,16 +42,40 @@ function makePlanetTexture(item:Pick<SystemPlanet,"pl_name"|"pl_eqt"|"pl_rade">)
    ctx.fillStyle="rgba(255,224,185,.12)";ctx.fill();
   }
  }else{
-  for(let i=0;i<190;i++){
-   const x=random()*768,y=random()*384,rx=3+random()*24,ry=2+random()*12;
-   ctx.beginPath();ctx.ellipse(x,y,rx,ry,random()*Math.PI,0,Math.PI*2);
-   ctx.fillStyle=i%2?"rgba(9,18,29,.14)":"rgba(244,219,177,.13)";ctx.fill();
-   ctx.beginPath();ctx.ellipse(x-rx*.18,y-ry*.2,rx*.72,ry*.68,0,Math.PI,Math.PI*2);
-   ctx.strokeStyle="rgba(255,236,205,.12)";ctx.lineWidth=1.5;ctx.stroke();
+  const width=384,height=192,image=ctx.createImageData(width,height);
+  const grids=[new Float32Array(17*9),new Float32Array(33*17),new Float32Array(65*33),new Float32Array(129*65)];
+  const sizes=[17,33,65,129];
+  for(let g=0;g<grids.length;g++)for(let i=0;i<grids[g].length;i++)grids[g][i]=random();
+  const smooth=(v:number)=>v*v*(3-2*v);
+  const field=(x:number,y:number,g:number)=>{
+   const size=sizes[g],gx=x*(size-1),gy=y*(Math.ceil(size/2)-1),ix=Math.floor(gx),iy=Math.floor(gy),fx=smooth(gx-ix),fy=smooth(gy-iy),h=Math.ceil(size/2);
+   const at=(a:number,b:number)=>grids[g][(Math.min(h-1,b)*size+((a%size)+size)%size)];
+   return THREE.MathUtils.lerp(THREE.MathUtils.lerp(at(ix,iy),at(ix+1,iy),fx),THREE.MathUtils.lerp(at(ix,iy+1),at(ix+1,iy+1),fx),fy);
+  };
+  const parse=(hex:string)=>({r:parseInt(hex.slice(1,3),16),g:parseInt(hex.slice(3,5),16),b:parseInt(hex.slice(5,7),16)});
+  const stops=[parse(deep),parse(mid),parse(high),parse(light)];
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const u=x/width,v=y/height;
+   const n=field(u,v,0)*.46+field(u,v,1)*.27+field(u,v,2)*.17+field(u,v,3)*.1;
+   const ridge=1-Math.abs(n-.5)*2;
+   const h=THREE.MathUtils.clamp((n-.28)*2.65+ridge*.08,0,1);
+   const band=h<.34?0:h<.68?1:2;
+   const blend=THREE.MathUtils.smoothstep(h,band===0?.04:band===1?.34:.68,band===0?.34:band===1?.68:1);
+   const a=stops[band],b=stops[band+1],shade=.76+n*.34;
+   const index=(y*width+x)*4;
+   image.data[index]=Math.round(THREE.MathUtils.lerp(a.r,b.r,blend)*shade);
+   image.data[index+1]=Math.round(THREE.MathUtils.lerp(a.g,b.g,blend)*shade);
+   image.data[index+2]=Math.round(THREE.MathUtils.lerp(a.b,b.b,blend)*shade);
+   image.data[index+3]=255;
   }
-  for(let i=0;i<1200;i++){
-   ctx.fillStyle=random()>.5?"rgba(10,18,28,.12)":"rgba(255,231,197,.09)";
-   ctx.fillRect(random()*768,random()*384,1+random()*3,1+random()*2);
+  const terrain=document.createElement("canvas");terrain.width=width;terrain.height=height;
+  const terrainContext=terrain.getContext("2d");
+  if(terrainContext){terrainContext.putImageData(image,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(terrain,0,0,768,384)}
+  for(let i=0;i<115;i++){
+   const x=random()*768,y=random()*384,rx=2+random()*18,ry=rx*(.5+random()*.4);
+   const crater=ctx.createRadialGradient(x-rx*.18,y-ry*.18,rx*.08,x,y,rx);
+   crater.addColorStop(0,"rgba(12,20,30,.18)");crater.addColorStop(.72,"rgba(12,20,30,.04)");crater.addColorStop(.88,"rgba(255,239,210,.16)");crater.addColorStop(1,"rgba(10,18,28,0)");
+   ctx.fillStyle=crater;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
   }
  }
  const texture=new THREE.CanvasTexture(canvas);
