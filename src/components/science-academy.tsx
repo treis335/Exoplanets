@@ -36,7 +36,7 @@ export default function ScienceAcademy({ language }: { language: Language }) {
         <div className="academy-path">
           {t.map((lesson,index) => <button key={lesson.id} type="button" className={activeId === lesson.id ? "academy-lesson is-active" : "academy-lesson"} onClick={() => {setActiveId(lesson.id);setChecked(false);}}>
             <span className="academy-lesson-number">0{index+1}</span><span className="academy-lesson-copy"><small>{lesson.level}</small><strong>{lesson.title}</strong><em>{lesson.time}</em></span>
-            {answers[lesson.id] === lessons.en[index].correct && <CheckCircle2 size={17}/>}
+            {answers[lesson.id] === lesson.correct && <CheckCircle2 size={17}/>}
           </button>)}
         </div>
         <article className="academy-study">

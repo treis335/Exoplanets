@@ -396,7 +396,11 @@ export default function Home() {
         }}
       />
 
-      <SolarSystemExplorer language={language} />\n\n      <InterstellarLab planet={selected} language={language} />\n\n      <ScienceAcademy language={language} />
+      <SolarSystemExplorer language={language} />
+
+      <InterstellarLab planet={selected} language={language} />
+
+      <ScienceAcademy language={language} />
 
       <StellarSystemDirectory planets={planets} language={language} onSelect={(planet) => { setSelected(planet); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
 
