@@ -786,12 +786,45 @@ function surfaceFrame(x:number,z:number){
  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(east,normal,north.clone().negate()));
 }
 function surfaceDistance(a:THREE.Vector3,b:THREE.Vector3){return Math.acos(THREE.MathUtils.clamp(a.clone().normalize().dot(b.clone().normalize()),-1,1))*SURFACE_RADIUS}
-function SurfaceGeology({seed}:{seed:number}){
+
+function createPlanetSurfaceMaterial(){
+ const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:.015});
+ material.onBeforeCompile=(shader)=>{
+  shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vSurfacePosition;");
+  shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvSurfacePosition = position;");
+  shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>
+varying vec3 vSurfacePosition;
+float surfaceHash(vec3 p){p=fract(p*.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float surfaceNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(surfaceHash(i),surfaceHash(i+vec3(1,0,0)),f.x),mix(surfaceHash(i+vec3(0,1,0)),surfaceHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(surfaceHash(i+vec3(0,0,1)),surfaceHash(i+vec3(1,0,1)),f.x),mix(surfaceHash(i+vec3(0,1,1)),surfaceHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float surfaceFbm(vec3 p){float value=0.0,amp=.5;for(int i=0;i<5;i++){value+=surfaceNoise(p)*amp;p*=2.03;amp*=.5;}return value;}`);
+  shader.fragmentShader=shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+vec3 planetP=normalize(vSurfacePosition)*vec3(1.0,1.0,.92);
+float macroNoise=surfaceFbm(planetP*34.0);
+float fineNoise=surfaceFbm(planetP*190.0);
+float grain=surfaceNoise(planetP*520.0);
+float ridged=1.0-abs(surfaceFbm(planetP*78.0)-.5)*2.0;
+float mineralVein=smoothstep(.72,.9,ridged+fineNoise*.18);
+vec3 rockShade=mix(vec3(.48,.53,.52),vec3(1.12,.96,.78),mineralVein*.34);
+float albedo=0.72+macroNoise*.32+fineNoise*.2+grain*.075;
+diffuseColor.rgb*=rockShade*albedo;`);
+  shader.fragmentShader=shader.fragmentShader.replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+roughnessFactor=clamp(roughnessFactor+(surfaceNoise(normalize(vSurfacePosition)*310.0)-.5)*.16,.58,1.0);`);
+ };
+ material.customProgramCacheKey=()=> "planet-surface-pbr-v2";
+ return material;
+}
+function PlanetAtmosphere({temperature}:{temperature:number|null|undefined}){
+ const tint=typeof temperature==="number"&&temperature<220?new THREE.Color("#9bdcff"):typeof temperature==="number"&&temperature>450?new THREE.Color("#ff9a72"):new THREE.Color("#77c9e8");
+ const vertexShader=`varying vec3 vNormalWorld;varying vec3 vViewWorld;void main(){vec4 world=modelMatrix*vec4(position,1.0);vNormalWorld=normalize(mat3(modelMatrix)*normal);vViewWorld=cameraPosition-world.xyz;gl_Position=projectionMatrix*viewMatrix*world;}`;
+ const fragmentShader=`uniform vec3 uTint;varying vec3 vNormalWorld;varying vec3 vViewWorld;void main(){vec3 n=normalize(vNormalWorld),v=normalize(vViewWorld);float rim=pow(1.0-max(dot(n,v),0.0),2.35);float alpha=smoothstep(.05,.95,rim)*.34;vec3 colour=uTint*(.72+rim*1.35);gl_FragColor=vec4(colour,alpha);}`;
+ return <mesh scale={91.9} renderOrder={4} frustumCulled={false}><sphereGeometry args={[1,128,96]}/><shaderMaterial vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uTint:{value:tint}}} transparent side={THREE.FrontSide} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false}/></mesh>;
+}
+\nfunction SurfaceGeology({seed}:{seed:number}){
  const fields=useMemo(()=>{
   let state=(seed*48271+17)%2147483647;
   const random=()=>{state=(state*16807)%2147483647;return(state-1)/2147483646};
-  const rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.96,metalness:.04}),420);
-  const crystals=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.24,metalness:.28,emissive:"#173e4a",emissiveIntensity:.18}),96);
+  const rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,2),new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.96,metalness:.04}),420);
+  const crystals=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,2),new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.24,metalness:.28,emissive:"#173e4a",emissiveIntensity:.18}),96);
   const dummy=new THREE.Object3D(),colour=new THREE.Color();
   for(let i=0;i<420;i++){
    const x=(random()-.5)*190,z=(random()-.5)*190;
@@ -832,9 +865,9 @@ function SurfaceWorldEnvironment({seed,temperature}:{seed:number;temperature:num
   const podMaterial=new THREE.MeshStandardMaterial({color:cold?"#9eeaff":hot?"#ffb27b":"#9ef2d4",emissive:cold?"#4ba7d2":hot?"#b95d35":"#36a98a",emissiveIntensity:1.15,roughness:.28});
   let state=(seed*7919+104729)%2147483647;
   const random=()=>{state=(state*16807)%2147483647;return(state-1)/2147483646};
-  const ridges=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7,2),ridgeMaterial,84);
-  const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.055,.16,1,7,2),trunkMaterial,190);
-  const crowns=new THREE.InstancedMesh(new THREE.ConeGeometry(.72,1.8,7,2),crownMaterial,cold?380:570);
+  const ridges=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,12,5),ridgeMaterial,84);
+  const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.055,.16,1,12,6),trunkMaterial,190);
+  const crowns=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.72,2),crownMaterial,cold?380:570);
   const pods=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,7),podMaterial,380);
   const dustPositions=new Float32Array(1500*3);for(let i=0;i<1500;i++){const a=random()*Math.PI*2,r=8+random()*95;const dust=surfacePoint(Math.cos(a)*r,-12+Math.sin(a)*r,seed,2+random()*15);dustPositions[i*3]=dust.x;dustPositions[i*3+1]=dust.y;dustPositions[i*3+2]=dust.z;}
   const dustGeometry=new THREE.BufferGeometry();dustGeometry.setAttribute("position",new THREE.BufferAttribute(dustPositions,3));
@@ -894,8 +927,8 @@ function PlanetSurface({planet,moveStick,lookStick,sprint,jetpack,language,onBoa
  const leftLeg=useRef<THREE.Group>(null),rightLeg=useRef<THREE.Group>(null),leftArm=useRef<THREE.Group>(null),rightArm=useRef<THREE.Group>(null);
  const seed=useMemo(()=>Array.from(planet.pl_name).reduce((v,ch)=>(v*31+ch.charCodeAt(0))%1000003,17),[planet.pl_name]);
  const palette=useMemo(()=>typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?["#203b55","#6d9db3","#b6d2d5","#e4eced"]:typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?["#332b36","#65505a","#a36a4c","#d9a36e"]:["#263d45","#64715f","#9b8872","#d0c7b4"],[planet.pl_eqt]);
- const geometry=useMemo(()=>{const value=new THREE.SphereGeometry(SURFACE_RADIUS,320,192),p=value.attributes.position as THREE.BufferAttribute,colours:number[]=[];const [a,b,c,d]=palette,low=new THREE.Color(a),mid=new THREE.Color(b),high=new THREE.Color(c),peak=new THREE.Color(d);for(let i=0;i<p.count;i++){const normal=new THREE.Vector3().fromBufferAttribute(p,i).normalize(),h=surfaceGroundAt(normal,seed);p.setXYZ(i,normal.x*(SURFACE_RADIUS+h),normal.y*(SURFACE_RADIUS+h),normal.z*(SURFACE_RADIUS+h));const col=h<-.4?low.clone().lerp(mid,THREE.MathUtils.clamp((h+2)/2,0,1)):h<2?mid.clone().lerp(high,(h+.4)/2.4):high.clone().lerp(peak,THREE.MathUtils.clamp((h-2)/4,0,1));colours.push(col.r,col.g,col.b)}value.setAttribute("color",new THREE.Float32BufferAttribute(colours,3));value.computeVertexNormals();return value},[palette,seed]);
- useEffect(()=>()=>geometry.dispose(),[geometry]);
+ const geometry=useMemo(()=>{const value=new THREE.SphereGeometry(SURFACE_RADIUS,512,256),p=value.attributes.position as THREE.BufferAttribute,colours:number[]=[];const [a,b,c,d]=palette,low=new THREE.Color(a),mid=new THREE.Color(b),high=new THREE.Color(c),peak=new THREE.Color(d);for(let i=0;i<p.count;i++){const normal=new THREE.Vector3().fromBufferAttribute(p,i).normalize(),h=surfaceGroundAt(normal,seed);p.setXYZ(i,normal.x*(SURFACE_RADIUS+h),normal.y*(SURFACE_RADIUS+h),normal.z*(SURFACE_RADIUS+h));const col=h<-.4?low.clone().lerp(mid,THREE.MathUtils.clamp((h+2)/2,0,1)):h<2?mid.clone().lerp(high,(h+.4)/2.4):high.clone().lerp(peak,THREE.MathUtils.clamp((h-2)/4,0,1));colours.push(col.r,col.g,col.b)}value.setAttribute("color",new THREE.Float32BufferAttribute(colours,3));value.computeVertexNormals();return value},[palette,seed]);
+ const surfaceMaterial=useMemo(()=>createPlanetSurfaceMaterial(),[]);\n useEffect(()=>()=>{geometry.dispose();surfaceMaterial.dispose()},[geometry,surfaceMaterial]);
  useEffect(()=>{try{const saved=localStorage.getItem(progressKey);if(saved){const parsed:unknown=JSON.parse(saved);if(Array.isArray(parsed))setSurfaceProgress(parsed.filter((value):value is string=>typeof value==="string"))}}catch{/* Start with an empty expedition log. */}setSurfaceProgressReady(true);try{const saved=localStorage.getItem(recoveryKey);if(saved){const parsed:unknown=JSON.parse(saved);if(Array.isArray(parsed))setRecoveredItems(parsed.filter((value):value is string=>typeof value==="string"))}}catch{/* Keep the sample archive in memory. */}setRecoveredItemsReady(true);try{const saved=localStorage.getItem(scanKey);if(saved){const parsed:unknown=JSON.parse(saved);if(Array.isArray(parsed))setScannedObjects(parsed.filter((value):value is string=>typeof value==="string"))}}catch{/* Start with an empty scan log. */}setScanProgressReady(true)},[progressKey,recoveryKey,scanKey]);
  useEffect(()=>{if(!surfaceProgressReady)return;try{localStorage.setItem(progressKey,JSON.stringify(surfaceProgress))}catch{/* Keep discoveries for this session. */}},[progressKey,surfaceProgress,surfaceProgressReady]);
  useEffect(()=>{if(!recoveredItemsReady)return;try{localStorage.setItem(recoveryKey,JSON.stringify(recoveredItems))}catch{/* Keep samples for this session. */}},[recoveryKey,recoveredItems,recoveredItemsReady]);
@@ -923,7 +956,7 @@ wasJetpackActive.current=jetpackActive;const altitude=Math.max(0,p.position.leng
 const coords=(()=>{const lat=Math.asin(THREE.MathUtils.clamp(radial.y,-1,1)),lon=Math.atan2(radial.x,radial.z);return{x:lon*SURFACE_RADIUS*Math.max(.2,Math.cos(lat)),z:lat*SURFACE_RADIUS}})();p.quaternion.copy(surfaceFrame(coords.x,coords.z));p.rotateY(-yaw.current);
 const gait=moving?Math.sin(Date.now()*.012*(isSprinting?1.5:1))*.58:0;if(leftLeg.current)leftLeg.current.rotation.x=gait;if(rightLeg.current)rightLeg.current.rotation.x=-gait;if(leftArm.current)leftArm.current.rotation.x=-gait*.72;if(rightArm.current)rightArm.current.rotation.x=gait*.72;
 const desired=p.position.clone().addScaledVector(radial,3.05).addScaledVector(forward,-7.2);camera.position.lerp(desired,1-Math.exp(-5.5*dt));camera.up.copy(radial);camera.lookAt(p.position.clone().addScaledVector(radial,1.35).addScaledVector(view,5))}});
- return <><Html fullscreen><div className="jetpack-status-hud" aria-label={language==="pt"?"Combustível do jetpack":"Jetpack fuel"}><span>JETPACK</span><strong>{Math.round(jetpackFuel)}%</strong><i><b style={{width:`${jetpackFuel}%`}}/></i></div></Html><color attach="background" args={["#111d2a"]}/><fog attach="fog" args={["#111d2a",34,158]}/><ambientLight intensity={.48}/><directionalLight position={[-24,32,-35]} intensity={2.2} color="#ffe1b5"/><mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color={typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?"#b6e4ff":typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?"#ff9b72":"#ffd8a1"}/></mesh><Stars radius={190} depth={90} count={3000} factor={4} saturation={.25} fade speed={.12}/><SurfaceWorldEnvironment seed={seed} temperature={planet.pl_eqt}/><mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={.96} metalness={.03}/></mesh><SurfaceGeology seed={seed}/>{rocks.map((rock,i)=><mesh key={i} position={surfacePoint(rock.x,rock.z,seed,rock.scale*.42).toArray()} quaternion={surfaceFrame(rock.x,rock.z).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.1,rock.rotation,.12)))} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}
+ return <><Html fullscreen><div className="jetpack-status-hud" aria-label={language==="pt"?"Combustível do jetpack":"Jetpack fuel"}><span>JETPACK</span><strong>{Math.round(jetpackFuel)}%</strong><i><b style={{width:`${jetpackFuel}%`}}/></i></div></Html><color attach="background" args={["#070d18"]}/><fog attach="fog" args={["#0b1725",48,205]}/><ambientLight intensity={.24} color="#a8c6e8"/><hemisphereLight args={["#b9d9f3","#302d2b",.48]}/><directionalLight position={[-110,82,-145]} intensity={3.1} color="#fff0d6" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-near={1} shadow-camera-far={260} shadow-camera-left={-125} shadow-camera-right={125} shadow-camera-top={125} shadow-camera-bottom={-125} shadow-bias={-.00012}/><mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color={typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?"#b6e4ff":typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?"#ff9b72":"#ffd8a1"}/></mesh><Stars radius={190} depth={90} count={3000} factor={4} saturation={.25} fade speed={.12}/><SurfaceWorldEnvironment seed={seed} temperature={planet.pl_eqt}/><mesh geometry={geometry} receiveShadow castShadow material={surfaceMaterial}/><PlanetAtmosphere temperature={planet.pl_eqt}/><SurfaceGeology seed={seed}/>{rocks.map((rock,i)=><mesh key={i} position={surfacePoint(rock.x,rock.z,seed,rock.scale*.42).toArray()} quaternion={surfaceFrame(rock.x,rock.z).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.1,rock.rotation,.12)))} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}
  {surfaceObjects.map(item=><group key={item.id} position={surfacePoint(item.x,item.z,seed).toArray()} quaternion={surfaceFrame(item.x,item.z)}>
   {item.kind==="placard"&&<><mesh position={[0,1.35,0]}><cylinderGeometry args={[.09,.12,2.7,10]}/><meshStandardMaterial color="#8798a7" metalness={.75} roughness={.35}/></mesh><mesh position={[0,2.35,0]}><boxGeometry args={[2.2,1.35,.16]}/><meshStandardMaterial color="#182e43" metalness={.48} roughness={.38}/></mesh><mesh position={[0,2.35,.095]}><boxGeometry args={[1.92,1.08,.025]}/><meshBasicMaterial color="#2a7894"/></mesh><mesh position={[0,2.65,.12]}><boxGeometry args={[1.25,.045,.02]}/><meshBasicMaterial color="#a8efff"/></mesh>{[-.12,-.34,-.56].map(y=><mesh key={y} position={[-.18,2.35+y,.12]}><boxGeometry args={[1.35,.025,.02]}/><meshBasicMaterial color="#8ac4d6"/></mesh>)}</>}
   {item.kind==="probe"&&<><mesh position={[0,.85,0]}><cylinderGeometry args={[.34,.42,1.35,12]}/><meshStandardMaterial color="#b5c7d4" metalness={.8} roughness={.28}/></mesh><mesh position={[0,1.58,0]}><sphereGeometry args={[.25,16,12]}/><meshStandardMaterial color="#59c8e8" metalness={.55} roughness={.18} emissive="#126080" emissiveIntensity={.5}/></mesh><mesh position={[0,2.15,0]}><cylinderGeometry args={[.025,.025,1.1,8]}/><meshStandardMaterial color="#9ab4c7" metalness={.8}/></mesh><mesh position={[-.8,.85,0]}><boxGeometry args={[.85,.08,.42]}/><meshStandardMaterial color="#4d7895" metalness={.6}/></mesh><mesh position={[.8,.85,0]}><boxGeometry args={[.85,.08,.42]}/><meshStandardMaterial color="#4d7895" metalness={.6}/></mesh></>}
@@ -984,7 +1017,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
  return()=>controller.abort()},[planet?.hostname]);
  return (
   <div className={`universe-scene-shell${mode === "surface" ? " is-surface-exploration" : ""}${pseudoFullscreen ? " is-pseudo-fullscreen" : ""}`} ref={shellRef}>
-   <Canvas key={`${mode}-${sceneRevision}`} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : mode === "system" ? { position: [0, 3.2, 10.5], fov: 39 } : { position: [0, 2.2, 14], fov: 68 }} dpr={renderDpr} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}>
+   <Canvas shadows key={`${mode}-${sceneRevision}`} camera={mode === "galaxy" ? { position: [0, 5, 28], fov: 48 } : mode === "system" ? { position: [0, 3.2, 10.5], fov: 39 } : { position: [0, 2.2, 14], fov: 68 }} dpr={renderDpr} gl={{antialias:true,alpha:true,powerPreference:"high-performance",toneMapping:THREE.ACESFilmicToneMapping,toneMappingExposure:1.12}}>
     <PerformanceMonitor flipflops={2} onDecline={() => setRenderDpr(1)} onIncline={() => setRenderDpr(1.2)} onFallback={() => setRenderDpr(1)}/>
     {mode === "galaxy"
      ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} language={language} flightMode={flightMode} navigation={galaxyStick} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(_next, travel) => { setDestination(null); travel(); }} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(next); setTravelling(false); setMode("system"); }}/>
