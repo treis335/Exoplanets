@@ -11,6 +11,8 @@ import SystemAtlas from "@/components/system-atlas";
 import InterstellarLab from "@/components/interstellar-lab";
 import StellarSystemDirectory from "@/components/stellar-system-directory";
 import PersonalObservatory from "@/components/personal-observatory";
+import SolarSystemExplorer from "@/components/solar-system-explorer";
+import ScienceAcademy from "@/components/science-academy";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 const PAGE_SIZE = 100;
@@ -394,7 +396,7 @@ export default function Home() {
         }}
       />
 
-      <InterstellarLab planet={selected} language={language} />
+      <SolarSystemExplorer language={language} />\n\n      <InterstellarLab planet={selected} language={language} />\n\n      <ScienceAcademy language={language} />
 
       <StellarSystemDirectory planets={planets} language={language} onSelect={(planet) => { setSelected(planet); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
 
