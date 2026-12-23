@@ -1,7 +1,7 @@
 "use client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls, PerformanceMonitor, PointerLockControls, Stars } from "@react-three/drei";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MutableRefObject, PointerEvent as ReactPointerEvent } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -96,8 +96,8 @@ function WarpField() {
 type StickInput = { x: number; y: number };
 function TouchStick({label,onChange,side="left"}:{label:string;onChange:(value:StickInput)=>void;side?:"left"|"right"}){
  const ref=useRef<HTMLDivElement>(null),pointer=useRef<number|null>(null);
- const reset=()=>{pointer.current=null;const thumb=ref.current?.querySelector<HTMLElement>(".touch-stick-thumb");if(thumb)thumb.style.transform="translate(-50%,-50%)";onChange({x:0,y:0})};
- useEffect(()=>{const release=()=>reset();const visibility=()=>{if(document.visibilityState!=="visible")release()};window.addEventListener("blur",release);document.addEventListener("visibilitychange",visibility);return()=>{window.removeEventListener("blur",release);document.removeEventListener("visibilitychange",visibility);release()}},[]);
+ const reset=useCallback(()=>{pointer.current=null;const thumb=ref.current?.querySelector<HTMLElement>(".touch-stick-thumb");if(thumb)thumb.style.transform="translate(-50%,-50%)";onChange({x:0,y:0})},[onChange]);
+ useEffect(()=>{const release=()=>reset();const visibility=()=>{if(document.visibilityState!=="visible")release()};window.addEventListener("blur",release);document.addEventListener("visibilitychange",visibility);return()=>{window.removeEventListener("blur",release);document.removeEventListener("visibilitychange",visibility);release()}},[reset]);
  const update=(event:ReactPointerEvent<HTMLDivElement>)=>{const el=ref.current;if(!el)return;const rect=el.getBoundingClientRect(),radius=rect.width*.36,cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;let x=(event.clientX-cx)/radius,y=(event.clientY-cy)/radius;const length=Math.hypot(x,y);if(length<.12){x=0;y=0}else if(length>1){x/=length;y/=length}const thumb=el.querySelector<HTMLElement>(".touch-stick-thumb");if(thumb)thumb.style.transform=`translate(calc(-50% + ${x*radius}px),calc(-50% + ${y*radius}px))`;onChange({x,y})};
  return <div ref={ref} className={`touch-stick touch-stick-${side}`} data-control-label={label} role="group" aria-label={label} onPointerDown={event=>{event.preventDefault();event.stopPropagation();pointer.current=event.pointerId;event.currentTarget.setPointerCapture(event.pointerId);update(event)}} onPointerMove={event=>{if(pointer.current===event.pointerId){event.preventDefault();update(event)}}} onPointerUp={event=>{if(pointer.current===event.pointerId)reset()}} onPointerCancel={event=>{if(pointer.current===event.pointerId)reset()}} onLostPointerCapture={event=>{if(pointer.current===event.pointerId)reset()}}><span className="touch-stick-ring"/><span className="touch-stick-thumb"/></div>;
 }
