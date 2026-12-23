@@ -22,13 +22,13 @@ function makeTexture(){
 }
 function colour(temp:number|undefined,known:boolean){if(!known)return "#66758b";if(typeof temp!=="number")return "#9a91a8";if(temp<180)return "#78a9cf";if(temp<350)return "#65b9b1";if(temp<650)return "#d7a16d";if(temp<1100)return "#d8795f";return "#c75d77"}
 function distance(au:number|undefined,index:number){return typeof au==="number"&&au>0?THREE.MathUtils.clamp(1.85+Math.log10(au+1)*1.8,2.15,6.4):2.15+index*.76}
-function Planet({item,index,texture,selected,orbits,onSelect}:{item:SystemPlanet;index:number;texture:THREE.Texture|null;selected:boolean;orbits:boolean;onSelect:()=>void}){
+function Planet({item,index,texture,selected,orbits,onSelect}:{item:SystemPlanet;index:number;texture:THREE.Texture|null;selected:boolean;orbits:boolean;onSelect:(position:THREE.Vector3)=>void}){
  const group=useRef<THREE.Group>(null);const mesh=useRef<THREE.Mesh>(null);const known=typeof item.pl_rade==="number"&&item.pl_rade>0;
  const r=known?THREE.MathUtils.clamp(.13+Math.log10(item.pl_rade!+1)*.14,.15,.48):.17;
  const speed=item.pl_orbper&&item.pl_orbper>0?THREE.MathUtils.clamp(1.15/Math.sqrt(item.pl_orbper),.025,.42):.075+index*.012;const d=distance(item.pl_orbsmax,index);const tint=colour(item.pl_eqt,known);
  useFrame((_,dt)=>{if(group.current)group.current.rotation.y+=dt*speed;if(mesh.current)mesh.current.rotation.y+=dt*.12});
  return <>{orbits&&<mesh rotation={[Math.PI/2.35,0,0]}><torusGeometry args={[d,selected ? .014 : .007,8,180]}/><meshBasicMaterial color={selected?"#c4efff":"#83cfe8"} transparent opacity={item.pl_orbsmax?(selected ? .72 : .28):.1}/></mesh>}
- <group ref={group}><group position={[d,0,0]}><mesh ref={mesh} onClick={e=>{e.stopPropagation();onSelect()}} onPointerOver={e=>{e.stopPropagation();document.body.style.cursor="pointer"}} onPointerOut={()=>{document.body.style.cursor="auto"}}><sphereGeometry args={[r,48,48]}/><meshStandardMaterial map={texture??undefined} color={tint} roughness={.82} transparent={!known} opacity={known?1:.7}/></mesh>
+ <group ref={group}><group position={[d,0,0]}><mesh ref={mesh} onClick={e=>{e.stopPropagation();onSelect(mesh.current?.getWorldPosition(new THREE.Vector3())??new THREE.Vector3())}} onPointerOver={e=>{e.stopPropagation();document.body.style.cursor="pointer"}} onPointerOut={()=>{document.body.style.cursor="auto"}}><sphereGeometry args={[r,48,48]}/><meshStandardMaterial map={texture??undefined} color={tint} roughness={.82} transparent={!known} opacity={known?1:.7}/></mesh>
  {selected&&<mesh scale={r*1.32}><sphereGeometry args={[1,40,40]}/><meshBasicMaterial color="#91dfff" transparent opacity={.13} side={THREE.BackSide}/></mesh>}
  <Html position={[0,r+.22,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className={selected?"space-label space-label-selected":"space-label"}>{item.pl_name}</span></Html></group></group></>
 }
@@ -115,9 +115,8 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
  const camera=useThree(state=>state.camera);
  const controls=useRef<any>(null);
  const focusFlight=useRef<{from:THREE.Vector3;to:THREE.Vector3;target:THREE.Vector3;fromTarget:THREE.Vector3;elapsed:number}|null>(null);
- const focusWorld=(item:SystemPlanet,index:number)=>{
-  const d=distance(item.pl_orbsmax,index);
-  const target=new THREE.Vector3(d+.35,-.15,0);
+ const focusWorld=(item:SystemPlanet,index:number,worldPosition:THREE.Vector3)=>{
+  const target=worldPosition;
   const direction=camera.position.clone().sub(target).normalize();
   const radius=typeof item.pl_rade==="number"&&item.pl_rade>0?THREE.MathUtils.clamp(.13+Math.log10(item.pl_rade+1)*.14,.15,.48):.17;
   const destination=target.clone().add(direction.multiplyScalar(Math.max(1.05,radius*4.8)));
@@ -140,7 +139,7 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
  });
  return <><ambientLight intensity={.18}/><Stars radius={100} depth={65} count={3200} factor={3.5} saturation={.3} fade speed={.16}/><pointLight position={[0,0,0]} intensity={125} distance={24} decay={2} color={starColour}/>
  <group position={[.35,-.15,0]}><mesh ref={star}><sphereGeometry args={[starRadius,72,72]}/><meshStandardMaterial color={starColour} emissive={starColour} emissiveIntensity={2.5} roughness={.28}/></mesh><mesh scale={starRadius*1.34}><sphereGeometry args={[1,48,48]}/><meshBasicMaterial color={starColour} transparent opacity={.11} side={THREE.BackSide}/></mesh><Html position={[0,starRadius+.34,0]} center distanceFactor={10} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label">{planet?.hostname??(language==="pt"?"Região por mapear":"Uncharted region")}</span></Html>
- {system.map((item,i)=><Planet key={item.pl_name} item={item} index={i} texture={texture} selected={item.pl_name===planet?.pl_name} orbits={orbits} onSelect={()=>{focusWorld(item,i);onSelect?.(item as Exoplanet)}}/>)}</group>
+ {system.map((item,i)=><Planet key={item.pl_name} item={item} index={i} texture={texture} selected={item.pl_name===planet?.pl_name} orbits={orbits} onSelect={(position)=>{focusWorld(item,i,position);onSelect?.(item as Exoplanet)}}/>)}</group>
  <OrbitControls ref={controls} enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.62} zoomSpeed={.78} autoRotate={auto} autoRotateSpeed={.48} minDistance={.65} maxDistance={18} minPolarAngle={Math.PI/3.2} maxPolarAngle={Math.PI/1.65}/></>
 }
 export default function UniverseScene({planet,planets,language,onSelect}:Props){
