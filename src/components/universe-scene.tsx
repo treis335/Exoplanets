@@ -334,7 +334,7 @@ function surfaceHeight(x:number,z:number){
  const craterB=Math.max(0,1-Math.hypot(x+34,z+62)/8);
  return broad+ ridges + mountain - craterA*2.6 - craterB*1.7;
 }
-function PlanetSurface({planet,language}:{planet:Exoplanet;language:"en"|"pt"}){
+function PlanetSurface(){
  const camera=useThree(state=>state.camera);
  const keys=useRef(new Set<string>());
  const geometry=useMemo(()=>{
@@ -372,7 +372,6 @@ function PlanetSurface({planet,language}:{planet:Exoplanet;language:"en"|"pt"}){
   const floor=surfaceHeight(camera.position.x,camera.position.z)+1.72;
   camera.position.y=THREE.MathUtils.damp(camera.position.y,floor,10,dt);
  });
- const title=planet.pl_name;
  return <><color attach="background" args={["#111d2a"]}/><fog attach="fog" args={["#111d2a",34,158]}/>
   <ambientLight intensity={.48}/><directionalLight position={[-24,32,-35]} intensity={2.2} color="#ffe1b5"/>
   <mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color="#ffd8a1"/></mesh>
@@ -407,8 +406,8 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
     <PerformanceMonitor flipflops={2} onDecline={() => setRenderDpr(1)} onIncline={() => setRenderDpr(1.35)} onFallback={() => setRenderDpr(1)}/>
     {mode === "galaxy"
      ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} flightMode={flightMode} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
-     : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/>}
-    {mode === "galaxy" && flightMode && <FirstPersonFlight/>}\n    {mode === "surface" && focusedPlanet && <PlanetSurface planet={focusedPlanet} language={language}/>}
+     : mode === "system" ? <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/> : null}
+    {mode === "galaxy" && flightMode && <FirstPersonFlight/>}\n    {mode === "surface" && focusedPlanet && <PlanetSurface/>}
    </Canvas>
    {mode === "surface" && focusedPlanet && <aside className="planet-surface-hud"><span>{language==="pt"?"ODYSSEY / EXPLORAÇÃO À SUPERFÍCIE":"ODYSSEY / SURFACE EXPLORATION"}</span><strong>{focusedPlanet.pl_name}</strong><small>{language==="pt"?"Terreno procedural artístico · não representa uma superfície observada":"Procedural artistic terrain · not an observed surface"}</small><button type="button" onClick={()=>setMode("system")}><Orbit size={14}/>{language==="pt"?"Regressar à órbita":"Return to orbit"}</button></aside>}\n   {mode === "galaxy" && !flightMode && <button type="button" className="cockpit-enter-button" onClick={enterCockpit}><Maximize2 size={14}/>{t.cockpit}</button>}
    {mode === "galaxy" && flightMode && <><div className="cockpit-reticle" aria-hidden="true"><i/><b/></div><div className="cockpit-flight-hud"><span>ODYSSEY / MANUAL FLIGHT</span><strong>{t.flightHint}</strong><small>{t.lockHint}</small></div><button type="button" className="cockpit-exit-button" onClick={exitCockpit}><X size={14}/>{t.exitCockpit}</button></>}
