@@ -95,6 +95,7 @@ function WarpField() {
 function FirstPersonFlight() {
  const camera = useThree(state => state.camera);
  const keys = useRef(new Set<string>());
+ const velocity = useRef(new THREE.Vector3());
  useEffect(() => {
   camera.position.set(0, 2.2, 24);
   camera.lookAt(0, 0, 0);
@@ -114,9 +115,11 @@ function FirstPersonFlight() {
    window.removeEventListener("keyup", up);
    window.removeEventListener("blur", clear);
    keys.current.clear();
+   velocity.current.set(0, 0, 0);
   };
  }, [camera]);
- useFrame((_, delta) => {
+ useFrame((_, rawDelta) => {
+  const delta = Math.min(rawDelta, .05);
   const input = keys.current;
   const forward = new THREE.Vector3();
   camera.getWorldDirection(forward);
@@ -128,10 +131,18 @@ function FirstPersonFlight() {
   if (input.has("KeyA")) movement.sub(right);
   if (input.has("KeyE")) movement.y += 1;
   if (input.has("KeyQ")) movement.y -= 1;
-  if (movement.lengthSq() > 0) {
-   const boost = input.has("ShiftLeft") || input.has("ShiftRight") ? 3.2 : 1;
-   camera.position.addScaledVector(movement.normalize(), Math.min(delta, .05) * 7.5 * boost);
-  }
+
+  const boosting = input.has("ShiftLeft") || input.has("ShiftRight");
+  const targetSpeed = boosting ? 23 : 8;
+  const targetVelocity = movement.lengthSq() > 0
+   ? movement.normalize().multiplyScalar(targetSpeed)
+   : new THREE.Vector3();
+  const response = movement.lengthSq() > 0 ? 3.2 : 1.65;
+  velocity.current.lerp(targetVelocity, 1 - Math.exp(-response * delta));
+  camera.position.addScaledVector(velocity.current, delta);
+
+  const bank = input.has("KeyA") ? .075 : input.has("KeyD") ? -.075 : 0;
+  camera.rotation.z = THREE.MathUtils.damp(camera.rotation.z, bank, 3.8, delta);
  });
  const cockpit = useRef<THREE.Group>(null);
  useEffect(() => {
@@ -261,7 +272,7 @@ function GalaxyMap({ planets, selected, visitedHosts, onSelect, onTravelStart, o
   </mesh>}
   {selectedSystem && <Html position={[selectedSystem.x, selectedSystem.y + .5, selectedSystem.z]} center distanceFactor={23} style={{pointerEvents:"none",whiteSpace:"nowrap"}}><span className="space-label space-label-selected">{selectedSystem.planet.hostname}</span></Html>}
   <ExplorationCraft/>
-  <OrbitControls enabled={!isFlying} enablePan enableDamping dampingFactor={.08} rotateSpeed={.48} zoomSpeed={.8} minDistance={4} maxDistance={58}/>
+  <OrbitControls enabled={!isFlying && !flightMode} enablePan enableDamping dampingFactor={.08} rotateSpeed={.48} zoomSpeed={.8} minDistance={4} maxDistance={58}/>
  </>;
 }
 
@@ -322,6 +333,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
     {mode === "galaxy"
      ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} flightMode={flightMode} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
      : <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/>}
+    {mode === "galaxy" && flightMode && <FirstPersonFlight/>}
    </Canvas>
    {mode === "galaxy" && !flightMode && <button type="button" className="cockpit-enter-button" onClick={enterCockpit}><Maximize2 size={14}/>{t.cockpit}</button>}
    {mode === "galaxy" && flightMode && <><div className="cockpit-reticle" aria-hidden="true"><i/><b/></div><div className="cockpit-flight-hud"><span>ODYSSEY / MANUAL FLIGHT</span><strong>{t.flightHint}</strong><small>{t.lockHint}</small></div><button type="button" className="cockpit-exit-button" onClick={exitCockpit}><X size={14}/>{t.exitCockpit}</button></>}
