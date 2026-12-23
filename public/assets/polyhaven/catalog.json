@@ -9,6 +9,12 @@
       0.7,
       1.8
     ],
+    "instances": 5,
+    "biomes": [
+      "temperate",
+      "cold",
+      "hot"
+    ],
     "source": "https://polyhaven.com/a/rock_07",
     "sourceName": "Poly Haven",
     "authors": [
@@ -52,6 +58,12 @@
     "scale": [
       0.6,
       1.5
+    ],
+    "instances": 5,
+    "biomes": [
+      "temperate",
+      "cold",
+      "hot"
     ],
     "source": "https://polyhaven.com/a/rock_09",
     "sourceName": "Poly Haven",
@@ -97,6 +109,12 @@
       1.8,
       4.5
     ],
+    "instances": 2,
+    "biomes": [
+      "temperate",
+      "cold",
+      "hot"
+    ],
     "source": "https://polyhaven.com/a/boulder_01",
     "sourceName": "Poly Haven",
     "authors": [
@@ -140,6 +158,12 @@
     "scale": [
       0.4,
       1.2
+    ],
+    "instances": 4,
+    "biomes": [
+      "temperate",
+      "cold",
+      "hot"
     ],
     "source": "https://polyhaven.com/a/rock_moss_set_02",
     "sourceName": "Poly Haven",
@@ -185,6 +209,11 @@
       0.7,
       1.6
     ],
+    "instances": 3,
+    "biomes": [
+      "temperate",
+      "hot"
+    ],
     "source": "https://polyhaven.com/a/root_cluster_01",
     "sourceName": "Poly Haven",
     "authors": [
@@ -217,6 +246,254 @@
         "filename": "root_cluster_01.bin",
         "bytes": 6464764,
         "md5": "0e64cb42ea471829b95151e08888d8e1"
+      }
+    ]
+  },
+  {
+    "id": "fern_02",
+    "name": "Fern 02",
+    "role": "fern",
+    "note": "Realistic fern clusters for dense planetary undergrowth.",
+    "model": "/assets/polyhaven/fern_02/fern_02_2k.gltf",
+    "scale": [
+      0.65,
+      1.25
+    ],
+    "instances": 7,
+    "biomes": [
+      "temperate",
+      "cold"
+    ],
+    "source": "https://polyhaven.com/a/fern_02",
+    "sourceName": "Poly Haven",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "files": [
+      {
+        "filename": "fern_02_2k.gltf",
+        "bytes": 6899,
+        "md5": "904c73900125e017f5e76ac1cdd906fe"
+      },
+      {
+        "filename": "fern_02_diff_2k.jpg",
+        "bytes": 993703,
+        "md5": "ba8bbb9dc9ff55bdc081565cd926d776"
+      },
+      {
+        "filename": "fern_02_arm_2k.jpg",
+        "bytes": 850856,
+        "md5": "7f7b46e813a3cb4811405191de0ecdce"
+      },
+      {
+        "filename": "fern_02.bin",
+        "bytes": 176176,
+        "md5": "c061e9255f7d36ae9ce0e92ef3e100b2"
+      },
+      {
+        "filename": "fern_02_nor_gl_2k.jpg",
+        "bytes": 1365615,
+        "md5": "00936dff4661dc9fe1f2fbe6c000615a"
+      }
+    ]
+  },
+  {
+    "id": "shrub_03",
+    "name": "Shrub 03",
+    "role": "shrub",
+    "note": "Low botanical shrubs for varied ground cover.",
+    "model": "/assets/polyhaven/shrub_03/shrub_03_2k.gltf",
+    "scale": [
+      0.7,
+      1.25
+    ],
+    "instances": 5,
+    "biomes": [
+      "temperate",
+      "hot"
+    ],
+    "source": "https://polyhaven.com/a/shrub_03",
+    "sourceName": "Poly Haven",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "files": [
+      {
+        "filename": "shrub_03_2k.gltf",
+        "bytes": 7296,
+        "md5": "9423a0213b3450e5d7a47dc728a98467"
+      },
+      {
+        "filename": "shrub_03.bin",
+        "bytes": 238684,
+        "md5": "c26c6ed23b0034664eab5a0e3ee00f6a"
+      },
+      {
+        "filename": "shrub_03_nor_gl_2k.jpg",
+        "bytes": 1526365,
+        "md5": "731088ec8f2a4e57e7e959876e667509"
+      },
+      {
+        "filename": "shrub_03_diff_2k.jpg",
+        "bytes": 1520137,
+        "md5": "27f9a6beb620a60bd5036e8d3bfff0af"
+      },
+      {
+        "filename": "shrub_03_arm_2k.jpg",
+        "bytes": 1205240,
+        "md5": "f8fd965fc3fd25dc1e7f47ece82d0139"
+      }
+    ]
+  },
+  {
+    "id": "tree_stump_01",
+    "name": "Tree Stump 01",
+    "role": "tree-stump",
+    "note": "Weathered stump landmarks with exposed roots and moss.",
+    "model": "/assets/polyhaven/tree_stump_01/tree_stump_01_2k.gltf",
+    "scale": [
+      0.7,
+      1.15
+    ],
+    "instances": 2,
+    "biomes": [
+      "temperate",
+      "cold"
+    ],
+    "source": "https://polyhaven.com/a/tree_stump_01",
+    "sourceName": "Poly Haven",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0 1.0",
+    "files": [
+      {
+        "filename": "tree_stump_01_2k.gltf",
+        "bytes": 2793,
+        "md5": "5af8eb57d53722ad13a5b06f8910563e"
+      },
+      {
+        "filename": "tree_stump_01.bin",
+        "bytes": 965380,
+        "md5": "acb292727949126b92e58217fd50fca9"
+      },
+      {
+        "filename": "tree_stump_01_nor_gl_2k.jpg",
+        "bytes": 4415649,
+        "md5": "78c30fd8b3b070596e92e7969c78eaa7"
+      },
+      {
+        "filename": "tree_stump_01_diff_2k.jpg",
+        "bytes": 3189746,
+        "md5": "5e061f6985b34f3c36824e63473ed1c9"
+      },
+      {
+        "filename": "tree_stump_01_arm_2k.jpg",
+        "bytes": 2801595,
+        "md5": "07f544eae11d9a255bef25e82510a91f"
+      }
+    ]
+  },
+  {
+    "id": "dead_tree_trunk_02",
+    "name": "Dead Tree Trunk 02",
+    "role": "fallen-trunk",
+    "note": "Decayed fallen trunks for natural surface debris.",
+    "model": "/assets/polyhaven/dead_tree_trunk_02/dead_tree_trunk_02_2k.gltf",
+    "scale": [
+      0.65,
+      1.1
+    ],
+    "instances": 2,
+    "biomes": [
+      "temperate",
+      "cold",
+      "hot"
+    ],
+    "source": "https://polyhaven.com/a/dead_tree_trunk_02",
+    "sourceName": "Poly Haven",
+    "authors": [
+      "Jenelle van Heerden",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "files": [
+      {
+        "filename": "dead_tree_trunk_02_2k.gltf",
+        "bytes": 2849,
+        "md5": "7f970c5713209f3babce57a9d1a07e83"
+      },
+      {
+        "filename": "dead_tree_trunk_02_nor_gl_2k.jpg",
+        "bytes": 4920531,
+        "md5": "50337a23125956306c1f7948e838d42f"
+      },
+      {
+        "filename": "dead_tree_trunk_02_diff_2k.jpg",
+        "bytes": 3484654,
+        "md5": "016bd2d6b12a49c130ffd1a34c0e50e9"
+      },
+      {
+        "filename": "dead_tree_trunk_02_arm_2k.jpg",
+        "bytes": 2968937,
+        "md5": "6c34b9bcc1f65d9f3c8e14016ceda09f"
+      },
+      {
+        "filename": "dead_tree_trunk_02.bin",
+        "bytes": 1974352,
+        "md5": "7848170c88b67d9e1d5e7d111db7b7ff"
+      }
+    ]
+  },
+  {
+    "id": "rock_moss_set_01",
+    "name": "Rock Moss Set 01",
+    "role": "surface-rock-set",
+    "note": "Moss-covered stone clusters for weathered terrain.",
+    "model": "/assets/polyhaven/rock_moss_set_01/rock_moss_set_01_2k.gltf",
+    "scale": [
+      0.55,
+      1.1
+    ],
+    "instances": 3,
+    "biomes": [
+      "temperate",
+      "cold"
+    ],
+    "source": "https://polyhaven.com/a/rock_moss_set_01",
+    "sourceName": "Poly Haven",
+    "authors": [
+      "Kless Gyzen"
+    ],
+    "license": "CC0 1.0",
+    "files": [
+      {
+        "filename": "rock_moss_set_01_2k.gltf",
+        "bytes": 9987,
+        "md5": "c45cebb55c848a11233126f691557ca0"
+      },
+      {
+        "filename": "rock_moss_set_01.bin",
+        "bytes": 1466380,
+        "md5": "207a51c9f56d34732e9814bbf9cc07b1"
+      },
+      {
+        "filename": "rock_moss_set_01_diff_2k.jpg",
+        "bytes": 649415,
+        "md5": "d3e1292c9e34bd6b4a236698a1b41290"
+      },
+      {
+        "filename": "rock_moss_set_01_nor_gl_2k.jpg",
+        "bytes": 840957,
+        "md5": "88be6d9cf2927a09182e2bfccc9b8b56"
+      },
+      {
+        "filename": "rock_moss_set_01_rough_2k.jpg",
+        "bytes": 293827,
+        "md5": "f7b3045b503fbde038598f8586ac25ef"
       }
     ]
   }
