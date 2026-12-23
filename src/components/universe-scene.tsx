@@ -326,55 +326,59 @@ function Scene({planet,language,system,auto,orbits,onSelect}:{planet:Exoplanet|n
  <OrbitControls ref={controls} enablePan={false} enableDamping dampingFactor={.075} rotateSpeed={.62} zoomSpeed={.78} autoRotate={auto} autoRotateSpeed={.48} minDistance={.65} maxDistance={18} minPolarAngle={Math.PI/3.2} maxPolarAngle={Math.PI/1.65}/></>
 }
 
-function surfaceHeight(x:number,z:number){
- const broad=Math.sin(x*.038+Math.sin(z*.021)*1.8)*1.25+Math.cos(z*.047-x*.018)*.82;
- const ridges=Math.sin(x*.105+z*.072)*.34+Math.cos(x*.16-z*.12)*.2;
- const mountain=Math.pow(Math.max(0,Math.sin(x*.014+z*.009)*Math.cos(z*.018-x*.006)),2)*5.8;
- const craterA=Math.max(0,1-Math.hypot(x-22,z+28)/12);
- const craterB=Math.max(0,1-Math.hypot(x+34,z+62)/8);
+function surfaceHeight(x:number,z:number,seed=0){
+ const phase=(seed%997)*.006;
+ const broad=Math.sin(x*.038+Math.sin(z*.021+phase)*1.8+phase)*1.25+Math.cos(z*.047-x*.018+phase)*.82;
+ const ridges=Math.sin(x*.105+z*.072+phase)*.34+Math.cos(x*.16-z*.12-phase)*.2;
+ const mountain=Math.pow(Math.max(0,Math.sin(x*.014+z*.009+phase)*Math.cos(z*.018-x*.006+phase)),2)*5.8;
+ const craterA=Math.max(0,1-Math.hypot(x-(22+Math.sin(phase)*12),z+28)/12);
+ const craterB=Math.max(0,1-Math.hypot(x+34,z-(62+Math.cos(phase)*15))/8);
  return broad+ ridges + mountain - craterA*2.6 - craterB*1.7;
 }
-function PlanetSurface(){
+function PlanetSurface({planet}:{planet:Exoplanet}){
  const camera=useThree(state=>state.camera);
+ const seed=useMemo(()=>Array.from(planet.pl_name).reduce((value,char)=>(value*31+char.charCodeAt(0))%1000003,17),[planet.pl_name]);
+ const palette=useMemo(()=>typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?["#203b55","#6d9db3","#b6d2d5","#e4eced"]:typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?["#332b36","#65505a","#a36a4c","#d9a36e"]:["#263d45","#64715f","#9b8872","#d0c7b4"],[planet.pl_eqt]);
  const keys=useRef(new Set<string>());
  const geometry=useMemo(()=>{
   const value=new THREE.PlaneGeometry(220,220,220,220);
   const positions=value.attributes.position as THREE.BufferAttribute;
   const colours:number[]=[];
-  const low=new THREE.Color("#263d45"),mid=new THREE.Color("#64715f"),high=new THREE.Color("#9b8872"),peak=new THREE.Color("#d0c7b4");
+  const [lowHex,midHex,highHex,peakHex]=palette;
+  const low=new THREE.Color(lowHex),mid=new THREE.Color(midHex),high=new THREE.Color(highHex),peak=new THREE.Color(peakHex);
   for(let i=0;i<positions.count;i++){
-   const x=positions.getX(i),z=-positions.getY(i),h=surfaceHeight(x,z);
+   const x=positions.getX(i),z=-positions.getY(i),h=surfaceHeight(x,z,seed);
    positions.setZ(i,h);
    const colour=h<-.4?low.clone().lerp(mid,THREE.MathUtils.clamp((h+2)/2,0,1)):h<2?mid.clone().lerp(high,(h+.4)/2.4):high.clone().lerp(peak,THREE.MathUtils.clamp((h-2)/4,0,1));
    colours.push(colour.r,colour.g,colour.b);
   }
   value.setAttribute("color",new THREE.Float32BufferAttribute(colours,3));
   value.rotateX(-Math.PI/2);value.computeVertexNormals();return value;
- },[]);
+ },[palette,seed]);
  useEffect(()=>()=>geometry.dispose(),[geometry]);
  const rocks=useMemo(()=>Array.from({length:95},(_,i)=>{
   const a=i*2.3999632297,r=7+(i%17)*4.1,x=Math.cos(a)*r,z=-12-Math.sin(a)*r*1.25;
-  return {x,z,y:surfaceHeight(x,z),scale:.35+(i%5)*.24,rotation:i*.71};
- }),[]);
+  return {x,z,y:surfaceHeight(x,z,seed),scale:.35+(i%5)*.24,rotation:i*.71};
+ }),[seed]);
  useEffect(()=>{
-  camera.position.set(0,surfaceHeight(0,14)+1.72,14);camera.rotation.set(-.04,0,0);
+  camera.position.set(0,surfaceHeight(0,14,seed)+1.72,14);camera.rotation.set(-.04,0,0);
   const down=(e:KeyboardEvent)=>{if(["KeyW","KeyA","KeyS","KeyD","ShiftLeft","ShiftRight"].includes(e.code)){e.preventDefault();keys.current.add(e.code)}};
   const up=(e:KeyboardEvent)=>keys.current.delete(e.code),clear=()=>keys.current.clear();
   window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("blur",clear);
   return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("blur",clear);keys.current.clear()};
- },[camera]);
+ },[camera,seed]);
  useFrame((_,rawDelta)=>{
   const dt=Math.min(rawDelta,.05),input=keys.current,forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();
   const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize(),move=new THREE.Vector3();
   if(input.has("KeyW"))move.add(forward);if(input.has("KeyS"))move.sub(forward);if(input.has("KeyD"))move.add(right);if(input.has("KeyA"))move.sub(right);
   if(move.lengthSq()){move.normalize().multiplyScalar((input.has("ShiftLeft")||input.has("ShiftRight")?13:5.2)*dt);camera.position.add(move)}
   camera.position.x=THREE.MathUtils.clamp(camera.position.x,-96,96);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-142,68);
-  const floor=surfaceHeight(camera.position.x,camera.position.z)+1.72;
+  const floor=surfaceHeight(camera.position.x,camera.position.z,seed)+1.72;
   camera.position.y=THREE.MathUtils.damp(camera.position.y,floor,10,dt);
  });
  return <><color attach="background" args={["#111d2a"]}/><fog attach="fog" args={["#111d2a",34,158]}/>
   <ambientLight intensity={.48}/><directionalLight position={[-24,32,-35]} intensity={2.2} color="#ffe1b5"/>
-  <mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color="#ffd8a1"/></mesh>
+  <mesh position={[-26,24,-92]}><sphereGeometry args={[7,32,32]}/><meshBasicMaterial color={typeof planet.pl_eqt==="number"&&planet.pl_eqt<220?"#b6e4ff":typeof planet.pl_eqt==="number"&&planet.pl_eqt>450?"#ff9b72":"#ffd8a1"}/></mesh>
   <Stars radius={190} depth={90} count={4200} factor={4} saturation={.25} fade speed={.12}/>
   <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={.96} metalness={.03}/></mesh>
   {rocks.map((rock,i)=><mesh key={i} position={[rock.x,rock.y+rock.scale*.42,rock.z]} rotation={[.1,rock.rotation,.12]} scale={[rock.scale*.8,rock.scale,rock.scale*.7]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%3===0?"#8b806f":"#4e5e59"} roughness={1}/></mesh>)}
@@ -408,7 +412,7 @@ export default function UniverseScene({planet,planets,visitedHosts,language,onSe
      ? <GalaxyMap planets={planets} selected={planet} visitedHosts={visitedHosts} flightMode={flightMode} onTravelStart={() => { setDestination(null); setTravelling(true); }} onDestinationSelect={(next, travel) => setDestination({ planet: next, travel })} onSelect={(next) => { onSelect?.(next); setFocusedPlanet(null); setTravelling(false); setMode("system"); }}/>
      : mode === "system" ? <Scene planet={planet} language={language} system={system} auto={auto} orbits={orbits} onSelect={planet ? (next)=>{const complete=planets.find(entry=>entry.pl_name===next.pl_name)??next;onSelect?.(complete);setFocusedPlanet(complete)} : undefined}/> : null}
     {mode === "galaxy" && flightMode && <FirstPersonFlight/>}
-    {mode === "surface" && focusedPlanet && <PlanetSurface/>}
+    {mode === "surface" && focusedPlanet && <PlanetSurface planet={focusedPlanet}/>}
    </Canvas>
    {mode === "surface" && focusedPlanet && <aside className="planet-surface-hud"><span>{language==="pt"?"ODYSSEY / EXPLORAÇÃO À SUPERFÍCIE":"ODYSSEY / SURFACE EXPLORATION"}</span><strong>{focusedPlanet.pl_name}</strong><small>{language==="pt"?"Terreno procedural artístico · não representa uma superfície observada":"Procedural artistic terrain · not an observed surface"}</small><small className="planet-surface-controls">{language==="pt"?"WASD mover · rato olhar · Shift correr · Esc libertar":"WASD move · mouse look · Shift sprint · Esc release"}</small><button type="button" onClick={()=>setMode("system")}><Orbit size={14}/>{language==="pt"?"Regressar à órbita":"Return to orbit"}</button></aside>}
    {mode === "galaxy" && !flightMode && <button type="button" className="cockpit-enter-button" onClick={enterCockpit}><Maximize2 size={14}/>{t.cockpit}</button>}
