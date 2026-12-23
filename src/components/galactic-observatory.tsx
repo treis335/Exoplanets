@@ -309,6 +309,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
             <button type="button" className={activeOverlay === "world" ? "is-active" : ""} onClick={() => setActiveOverlay(activeOverlay === "world" ? "none" : "world")} aria-expanded={activeOverlay === "world"}><Orbit size={15}/><span>{language === "pt" ? "Mundo" : "World"}</span></button>
             <button type="button" className={activeOverlay === "systems" ? "is-active" : ""} onClick={() => setActiveOverlay(activeOverlay === "systems" ? "none" : "systems")} aria-expanded={activeOverlay === "systems"}><Sparkles size={15}/><span>{language === "pt" ? "Sistema" : "System"}</span></button>
             <button type="button" className={activeOverlay === "expedition" ? "is-active" : ""} onClick={() => setActiveOverlay(activeOverlay === "expedition" ? "none" : "expedition")} aria-expanded={activeOverlay === "expedition"}><Target size={15}/><span>{language === "pt" ? "Expedição" : "Expedition"}</span></button>
+            <button type="button" onClick={() => setView("systems")}><Globe size={15}/><span>{language === "pt" ? "Atlas" : "Atlas"}</span></button>
           </div>
           <div className="explore-heading">
             <div className="cosmic-eyebrow"><span/> {error ? t.unavailable : loading ? t.connecting : t.connected}</div>
