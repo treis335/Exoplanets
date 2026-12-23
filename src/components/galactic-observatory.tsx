@@ -77,6 +77,8 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   total: number;
 }) {
   const [view, setView] = useState<View>("explore");
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [hudExpanded, setHudExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [inspectorExpanded, setInspectorExpanded] = useState(false);
@@ -94,7 +96,7 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   const completedMissions = missionChecks.filter(Boolean).length;
   const codexEntries = useMemo(() => planets.filter((planet) => codexFilter === "all" || discoveredPlanets.includes(planet.pl_name)), [planets, discoveredPlanets, codexFilter]);
   const visibleCodexEntries = codexEntries.slice(0, codexLimit);
-  const expeditionXp = visitedHosts.length * 120 + completedMissions * 80;
+  const expeditionXp = visitedHosts.length * 120 + discoveredPlanets.length * 20 + completedMissions * 80;
   const expeditionLevel = Math.floor(expeditionXp / 360) + 1;
   const levelProgress = (expeditionXp % 360) / 360 * 100;
   const expeditionRank = expeditionLevel >= 6 ? (language === "pt" ? "CARTÓGRAFO CÓSMICO" : "COSMIC CARTOGRAPHER") : expeditionLevel >= 4 ? (language === "pt" ? "PIONEIRO ESTELAR" : "STELLAR PIONEER") : expeditionLevel >= 2 ? (language === "pt" ? "NAVEGADOR" : "STAR NAVIGATOR") : (language === "pt" ? "CADETE ESPACIAL" : "SPACE CADET");
@@ -184,6 +186,8 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
     { id:"missions", label:language === "pt" ? "Missões" : "Missions", icon:Target, hint:"07" },
     { id:"codex", label:language === "pt" ? "Codex" : "Discovery Codex", icon:Sparkles, hint:"08" },
   ];
+  const primaryNav = nav.filter((item) => ["explore", "systems", "missions", "codex"].includes(item.id));
+  const secondaryNav = nav.filter((item) => ["science", "tools", "data", "academy"].includes(item.id));
 
   const selectPlanet = (planet: Exoplanet) => {
     onSelect(planet);
@@ -214,31 +218,39 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
       </header>
 
       <aside className="galaxy-rail" aria-label={t.menu}>
-        <div className="rail-caption">{t.menu}</div>
-        {nav.map((item) => {
+        <div className="rail-caption">{language === "pt" ? "MISSÃO" : "MISSION"}</div>
+        {primaryNav.map((item) => {
           const Icon = item.icon;
-          return <button key={item.id} className={view === item.id ? "rail-link is-active" : "rail-link"} onClick={() => { setView(item.id); setSearchOpen(false); }} title={item.label}>
-            <Icon size={19}/><span>{item.label}</span><small>{item.hint}</small>
+          return <button key={item.id} className={view === item.id ? "rail-link is-active" : "rail-link"} onClick={() => { setView(item.id); setSearchOpen(false); setMoreOpen(false); }} title={item.label}>
+            <Icon size={19}/><span>{item.label}</span>
           </button>;
         })}
+        <div className="rail-more-wrap">
+          <button type="button" className={secondaryNav.some((item) => item.id === view) ? "rail-link rail-more is-active" : "rail-link rail-more"} onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen}>
+            <SlidersHorizontal size={19}/><span>{language === "pt" ? "Mais" : "More"}</span><ChevronDown size={12}/>
+          </button>
+          {moreOpen && <div className="rail-more-menu">{secondaryNav.map((item) => { const Icon = item.icon; return <button key={item.id} className={view === item.id ? "is-active" : ""} onClick={() => { setView(item.id); setMoreOpen(false); setSearchOpen(false); }}><Icon size={16}/><span>{item.label}</span></button>; })}</div>}
+        </div>
         <div className="rail-bottom"><Sparkles size={16}/><span>EXPLORE<br/>BEYOND</span></div>
       </aside>
 
       {view === "explore" ? (
         <section className="galaxy-explorer">
-          <div className="galaxy-cosmos"><UniverseScene planet={selected} planets={planets} language={language} onSelect={selectPlanet}/></div>
+          <div className="galaxy-cosmos"><UniverseScene planet={selected} planets={planets} visitedHosts={visitedHosts} language={language} onSelect={selectPlanet}/></div>
           <div className="cosmos-vignette"/>
           <div className="explore-heading">
             <div className="cosmic-eyebrow"><span/> {error ? t.unavailable : loading ? t.connecting : t.connected}</div>
             <h1>{t.title}</h1>
             <p>{t.subtitle}</p>
           </div>
-          <aside className="expedition-hud" aria-label={language === "pt" ? "Progresso da expedição" : "Expedition progress"}>
-            <div className="expedition-hud-top">
+          <aside className={hudExpanded ? "expedition-hud is-expanded" : "expedition-hud"} aria-label={language === "pt" ? "Progresso da expedição" : "Expedition progress"}>
+            <button type="button" className="expedition-hud-toggle" onClick={() => setHudExpanded((expanded) => !expanded)} aria-expanded={hudExpanded}>
               <span className="expedition-emblem"><Orbit size={17}/></span>
-              <div><small>{language === "pt" ? "DIÁRIO DE EXPEDIÇÃO" : "EXPEDITION LOG"}</small><strong>{expeditionRank}</strong></div>
+              <span className="expedition-hud-identity"><small>{language === "pt" ? "A TUA EXPEDIÇÃO" : "YOUR EXPEDITION"}</small><strong>{expeditionRank}</strong></span>
               <span className="expedition-level">{language === "pt" ? "NÍVEL" : "LVL"} {expeditionLevel}</span>
-            </div>
+              <ChevronDown className="expedition-toggle-icon" size={15}/>
+            </button>
+            <div className="expedition-hud-details">
             <div className="expedition-xp-line"><span>{language === "pt" ? "EXPERIÊNCIA" : "EXPERIENCE"}</span><strong>{expeditionXp.toLocaleString(language === "pt" ? "pt-PT" : "en-US")} XP</strong></div>
             <div className="expedition-xp-track"><span style={{width: levelProgress + "%"}}/></div>
             <div className="expedition-stats">
@@ -248,9 +260,10 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
             <div className="expedition-badges" aria-label={language === "pt" ? "Insígnias desbloqueadas" : "Unlocked badges"}>
               {[1,5,10].map((milestone) => <span key={milestone} className={visitedHosts.length >= milestone ? "is-unlocked" : ""} title={language === "pt" ? milestone + " sistemas visitados" : milestone + " systems visited"}><Sparkles size={12}/>{milestone}</span>)}
             </div>
-            <button type="button" className="expedition-mission-action" onClick={() => setView("systems")}>
-              <span>{language === "pt" ? "DESCOBRIR NOVO SISTEMA" : "DISCOVER A NEW SYSTEM"}</span><ChevronRight size={13}/>
+            <button type="button" className="expedition-mission-action" onClick={() => { setView("missions"); setHudExpanded(false); }}>
+              <span>{language === "pt" ? "VER PRÓXIMAS MISSÕES" : "VIEW NEXT MISSIONS"}</span><ChevronRight size={13}/>
             </button>
+            </div>
           </aside>
           <div className="galaxy-search-wrap">
             <Search size={17}/>
