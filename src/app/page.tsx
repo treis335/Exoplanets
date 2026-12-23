@@ -15,6 +15,7 @@ import SolarSystemExplorer from "@/components/solar-system-explorer";
 import ScienceAcademy from "@/components/science-academy";
 import ExoplanetEuExplorer from "@/components/exoplanet-eu-explorer";
 import ScientificWorkbench from "@/components/scientific-workbench";
+import CatalogueCrosscheck from "@/components/catalogue-crosscheck";
 
 const UniverseScene = dynamic(() => import("@/components/universe-scene"), { ssr: false });
 const PAGE_SIZE = 100;
@@ -402,6 +403,8 @@ export default function Home() {
       />
 
       <ExoplanetEuExplorer language={language} />
+
+      <CatalogueCrosscheck language={language} />
 
       <SolarSystemExplorer language={language} />
 
