@@ -1893,3 +1893,49 @@ body:has(.galaxy-app) { overflow-x:hidden; background:radial-gradient(ellipse at
 .universe-scene-shell:fullscreen .scene-mode-switch:hover,.universe-scene-shell:fullscreen .galaxy-map-note:hover,.universe-scene-shell:fullscreen .galaxy-controls-hint:hover,.universe-scene-shell:fullscreen .galaxy-progress-legend:hover,.universe-scene-shell:fullscreen .odyssey-status:hover { opacity:1; }
 @media(max-width:760px) { .cockpit-enter-button,.cockpit-exit-button { display:none; } .cockpit-flight-hud { left:12px; bottom:12px; max-width:calc(100% - 24px); padding:10px 12px; } .cockpit-flight-hud strong { font-size:9px; } }
 @media(prefers-reduced-motion:reduce) { .cockpit-enter-button,.cockpit-exit-button { transition:none; } }
+
+/* Simplified navigation: secondary destinations are grouped by intent. */
+.rail-more-menu {
+  display:grid;
+  gap:8px;
+  padding:12px;
+}
+.rail-menu-group {
+  display:grid;
+  gap:4px;
+  min-width:0;
+}
+.rail-menu-group + .rail-menu-group {
+  padding-top:9px;
+  border-top:1px solid rgba(151,190,235,.12);
+}
+.rail-menu-heading {
+  padding:5px 11px 6px;
+  color:#718aa6;
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.16em;
+}
+.rail-more-menu .rail-menu-group button {
+  width:100%;
+  min-height:44px;
+  border-radius:9px;
+}
+.rail-more-menu .rail-menu-group button.is-active {
+  color:#e7faff;
+  border:1px solid rgba(117,216,239,.22);
+  background:rgba(117,216,239,.1);
+}
+@media (max-width:760px) {
+  .rail-more-menu {
+    gap:6px;
+    padding:11px;
+  }
+  .rail-menu-heading {
+    padding:5px 10px 4px;
+    font-size:8px;
+  }
+  .rail-more-menu .rail-menu-group button {
+    min-height:46px;
+  }
+}
