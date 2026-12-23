@@ -62,3 +62,9 @@ The local NASA snapshot is restricted to records with `pl_controv_flag = 0`. Phy
 ## Additional providers
 
 ESA Gaia, TESS/MAST and SIMBAD are listed as planned integrations; they are not yet queried by the application. User-uploaded datasets are also a future extension.
+
+## 3D asset library
+
+The game has a reviewed import pipeline for real, locally hosted 3D models from Poly Haven. It imports CC0 glTF/GLB assets into `public/assets/polyhaven/`, verifies published file sizes and MD5 checksums, and records the model page, authors, role and license in `catalog.json`.
+
+Run `npm run assets:import` to import the curated starter set. The importer uses the public Poly Haven API and sends a project-specific User-Agent. It does not require an account, API key, paid credits or a third-party runtime hotlink. Model binaries are generated locally by the import command; they are not checked into this initial pipeline commit. Only assets with verified CC0 provenance may be added. See [ASSET_SOURCES.md](./ASSET_SOURCES.md).
