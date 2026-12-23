@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Atom, BookOpen, ChevronRight, Database, Globe, Languages, Target,
@@ -90,6 +90,8 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
   const [discoveredPlanets, setDiscoveredPlanets] = useState<string[]>([]);
   const [scannedPlanets, setScannedPlanets] = useState<string[]>([]);
   const [scanReady, setScanReady] = useState(false);
+  const [scanningPlanet, setScanningPlanet] = useState<string | null>(null);
+  const scanTimer = useRef<number | null>(null);
   const [flightGuideOpen, setFlightGuideOpen] = useState(false);
   const [flightGuideReady, setFlightGuideReady] = useState(false);
   const [codexReady, setCodexReady] = useState(false);
@@ -138,6 +140,8 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
     } catch { /* Start with an empty discovery collection. */ }
     setCodexReady(true);
   }, []);
+
+  useEffect(() => () => { if (scanTimer.current !== null) window.clearTimeout(scanTimer.current); }, []);
 
   useEffect(() => {
     try {
@@ -338,9 +342,23 @@ export default function GalacticObservatory({ language, onLanguage, planets, sel
                 <div><small>{t.period}</small><strong>{metric(selected?.pl_orbper, language)} <i>{t.days}</i></strong></div>
               </div>
               <div className="inspector-source"><span/> {t.confirmed}</div>
-              <button className={selected && scannedPlanets.includes(selected.pl_name) ? "inspector-scan-action is-scanned" : "inspector-scan-action"} disabled={!selected} onClick={() => { if (selected && !scannedPlanets.includes(selected.pl_name)) setScannedPlanets((current) => [...current, selected.pl_name]); }}>
-                <ScanLine size={15}/><span>{selected && scannedPlanets.includes(selected.pl_name) ? (language === "pt" ? "ANÁLISE CONCLUÍDA" : "SCAN COMPLETE") : (language === "pt" ? "ANALISAR MUNDO" : "SCAN WORLD")}</span><strong>{selected ? [selected.pl_rade,selected.pl_bmasse,selected.pl_orbper,selected.pl_orbsmax,selected.pl_eqt,selected.discoverymethod].filter((value) => value !== null && value !== undefined).length + (language === "pt" ? " parâmetros" : " data points") : "—"}</strong>
+              <button className={scanningPlanet === selected?.pl_name ? "inspector-scan-action is-scanning" : selected && scannedPlanets.includes(selected.pl_name) ? "inspector-scan-action is-scanned" : "inspector-scan-action"} disabled={!selected || scanningPlanet !== null} onClick={() => { if (!selected || scanningPlanet) return; if (scanTimer.current !== null) window.clearTimeout(scanTimer.current); setScanningPlanet(selected.pl_name); scanTimer.current = window.setTimeout(() => { setScannedPlanets((current) => current.includes(selected.pl_name) ? current : [...current, selected.pl_name]); setScanningPlanet(null); scanTimer.current = null; }, 1650); }}>
+                <ScanLine size={15}/><span>{scanningPlanet === selected?.pl_name ? (language === "pt" ? "A ANALISAR..." : "SCANNING...") : selected && scannedPlanets.includes(selected.pl_name) ? (language === "pt" ? "ANÁLISE CONCLUÍDA" : "SCAN COMPLETE") : (language === "pt" ? "ANALISAR MUNDO" : "SCAN WORLD")}</span><strong>{selected ? [selected.pl_rade,selected.pl_bmasse,selected.pl_orbper,selected.pl_orbsmax,selected.pl_eqt,selected.discoverymethod].filter((value) => value !== null && value !== undefined).length + (language === "pt" ? " parâmetros" : " data points") : "—"}</strong>
               </button>
+              {selected && scannedPlanets.includes(selected.pl_name) && <div className="scan-data-reveal" aria-live="polite">
+                <div className="scan-data-heading"><span>{language === "pt" ? "DADOS ARQUIVADOS" : "DATA ARCHIVED"}</span><small>{language === "pt" ? "CATÁLOGO CIENTÍFICO" : "SCIENTIFIC CATALOGUE"}</small></div>
+                <div className="scan-data-grid">
+                  {[
+                    {label:"RADIUS",value:selected.pl_rade,unit:"R⊕"},
+                    {label:"MASS",value:selected.pl_bmasse,unit:"M⊕"},
+                    {label:"ORBIT",value:selected.pl_orbper,unit:language === "pt" ? "dias" : "days"},
+                    {label:"DISTANCE",value:selected.pl_orbsmax,unit:"AU"},
+                    {label:"TEMP.",value:selected.pl_eqt,unit:"K"},
+                    {label:"METHOD",value:selected.discoverymethod,unit:""},
+                  ].filter((entry) => entry.value !== null && entry.value !== undefined).map((entry) => <div key={entry.label}><small>{entry.label}</small><strong>{typeof entry.value === "number" ? metric(entry.value,language) : entry.value}</strong>{entry.unit && <i>{entry.unit}</i>}</div>)}
+                </div>
+                <p>{language === "pt" ? "Valores publicados no catálogo. Campos ausentes não são estimados." : "Published catalogue values. Missing fields are not estimated."}</p>
+              </div>}
               <button className="inspector-action" onClick={() => { setScienceVisited(true); setView("science"); }} disabled={!selected}>{t.inspect}<ChevronRight size={16}/></button>
             </div>
           </aside>
