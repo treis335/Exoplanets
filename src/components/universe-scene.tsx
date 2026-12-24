@@ -819,7 +819,8 @@ function PlanetAtmosphere({temperature}:{temperature:number|null|undefined}){
  const fragmentShader=`uniform vec3 uTint;varying vec3 vNormalWorld;varying vec3 vViewWorld;void main(){vec3 n=normalize(vNormalWorld),v=normalize(vViewWorld);float rim=pow(1.0-max(dot(n,v),0.0),2.35);float alpha=smoothstep(.05,.95,rim)*.34;vec3 colour=uTint*(.72+rim*1.35);gl_FragColor=vec4(colour,alpha);}`;
  return <mesh scale={91.9} renderOrder={4} frustumCulled={false}><sphereGeometry args={[1,128,96]}/><shaderMaterial vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{uTint:{value:tint}}} transparent side={THREE.FrontSide} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false}/></mesh>;
 }
-\nfunction SurfaceGeology({seed}:{seed:number}){
+
+function SurfaceGeology({seed}:{seed:number}){
  const fields=useMemo(()=>{
   let state=(seed*48271+17)%2147483647;
   const random=()=>{state=(state*16807)%2147483647;return(state-1)/2147483646};
