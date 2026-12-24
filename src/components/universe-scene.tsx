@@ -982,12 +982,12 @@ function PolyHavenSurfaceAssets({ seed, temperature }: { seed: number; temperatu
    const count = THREE.MathUtils.clamp(Math.floor(asset.instances ?? 1), 1, 12);
    return Array.from({ length: count }, (_, instance) => {
     const angle = random() * Math.PI * 2;
-    const distance = 13 + random() * 68;
+    const distance = 7 + Math.sqrt(random()) * 42;
     const x = Math.cos(angle) * distance;
-    const z = -18 + Math.sin(angle) * distance;
+    const z = -8 + Math.sin(angle) * distance;
     const size = THREE.MathUtils.lerp(range[0], range[1], random());
-    const roleScale = asset.role === "large-boulder" ? 0.8 : asset.role === "fallen-trunk" ? 0.42 : asset.role === "tree-stump" ? 0.48 : asset.role === "fern" ? 0.62 : asset.role === "shrub" ? 0.5 : 0.55;
-    return { asset, position: surfacePoint(x, z, seed, 0.025), rotation: surfaceFrame(x, z), scale: size * roleScale, key: asset.id + "-" + instance };
+    const roleScale = asset.role === "large-boulder" ? 0.8 : asset.role === "fallen-trunk" ? 0.42 : asset.role === "tree-stump" ? 0.48 : asset.role === "fern" ? 0.62 : asset.role === "shrub" ? 0.5 : asset.role === "canopy-tree" ? 0.72 : asset.role === "coastal-tree" ? 0.44 : 0.55;
+    return { asset, position: surfacePoint(x, z, seed, 0.025), rotation: surfaceFrame(x, z).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), random() * Math.PI * 2)), scale: size * roleScale, key: asset.id + "-" + instance };
    });
   });
  }, [assets, seed, temperature]);
