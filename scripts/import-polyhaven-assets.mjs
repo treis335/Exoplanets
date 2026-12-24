@@ -18,6 +18,8 @@ const ASSETS = [
   { id: "tree_stump_01", role: "tree-stump", scale: [0.7, 1.15], instances: 2, biomes: ["temperate", "cold"], note: "Weathered stump landmarks with exposed roots and moss." },
   { id: "dead_tree_trunk_02", role: "fallen-trunk", scale: [0.65, 1.1], instances: 2, biomes: ["temperate", "cold", "hot"], note: "Decayed fallen trunks for natural surface debris." },
   { id: "rock_moss_set_01", role: "surface-rock-set", scale: [0.55, 1.1], instances: 3, biomes: ["temperate", "cold"], note: "Moss-covered stone clusters for weathered terrain." }
+  ,{ id: "tree_small_02", role: "canopy-tree", scale: [0.72, 1.02], instances: 7, biomes: ["temperate", "hot"], note: "Broadleaf tree with a detailed trunk and dense natural canopy." }
+  ,{ id: "island_tree_02", role: "coastal-tree", scale: [0.38, 0.62], instances: 5, biomes: ["temperate", "hot"], note: "Wind-shaped coastal tree with a twisted trunk and dense foliage." }
 ];
 
 async function getJson(url) {
