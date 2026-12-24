@@ -6,7 +6,8 @@ const API = "https://api.polyhaven.com";
 const USER_AGENT = "ExoplanetsGame/1.0 (https://github.com/treis335/Exoplanets; licensed 3D asset importer)";
 const ROOT = path.join(process.cwd(), "public", "assets", "polyhaven");
 const INDEX = path.join(ROOT, "catalog.json");
-const MAX_FILE_BYTES = 80 * 1024 * 1024;
+// Keep individual files comfortably below GitHub's 100 MB hard limit.
+const MAX_FILE_BYTES = 90 * 1024 * 1024;
 const ASSETS = [
   { id: "rock_07", role: "surface-rock", scale: [0.7, 1.8], instances: 5, note: "Irregular natural rock formation for planetary terrain." },
   { id: "rock_09", role: "surface-rock", scale: [0.6, 1.5], instances: 5, note: "Secondary rock variation for surface scatter." },
@@ -40,15 +41,34 @@ function collectFiles(value, output = [], trail = []) {
   return output;
 }
 function chooseGltf(files) {
-  const candidates = collectFiles(files).filter((file) => /\.(glb|gltf)(?:$|\?)/i.test(file.url));
-  candidates.sort((a, b) => {
-    const score = (file) => {
-      const url = file.url.toLowerCase();
-      const trail = file.trail.join("/").toLowerCase();
-      return (url.endsWith(".glb") ? 100 : 80) + (trail.includes("2k") ? 20 : trail.includes("1k") ? 10 : 0);
+  const candidates = collectFiles(files).filter((file) => /\\.(glb|gltf)(?:$|\\?)/i.test(file.url));
+  const viable = candidates.map((model) => {
+    let variant = files;
+    for (const key of model.trail) variant = variant?.[key];
+    const dependencies = collectVariantFiles(files, variant ?? model);
+    const sizes = dependencies.map((file) => Number(file.size)).filter(Number.isFinite);
+    const tooLarge = dependencies.find((file) => Number(file.size) > MAX_FILE_BYTES);
+    return {
+      model,
+      tooLarge,
+      totalBytes: sizes.reduce((sum, size) => sum + size, 0)
     };
-    return score(b) - score(a);
-  });
+  }).filter((candidate) => !candidate.tooLarge);
+
+  // Prefer a complete variant that fits GitHub's per-file limit, choosing
+  // the smallest download when Poly Haven exposes multiple resolutions.
+  viable.sort((a, b) => a.totalBytes - b.totalBytes);
+  if (viable.length) return viable[0].model;
+
+  const largest = candidates.flatMap((model) => {
+    let variant = files;
+    for (const key of model.trail) variant = variant?.[key];
+    return collectVariantFiles(files, variant ?? model);
+  }).find((file) => Number(file.size) > MAX_FILE_BYTES);
+
+  if (largest) {
+    throw new Error(`No GLB/glTF variant fits the ${Math.round(MAX_FILE_BYTES / 1024 / 1024)} MB per-file limit; oversized file: ${path.posix.basename(new URL(largest.url).pathname)} (${Math.round(Number(largest.size) / 1024 / 1024)} MB).`);
+  }
   return candidates[0];
 }
 function collectVariantFiles(root, selected, output = new Map()) {
